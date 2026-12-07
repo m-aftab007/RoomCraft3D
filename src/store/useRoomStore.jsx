@@ -38,6 +38,10 @@ export const DEFAULT_WALL_COLOR = '#e7e0d6'
 export const DEFAULT_FLOOR_COLOR = '#b98b5e'
 
 const useRoomStore = create((set) => ({
+  // The id of this design's row in the Supabase projects table, or null for
+  // a design that is not in the cloud yet (one opened from a share link).
+  // Save uses it to know whether to update a row or create a new one.
+  projectId: null,
   projectName: 'Untitled Project',
   roomName: 'My Room',
   wallColor: DEFAULT_WALL_COLOR,
@@ -51,30 +55,19 @@ const useRoomStore = create((set) => ({
   future: [],
 
   setProjectName: (name) => set({ projectName: name }),
+  setProjectId: (projectId) => set({ projectId }),
 
   // Colours are not part of undo. A colour picker sends a new colour for
   // every small mouse movement, and undo would have to step through all of them.
   setWallColor: (color) => set({ wallColor: color }),
   setFloorColor: (color) => set({ floorColor: color }),
 
-  // starts an empty room with the names typed on the start screen
-  newProject: (projectName, roomName) =>
-    set({
-      projectName,
-      roomName,
-      wallColor: DEFAULT_WALL_COLOR,
-      floorColor: DEFAULT_FLOOR_COLOR,
-      walls: [],
-      openings: [],
-      furniture: [],
-      past: [],
-      future: [],
-    }),
-
   // Replaces the room with a saved one. The || fallbacks are there because
-  // the data comes from outside (browser storage or a link) and may be incomplete.
-  loadDesign: (design) =>
+  // the data comes from outside (the cloud or a link) and may be incomplete;
+  // a brand-new project's design is just {}.
+  loadDesign: (design, projectId = null) =>
     set({
+      projectId,
       projectName: design.projectName || 'Untitled Project',
       roomName: design.roomName || 'My Room',
       wallColor: design.wallColor || DEFAULT_WALL_COLOR,

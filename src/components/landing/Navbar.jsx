@@ -39,11 +39,11 @@ const Navbar = () => {
         </ul>
 
         <div className="flex items-center gap-5 text-sm">
-          <a href="#" className="text-slate-300 hover:text-white">
+          <Link to="/login" className="text-slate-300 hover:text-white">
             Log In
-          </a>
+          </Link>
           <Link
-            to="/start"
+            to="/login"
             className="rounded bg-amber-500 px-4 py-2 font-semibold text-slate-950 hover:bg-amber-400"
           >
             Get Started

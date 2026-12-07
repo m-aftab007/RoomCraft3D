@@ -1,41 +1,46 @@
-// Saving, loading and sharing a room.
+// Saving and sharing a room.
 //
-// A room is turned into JSON text. The same text is used two ways:
-//   - Save keeps it in the browser's localStorage, so it is still there the
-//     next time the site is opened on this computer.
-//   - Share puts it inside a link. Whoever opens the link gets the complete
-//     room rebuilt from the text, with no server involved.
-// Later the JSON can be stored in Supabase instead, and the link would then
-// only carry a short id.
+// A design is the part of the room store that describes the room: names,
+// colours, walls, openings and furniture (not the undo history). It is used
+// two ways:
+//   - Save puts it in the user's projects table in Supabase, with a small
+//     picture of the plan for the My Projects page.
+//   - Share puts it, as JSON text, inside a link. Whoever opens the link gets
+//     the complete room rebuilt from the text.
 
 import useRoomStore from './useRoomStore.jsx'
+import { createProject, saveProject } from '../lib/projects.jsx'
+import makeThumbnail from '../canvas/makeThumbnail.jsx'
 
-const STORAGE_KEY = 'roomcraft3d-design'
 const LINK_PREFIX = '#design='
 
-// only the design itself, not the undo history or the store's functions
 const getDesign = () => {
   const { projectName, roomName, wallColor, floorColor, walls, openings, furniture } =
     useRoomStore.getState()
   return { projectName, roomName, wallColor, floorColor, walls, openings, furniture }
 }
 
-// Returns false if the browser refused, which can happen in private windows.
-export const saveDesign = () => {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(getDesign()))
-    return true
-  } catch {
-    return false
+// Saves the room to the cloud and returns its project id. A room that has
+// no project yet (it came from a share link) becomes a new project.
+// Throws if the database refuses, so the caller can say so.
+export const saveToCloud = async () => {
+  const { projectId, setProjectId } = useRoomStore.getState()
+  // the names have their own columns, the rest goes in the design column
+  const { projectName, roomName, ...design } = getDesign()
+  const fields = {
+    name: projectName.trim() || 'Untitled Project',
+    roomName,
+    design,
+    thumbnail: makeThumbnail(),
   }
-}
 
-export const getSavedDesign = () => {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY))
-  } catch {
-    return null
+  if (projectId) {
+    await saveProject(projectId, fields)
+    return projectId
   }
+  const row = await createProject(fields)
+  setProjectId(row.id)
+  return row.id
 }
 
 // The design goes after the # of the address. That part of a link is never

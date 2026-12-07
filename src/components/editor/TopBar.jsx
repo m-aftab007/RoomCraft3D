@@ -1,11 +1,12 @@
 // Top bar of the editor: logo, room and project name, view switch and the actions.
 
-import { Link } from 'react-router'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router'
 import Icon from '../Icon.jsx'
 import ViewToggle from './ViewToggle.jsx'
 import useRoomStore from '../../store/useRoomStore.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
-import { saveDesign, makeShareLink } from '../../store/roomFile.jsx'
+import { saveToCloud, makeShareLink } from '../../store/roomFile.jsx'
 import exportPng from '../../canvas/exportPng.jsx'
 
 // disabled:... greys a button out and switches its hover effect off
@@ -13,6 +14,9 @@ const iconButton =
   'rounded p-2 text-slate-400 hover:bg-slate-800 hover:text-white disabled:pointer-events-none disabled:opacity-40'
 
 const TopBar = () => {
+  const navigate = useNavigate()
+  // true while a save is on its way, so the button cannot be pressed twice
+  const [saving, setSaving] = useState(false)
   const projectName = useRoomStore((state) => state.projectName)
   const roomName = useRoomStore((state) => state.roomName)
   const setProjectName = useRoomStore((state) => state.setProjectName)
@@ -34,16 +38,35 @@ const TopBar = () => {
     }
   }
 
-  const handleSave = () => {
-    if (saveDesign()) copyLink('Saved in this browser. Share link copied.')
-    else showNotice('Could not save in this browser')
+  const handleSave = async () => {
+    const hadProject = useRoomStore.getState().projectId !== null
+    setSaving(true)
+    try {
+      const id = await saveToCloud()
+      showNotice('Saved')
+      // A design from a share link has just become a new project. Move to
+      // its own address, so a page refresh opens it from the cloud. The flag
+      // tells the editor the room is already loaded.
+      if (!hadProject) navigate(`/editor/${id}`, { replace: true, state: { alreadyLoaded: true } })
+    } catch {
+      showNotice('Could not save. Check your internet connection.')
+    }
+    setSaving(false)
   }
 
   return (
     <header className="flex h-13 shrink-0 items-center justify-between border-b border-slate-700 bg-slate-900 px-4">
       {/* the three parts each take flex-1, which keeps the view switch in the exact centre */}
       <div className="flex flex-1 items-center gap-4">
-        <Link to="/" className="text-xl font-bold text-white">
+        <Link
+          to="/projects"
+          title="Back to My Projects"
+          className="flex items-center gap-1 text-sm text-slate-400 hover:text-white"
+        >
+          <Icon name="chevronLeft" className="h-4 w-4" />
+          <span className="hidden lg:inline">My Projects</span>
+        </Link>
+        <Link to="/projects" className="text-xl font-bold text-white">
           RoomCraft3D
         </Link>
 
@@ -91,11 +114,13 @@ const TopBar = () => {
         </button>
         <button
           type="button"
+          title="Save to your projects"
           onClick={handleSave}
-          className="ml-1 flex items-center gap-2 rounded bg-amber-500 px-3 py-1.5 text-sm font-semibold text-slate-950 hover:bg-amber-400"
+          disabled={saving}
+          className="ml-1 flex items-center gap-2 rounded bg-amber-500 px-3 py-1.5 text-sm font-semibold text-slate-950 hover:bg-amber-400 disabled:opacity-60"
         >
           <Icon name="cloud" className="h-4 w-4" />
-          Save & Share
+          {saving ? 'Saving...' : 'Save'}
         </button>
       </div>
     </header>

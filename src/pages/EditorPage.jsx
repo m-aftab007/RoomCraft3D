@@ -1,7 +1,12 @@
 // The editor workspace: top bar, sidebar, work area and status bar.
-// This file only arranges the four parts on the screen.
+//
+// It opens a design in one of two ways:
+//   /editor/<id>          a project from the user's cloud projects
+//   /editor#design=...    a share link; it becomes a new project on Save
+// Plain /editor with neither has nothing to show, so it goes to My Projects.
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { Link, Navigate, useLocation, useParams } from 'react-router'
 import TopBar from '../components/editor/TopBar.jsx'
 import Sidebar from '../components/editor/Sidebar.jsx'
 import CanvasArea from '../components/editor/CanvasArea.jsx'
@@ -9,19 +14,73 @@ import StatusBar from '../components/editor/StatusBar.jsx'
 import useEditorKeys from '../hooks/useEditorKeys.jsx'
 import useRoomStore from '../store/useRoomStore.jsx'
 import { readShareLink } from '../store/roomFile.jsx'
+import { getProject, toDesign } from '../lib/projects.jsx'
+
+// a full-screen message while the project loads, or when it cannot
+const Screen = ({ children }) => (
+  <div className="flex h-screen flex-col items-center justify-center gap-4 bg-slate-950 text-sm text-slate-400">
+    {children}
+  </div>
+)
 
 const EditorPage = () => {
+  const { projectId } = useParams()
+  const location = useLocation()
   const loadDesign = useRoomStore((state) => state.loadDesign)
+
+  // When a shared design is saved for the first time, the top bar moves to
+  // its new /editor/<id> address with this flag: the room in the store is
+  // already that project, so loading it again would only throw away undo.
+  const [alreadyLoaded] = useState(() => location.state?.alreadyLoaded === true)
+
+  // 'loading', 'ready' or 'failed'. It is about this page opening, not about
+  // the room, so it is local state.
+  const [status, setStatus] = useState(projectId && !alreadyLoaded ? 'loading' : 'ready')
+  // read once: is there a design in the address?
+  const [shared] = useState(() => (projectId ? null : readShareLink()))
 
   // the shortcuts are switched on here so they only work while the editor is open
   useEditorKeys()
 
-  // If the editor was opened from a share link, the design is in the address.
-  // Load it once, when the page opens.
   useEffect(() => {
-    const design = readShareLink()
-    if (design) loadDesign(design)
-  }, [loadDesign])
+    if (shared) {
+      loadDesign(shared)
+      return
+    }
+    if (!projectId || alreadyLoaded) return
+
+    // cancelled stops an old request from loading its project after the
+    // user has already gone to another page
+    let cancelled = false
+    getProject(projectId)
+      .then((row) => {
+        if (cancelled) return
+        loadDesign(toDesign(row), row.id)
+        setStatus('ready')
+      })
+      .catch(() => {
+        if (!cancelled) setStatus('failed')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [projectId, shared, alreadyLoaded, loadDesign])
+
+  if (!projectId && !shared) return <Navigate to="/projects" replace />
+
+  if (status === 'loading') return <Screen>Opening project...</Screen>
+
+  if (status === 'failed') {
+    return (
+      <Screen>
+        <p className="text-base text-slate-200">This project could not be opened.</p>
+        <p>It may have been deleted, or it belongs to another account.</p>
+        <Link to="/projects" className="text-blue-400 hover:text-blue-300">
+          Back to My Projects
+        </Link>
+      </Screen>
+    )
+  }
 
   return (
     // h-screen makes the editor exactly as tall as the window, like a desktop
