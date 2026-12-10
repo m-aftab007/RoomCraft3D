@@ -35,15 +35,20 @@ const LoginPage = () => {
   })
   const sliderRef = useRef(null)
 
-  const goTo = location.state?.from || '/projects'
-  if (ready && user) return <Navigate to={goTo} replace />
-
-  // Animate slider tab position
+  // Animate slider tab position.
+  // React needs every hook (useState, useEffect...) to run on every render,
+  // in the same order, so this effect has to come before the early return
+  // below. Placed after it, logging in made the page skip it and React
+  // stopped with an error instead of opening My Projects.
   useEffect(() => {
     if (sliderRef.current) {
       sliderRef.current.style.transform = mode === 'signup' ? 'translateX(100%)' : 'translateX(0)'
     }
   }, [mode])
+
+  // already logged in (or just logged in): go on to where the user was headed
+  const goTo = location.state?.from || '/projects'
+  if (ready && user) return <Navigate to={goTo} replace />
 
   const handleChange = (e) => {
     const { name, value } = e.target

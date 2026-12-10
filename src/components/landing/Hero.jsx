@@ -1,9 +1,11 @@
-// First section of the landing page: the headline and the two main buttons.
+// First section of the landing page: the headline, the two main buttons
+// and the room animation.
 
 import Icon from '../Icon.jsx'
 import GlowCursor from '../effects/GlowCursor.jsx'
 import GlowButton from '../ui/GlowButton.jsx'
 import FillButton from '../ui/FillButton.jsx'
+import RoomDrawing from './RoomDrawing.jsx'
 
 const Hero = () => {
   return (
@@ -19,20 +21,23 @@ const Hero = () => {
         clickBurst
         theme="dark"
       >
-        {/* the text is centred, mx-auto keeps the paragraph under the headline */}
-        <div className="mx-auto max-w-6xl px-6 py-24 text-center">
-          <div>
+        {/* Two columns from tablet size up: the text on the left, the room
+            animation on the right. On phones the animation goes under the
+            text, and the text is centred. */}
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-20 md:grid-cols-2">
+          <div className="text-center md:text-left">
             <h1 className="text-4xl leading-tight font-bold md:text-5xl">
-              Design your room in 3D.
+              {/* nowrap keeps "in 3D." together when the headline wraps */}
+              Design your room <span className="whitespace-nowrap">in 3D.</span>
               <span className="block text-blue-500">Right in your browser.</span>
             </h1>
-            <p className="mx-auto mt-5 max-w-md text-slate-400">
+            <p className="mx-auto mt-5 max-w-md text-slate-400 md:mx-0">
               Draw your floor plan, drag in furniture, and switch between 2D and 3D instantly.
               Built for precise spatial planning.
             </p>
 
             {/* items-center keeps the two buttons lined up, they differ in height */}
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3 md:justify-start">
               <GlowButton to="/login">Start Designing Free</GlowButton>
               <FillButton href="#">
                 <Icon name="play" className="h-4 w-4" />
@@ -40,6 +45,8 @@ const Hero = () => {
               </FillButton>
             </div>
           </div>
+
+          <RoomDrawing />
         </div>
       </GlowCursor>
 
