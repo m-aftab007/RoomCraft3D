@@ -1,0 +1,91 @@
+/* Styles for AuroraBackground.jsx: soft blue and violet light that slowly
+   drifts across the page, shown only in the light theme.
+
+   It is two layers of the same striped gradients:
+   - the stripes are a repeating gradient of white bands with gaps, laid over
+     a repeating gradient of aurora colours, then blurred;
+   - the ::after copy is a different size and moves slowly (the aurora
+     keyframes), and mix-blend-mode: difference mixes it with the first
+     layer, so the colours keep changing where the two overlap;
+   - invert() turns the result into soft pastels for a light page;
+   - the mask fades it out from the top right corner, so the rest of the page
+     stays calm and readable.
+
+   Colours are written as plain values on purpose: inside the editor and My
+   Projects the light theme swaps Tailwind's colour variables (see index.css),
+   so var(--color-white) would not be white here. */
+
+.aurora-background {
+  --aurora-white: #fff;
+  --aurora-stripes: repeating-linear-gradient(
+    100deg,
+    var(--aurora-white) 0%,
+    var(--aurora-white) 7%,
+    transparent 10%,
+    transparent 12%,
+    var(--aurora-white) 16%
+  );
+  --aurora-colors: repeating-linear-gradient(
+    100deg,
+    #3b82f6 10%,  /* blue-500 */
+    #a5b4fc 15%,  /* indigo-300 */
+    #93c5fd 20%,  /* blue-300 */
+    #ddd6fe 25%,  /* violet-200 */
+    #60a5fa 30%   /* blue-400 */
+  );
+
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.aurora-background__light {
+  position: absolute;
+  /* a little bigger than the screen, so the blur has no hard edges */
+  inset: -10px;
+  opacity: 0.5;
+  background-image: var(--aurora-stripes), var(--aurora-colors);
+  background-size: 300%, 200%;
+  background-position: 50% 50%, 50% 50%;
+  filter: blur(10px) invert(1);
+  mask-image: radial-gradient(ellipse at 100% 0%, black 10%, transparent 70%);
+  will-change: transform;
+}
+
+.aurora-background__light::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--aurora-stripes), var(--aurora-colors);
+  background-size: 200%, 100%;
+  background-attachment: fixed;
+  mix-blend-mode: difference;
+  animation: aurora 60s linear infinite;
+}
+
+@keyframes aurora {
+  from {
+    background-position: 50% 50%, 50% 50%;
+  }
+  to {
+    background-position: 350% 50%, 350% 50%;
+  }
+}
+
+/* fills only its parent instead of the window */
+.aurora-background--contained {
+  position: absolute;
+}
+
+/* only the light theme gets the aurora, the dark one stays plain */
+html.dark .aurora-background {
+  display: none;
+}
+
+/* users who asked their system for less motion get a still aurora */
+@media (prefers-reduced-motion: reduce) {
+  .aurora-background__light::after {
+    animation: none;
+  }
+}

@@ -26,3 +26,63 @@ html {
     linear-gradient(90deg, rgb(59 130 246 / 0.15) 1px, transparent 1px);
   background-size: 24px 24px;
 }
+
+/* ---------- Light theme for the editor and My Projects ----------
+
+   Those screens were designed dark, with Tailwind's slate colours. Tailwind v4
+   turns every colour into a CSS variable (bg-slate-900 means
+   var(--color-slate-900)), so instead of writing a second set of classes on
+   every component, the light theme flips the slate scale: in light mode
+   slate-950 becomes as light as slate-50 used to be, slate-900 as light as
+   slate-100, and so on. White text becomes dark text.
+
+   It only applies inside an element with the class "themed" (the editor and
+   My Projects pages), so the landing and login pages always stay dark. The
+   values are Tailwind's own, copied from tailwindcss/theme.css, because a
+   variable cannot be swapped with another one that is also being swapped. */
+html:not(.dark) .themed {
+  --color-slate-50: oklch(12.9% 0.042 264.695);
+  --color-slate-100: oklch(20.8% 0.042 265.755);
+  --color-slate-200: oklch(27.9% 0.041 260.031);
+  --color-slate-300: oklch(37.2% 0.044 257.287);
+  --color-slate-400: oklch(44.6% 0.043 257.281);
+  /* slate-500 is the middle of the scale, so it stays the same */
+  --color-slate-600: oklch(70.4% 0.04 256.788);
+  --color-slate-700: oklch(86.9% 0.022 252.894);
+  --color-slate-800: oklch(92.9% 0.013 255.508);
+  --color-slate-900: oklch(96.8% 0.007 247.896);
+  --color-slate-950: oklch(98.4% 0.003 247.858);
+  --color-white: oklch(12.9% 0.042 264.695);
+
+  /* pale blue and red text is hard to read on a light background,
+     so use the darker shades of the same colours */
+  --color-blue-300: oklch(48.8% 0.243 264.376);
+  --color-blue-400: oklch(54.6% 0.245 262.881);
+  --color-red-300: oklch(50.5% 0.213 27.518);
+  --color-red-400: oklch(57.7% 0.245 27.325);
+}
+
+/* Solid blue and amber buttons keep their original text colour, which the
+   swap above would otherwise turn into dark-on-blue and light-on-amber. */
+html:not(.dark) .themed .bg-blue-500 {
+  color: #fff;
+}
+html:not(.dark) .themed .bg-amber-500 {
+  color: oklch(12.9% 0.042 264.695);
+}
+
+/* The theme switch animation (AnimatedThemeToggler.jsx). Turning off the
+   browser's default cross-fade leaves only our growing-circle animation. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* While SmoothCursor (components/effects) is shown, hide the real pointer.
+   It has to be on every element, because links and buttons set their own
+   pointer and would otherwise show it on top of the smooth one. */
+html.smooth-cursor-on,
+html.smooth-cursor-on * {
+  cursor: none !important;
+}

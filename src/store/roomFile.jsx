@@ -4,13 +4,12 @@
 // colours, walls, openings and furniture (not the undo history). It is used
 // two ways:
 //   - Save puts it in the user's projects table in Supabase, with a small
-//     picture of the plan for the My Projects page.
+//     3D picture of the room for the My Projects page.
 //   - Share puts it, as JSON text, inside a link. Whoever opens the link gets
 //     the complete room rebuilt from the text.
 
 import useRoomStore from './useRoomStore.jsx'
 import { createProject, saveProject } from '../lib/projects.jsx'
-import makeThumbnail from '../canvas/makeThumbnail.jsx'
 
 const LINK_PREFIX = '#design='
 
@@ -27,11 +26,16 @@ export const saveToCloud = async () => {
   const { projectId, setProjectId } = useRoomStore.getState()
   // the names have their own columns, the rest goes in the design column
   const { projectName, roomName, ...design } = getDesign()
+
+  // The picture is made with Three.js. It is imported only here, when
+  // saving, so Three.js is not part of the code every page downloads first.
+  const { default: makeThumbnail } = await import('../three/makeThumbnail.jsx')
+
   const fields = {
     name: projectName.trim() || 'Untitled Project',
     roomName,
     design,
-    thumbnail: makeThumbnail(),
+    thumbnail: await makeThumbnail(design),
   }
 
   if (projectId) {

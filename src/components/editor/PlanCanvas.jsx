@@ -12,6 +12,7 @@ import { useDrop } from 'react-dnd'
 import useRoomStore from '../../store/useRoomStore.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
 import drawPlan from '../../canvas/drawPlan.jsx'
+import useThemeStore from '../../store/useThemeStore.jsx'
 import {
   PIXELS_PER_METRE,
   snap,
@@ -41,6 +42,9 @@ const PlanCanvas = () => {
   const moveOpening = useRoomStore((state) => state.moveOpening)
   const moveCorner = useRoomStore((state) => state.moveCorner)
   const checkpoint = useRoomStore((state) => state.checkpoint)
+
+  // the plan is drawn in other colours in the light theme
+  const theme = useThemeStore((state) => state.theme)
 
   const tool = useEditorStore((state) => state.tool)
   const zoom = useEditorStore((state) => state.zoom)
@@ -94,6 +98,7 @@ const PlanCanvas = () => {
       ghostPiece,
       snapPoint,
       showCorners: tool === 'select',
+      theme,
     })
   })
 

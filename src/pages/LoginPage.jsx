@@ -26,6 +26,7 @@ const LoginPage = () => {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [formData, setFormData] = useState({
+    name: '',
     email: '',
     password: '',
     confirmPassword: '',
@@ -66,12 +67,12 @@ const LoginPage = () => {
         setBusy(false)
         return
       }
-      const result = await signUp(email, password)
+      const result = await signUp(email, password, formData.name.trim())
       if (result.error) setError(result.error)
       else if (result.needsConfirm) {
         setMessage('Account created. Open the link in the email we sent you, then log in.')
         setMode('login')
-        setFormData({ email: '', password: '', confirmPassword: '' })
+        setFormData({ name: '', email: '', password: '', confirmPassword: '' })
       }
     }
 
@@ -83,7 +84,7 @@ const LoginPage = () => {
       setMode(newMode)
       setError('')
       setMessage('')
-      setFormData({ email: '', password: '', confirmPassword: '' })
+      setFormData({ name: '', email: '', password: '', confirmPassword: '' })
     }
   }
 
@@ -199,6 +200,22 @@ const LoginPage = () => {
             {/* Signup Form */}
             {mode === 'signup' && (
               <form onSubmit={handleSubmit} className="space-y-5 animate-slide-in">
+                {/* shown next to the avatar in the app, see lib/userName */}
+                <label className={label}>
+                  Full Name
+                  <input
+                    name="name"
+                    type="text"
+                    value={formData.name}
+                    onChange={handleChange}
+                    required
+                    autoComplete="name"
+                    disabled={!supabase || busy}
+                    placeholder="Enter your name"
+                    className={input}
+                  />
+                </label>
+
                 <label className={label}>
                   Email
                   <input

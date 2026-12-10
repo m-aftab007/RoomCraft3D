@@ -12,30 +12,21 @@
 //   4. switch between the orbit camera and walk mode
 //   5. draw the box around the selected piece
 //   6. show or hide the wall measurements
+//   7. follow the colour theme: a dark sky, or a see-through one in light mode
 
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js'
 import useRoomStore from '../../store/useRoomStore.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
+import useThemeStore from '../../store/useThemeStore.jsx'
 import startWalking from '../../three/walkControls.jsx'
 import startSelecting from '../../three/selectControls.jsx'
 import showSelection from '../../three/selectionBox.jsx'
 import buildRoom, { disposeRoom } from '../../three/buildRoom.jsx'
 import buildLabels, { createLabelGroup } from '../../three/buildLabels.jsx'
-import { getBounds } from '../../canvas/geometry.jsx'
-
-// the middle of the room and the length of its longer side
-const measure = (room) => {
-  const box = getBounds(room)
-  return {
-    x: (box.minX + box.maxX) / 2,
-    z: (box.minY + box.maxY) / 2,
-    size: Math.max(box.maxX - box.minX, box.maxY - box.minY, 4),
-  }
-}
+import { measure, addLighting, aimSun, placeCamera } from '../../three/stage.jsx'
 
 const Scene3D = () => {
   const boxRef = useRef(null)
@@ -51,15 +42,18 @@ const Scene3D = () => {
   const floorColor = useRoomStore((state) => state.floorColor)
   const selectedId = useEditorStore((state) => state.selectedId)
   const showMeasurements = useEditorStore((state) => state.showMeasurements)
+  const theme = useThemeStore((state) => state.theme)
 
   // 1. set up, once
   useEffect(() => {
     const box = boxRef.current
 
+    // the background colour is set by effect 7, which knows the theme
     const scene = new THREE.Scene()
-    scene.background = new THREE.Color('#0f172a')
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true })
+    // alpha lets the canvas be see-through where there is no background,
+    // which the light theme uses to show the aurora behind the room
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
     renderer.setPixelRatio(window.devicePixelRatio)
     // Tone mapping squeezes bright light into the range a screen can show,
     // the way a camera does. Without it, light walls under a strong sun all
@@ -78,36 +72,16 @@ const Scene3D = () => {
     labelRenderer.domElement.className = 'pointer-events-none absolute inset-0'
     box.appendChild(labelRenderer.domElement)
 
-    // The furniture models use PBR materials, and shiny or metal surfaces
-    // only look right when they have surroundings to reflect. RoomEnvironment
-    // is a simple ready-made studio that Three.js turns into that reflection.
-    const pmrem = new THREE.PMREMGenerator(renderer)
-    scene.environment = pmrem.fromScene(new RoomEnvironment()).texture
-    scene.environmentIntensity = 0.3
-    pmrem.dispose()
+    // lights, shared with the project card pictures (see three/stage.jsx)
+    const sun = addLighting(scene, renderer)
 
-    // An ambient light fills in the shadows so nothing is black, and a
-    // directional light acts as the sun and is the one that casts shadows.
-    // The sun is kept moderate, so walls facing it and walls facing away get
-    // clearly different shades.
-    scene.add(new THREE.AmbientLight('#ffffff', 0.4))
-    const sun = new THREE.DirectionalLight('#fff4e5', 2)
-    sun.castShadow = true
-    sun.shadow.mapSize.set(2048, 2048)
-    // these two stop a surface from casting striped shadows onto itself
-    sun.shadow.bias = -0.0005
-    sun.shadow.normalBias = 0.02
-    scene.add(sun, sun.target)
-
-    // Start by looking at the room steeply from above and in front, so the
-    // camera sees into the rooms instead of mostly at the outside walls.
+    // start by looking at the room steeply from above and in front
     const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200)
-    const { x, z, size } = measure(useRoomStore.getState())
-    camera.position.set(x, size * 1.2, z + size * 0.8)
+    const target = placeCamera(camera, measure(useRoomStore.getState()))
 
     // OrbitControls: drag to turn around the room, wheel to zoom, right drag to move
     const controls = new OrbitControls(camera, renderer.domElement)
-    controls.target.set(x, 1, z)
+    controls.target.copy(target)
     controls.maxPolarAngle = Math.PI / 2 - 0.05 // do not let the camera go under the floor
     controls.update()
 
@@ -185,19 +159,8 @@ const Scene3D = () => {
     // the label itself is removed (see buildLabels).
     buildLabels(three.current.labels, walls)
 
-    // Put the sun high above one corner, pointing at the middle. A sun's
-    // shadow is only worked out inside a box around its target, so that box
-    // is made large enough to hold the whole room.
-    const { x, z, size } = measure({ walls, furniture })
-    sun.position.set(x + size * 0.6, size * 1.5, z + size * 0.4)
-    sun.target.position.set(x, 0, z)
-    const reach = size / 2 + 2
-    sun.shadow.camera.left = -reach
-    sun.shadow.camera.right = reach
-    sun.shadow.camera.top = reach
-    sun.shadow.camera.bottom = -reach
-    sun.shadow.camera.far = size * 4
-    sun.shadow.camera.updateProjectionMatrix()
+    // the sun follows the room's new size, see three/stage.jsx
+    aimSun(sun, measure({ walls, furniture }))
 
     render()
   }, [walls, openings, furniture])
@@ -248,6 +211,15 @@ const Scene3D = () => {
     labels.visible = showMeasurements && cameraMode === 'orbit'
     render()
   }, [showMeasurements, cameraMode])
+
+  // 7. the dark theme keeps the dark blue sky (slate-900). The light theme
+  //    has no background at all, so the aurora behind the canvas (in
+  //    CanvasArea) shows around the room, the same as on the 2D plan.
+  useEffect(() => {
+    const { scene, render } = three.current
+    scene.background = theme === 'dark' ? new THREE.Color('#0f172a') : null
+    render()
+  }, [theme])
 
   return <div ref={boxRef} className="absolute inset-0" />
 }

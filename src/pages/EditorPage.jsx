@@ -18,7 +18,7 @@ import { getProject, toDesign } from '../lib/projects.jsx'
 
 // a full-screen message while the project loads, or when it cannot
 const Screen = ({ children }) => (
-  <div className="flex h-screen flex-col items-center justify-center gap-4 bg-slate-950 text-sm text-slate-400">
+  <div className="themed flex h-screen flex-col items-center justify-center gap-4 bg-slate-950 text-sm text-slate-400">
     {children}
   </div>
 )
@@ -84,8 +84,9 @@ const EditorPage = () => {
 
   return (
     // h-screen makes the editor exactly as tall as the window, like a desktop
-    // app, so the page itself never scrolls
-    <div className="flex h-screen flex-col bg-slate-950 text-white">
+    // app, so the page itself never scrolls. "themed" lets the light theme
+    // in index.css recolour it.
+    <div className="themed flex h-screen flex-col bg-slate-950 text-white">
       <TopBar />
       {/* min-h-0 lets this row shrink, otherwise a long sidebar list would push the status bar off screen */}
       <div className="flex min-h-0 flex-1">

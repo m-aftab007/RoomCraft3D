@@ -1,10 +1,9 @@
-// One furniture category in the sidebar, for example "Bedroom".
-// Clicking it shows its items. An item can be put on the plan in two ways:
-// click it and then click on the plan (as often as needed), or drag it there.
+// One furniture item in the sidebar list. It can be put on the plan in two
+// ways: click it and then click on the plan (as often as needed), or drag it
+// there.
 
 import { useState } from 'react'
 import { useDrag } from 'react-dnd'
-import Icon from '../Icon.jsx'
 import FurniturePreview from './FurniturePreview.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
 
@@ -44,28 +43,4 @@ const FurnitureItem = ({ item }) => {
   )
 }
 
-const FurnitureCategory = ({ category }) => {
-  // open or closed only matters to this row, so it is local state
-  const [open, setOpen] = useState(false)
-
-  return (
-    <div>
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        className={
-          'flex w-full items-center justify-between rounded px-3 py-2 text-sm hover:text-white ' +
-          (open ? 'text-white' : 'text-slate-400')
-        }
-      >
-        {category.name}
-        {/* the arrow points down while the list is open */}
-        <Icon name="chevronRight" className={open ? 'h-3 w-3 rotate-90' : 'h-3 w-3'} />
-      </button>
-
-      {open && category.items.map((item) => <FurnitureItem key={item.id} item={item} />)}
-    </div>
-  )
-}
-
-export default FurnitureCategory
+export default FurnitureItem

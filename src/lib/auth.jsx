@@ -18,8 +18,15 @@ export const logIn = async (email, password) => {
 // When "Confirm email" is on in Supabase, a new account gets no session
 // until the link in the email is clicked. needsConfirm tells the form to
 // say so, instead of seeming to do nothing.
-export const signUp = async (email, password) => {
-  const { data, error } = await supabase.auth.signUp({ email, password })
+//
+// The name goes in the user's metadata as display_name, the same key the
+// Supabase dashboard uses, so it is shown next to the avatar (lib/userName).
+export const signUp = async (email, password, name) => {
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { data: { display_name: name } },
+  })
   if (error) return { error: error.message }
   return { error: null, needsConfirm: !data.session }
 }

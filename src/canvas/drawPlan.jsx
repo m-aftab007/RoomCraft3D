@@ -10,16 +10,37 @@
 
 import { GRID, PIXELS_PER_METRE, pointOnWall, wallLength } from './geometry.jsx'
 
-const BACKGROUND = '#020617' // same as Tailwind slate-950
-const GRID_MINOR = 'rgb(148 163 184 / 0.10)'
-const GRID_MAJOR = 'rgb(148 163 184 / 0.28)'
-const WALL = '#e2e8f0'
-const PREVIEW = '#60a5fa'
-const OPENING = '#7dd3fc'
-const FURNITURE = '#94a3b8'
-const FURNITURE_FILL = 'rgb(148 163 184 / 0.12)'
-const SELECTED = '#f59e0b'
-const LABEL = '#94a3b8'
+// One set of colours for each theme (see useThemeStore). Named after the
+// Tailwind colours they copy, so they match the rest of the editor.
+const COLORS = {
+  dark: {
+    background: '#020617', // slate-950
+    gridMinor: 'rgb(148 163 184 / 0.10)',
+    gridMajor: 'rgb(148 163 184 / 0.28)',
+    wall: '#e2e8f0', // slate-200
+    preview: '#60a5fa', // blue-400
+    opening: '#7dd3fc', // sky-300
+    furniture: '#94a3b8', // slate-400
+    furnitureFill: 'rgb(148 163 184 / 0.12)',
+    selected: '#f59e0b', // amber-500
+    label: '#94a3b8', // slate-400
+  },
+  // The light plan has no background colour: the canvas stays see-through,
+  // so the aurora behind it (AuroraBackground in CanvasArea) shows between
+  // the grid lines. Furniture gets a light fill so it stands out from it.
+  light: {
+    background: null,
+    gridMinor: 'rgb(71 85 105 / 0.10)',
+    gridMajor: 'rgb(71 85 105 / 0.25)',
+    wall: '#1e293b', // slate-800
+    preview: '#2563eb', // blue-600
+    opening: '#0284c7', // sky-600
+    furniture: '#475569', // slate-600
+    furnitureFill: 'rgb(255 255 255 / 0.6)',
+    selected: '#d97706', // amber-600
+    label: '#334155', // slate-700
+  },
+}
 
 // In every function below, `px` is the size of one screen pixel in metres.
 // Line widths are given as a number of px, so a wall is the same thin line
@@ -35,7 +56,7 @@ const drawLine = (ctx, from, to) => {
 // Every grid line is a line that walls snap to: one each 25 cm, and a
 // brighter one each full metre. i counts whole cells, which avoids the small
 // rounding errors of adding 0.25 again and again.
-const drawGrid = (ctx, size, scale, center) => {
+const drawGrid = (ctx, size, scale, center, colors) => {
   const halfW = size.width / 2 / scale
   const halfH = size.height / 2 / scale
   const left = center.x - halfW
@@ -49,7 +70,7 @@ const drawGrid = (ctx, size, scale, center) => {
     const major = i % cellsPerMetre === 0
     // when zoomed far out the 25 cm lines get too close, so only draw the metre lines
     if (!major && GRID * scale < 8) return false
-    ctx.strokeStyle = major ? GRID_MAJOR : GRID_MINOR
+    ctx.strokeStyle = major ? colors.gridMajor : colors.gridMinor
     return true
   }
 
@@ -70,16 +91,25 @@ const drawWall = (ctx, wall, color, px) => {
   drawLine(ctx, wall.start, wall.end)
 }
 
-const drawOpening = (ctx, wall, opening, color, px) => {
+const drawOpening = (ctx, wall, opening, color, px, colors) => {
   const from = pointOnWall(wall, opening.offset - opening.width / 2)
   const to = pointOnWall(wall, opening.offset + opening.width / 2)
   const angle = Math.atan2(wall.end.y - wall.start.y, wall.end.x - wall.start.x)
   ctx.lineCap = 'butt'
 
-  // first cut a gap in the wall by painting over it with the background
-  ctx.strokeStyle = BACKGROUND
+  // First cut a gap in the wall by painting over it with the background.
+  // The light plan has no background colour, so there the gap is erased
+  // instead ('destination-out' makes the canvas see-through where we draw).
   ctx.lineWidth = 6 * px
-  drawLine(ctx, from, to)
+  if (colors.background) {
+    ctx.strokeStyle = colors.background
+    drawLine(ctx, from, to)
+  } else {
+    ctx.save()
+    ctx.globalCompositeOperation = 'destination-out'
+    drawLine(ctx, from, to)
+    ctx.restore()
+  }
 
   ctx.strokeStyle = color
   ctx.lineWidth = 1.5 * px
@@ -111,7 +141,7 @@ const drawOpening = (ctx, wall, opening, color, px) => {
   ctx.stroke()
 }
 
-const drawFurniture = (ctx, piece, color, px) => {
+const drawFurniture = (ctx, piece, color, px, colors) => {
   const w = piece.width
   const d = piece.depth
 
@@ -120,7 +150,7 @@ const drawFurniture = (ctx, piece, color, px) => {
   ctx.translate(piece.x, piece.y)
   ctx.rotate((piece.rotation * Math.PI) / 180)
 
-  ctx.fillStyle = FURNITURE_FILL
+  ctx.fillStyle = colors.furnitureFill
   ctx.strokeStyle = color
   ctx.lineWidth = 1.5 * px
   ctx.fillRect(-w / 2, -d / 2, w, d)
@@ -171,22 +201,28 @@ const drawName = (ctx, piece, toScreen, scale) => {
 //   ghostPiece  the furniture that a click would place
 //   snapPoint   the grid point the next wall corner would land on
 //   showCorners true to draw the grab rings on the wall corners
+//   theme       'dark' (the default, also used by the PNG export) or 'light'
 const drawPlan = (ctx, size, scene) => {
   const { walls, openings, furniture, zoom, selectedId, draft, ghost, ghostPiece, snapPoint, showCorners } =
     scene
   const center = scene.center || { x: 0, y: 0 }
+  const colors = COLORS[scene.theme] || COLORS.dark
   const scale = PIXELS_PER_METRE * zoom
   const px = 1 / scale
   // On sharp screens one CSS pixel is 2 or 3 real pixels. The canvas is made
   // that much bigger and everything is scaled up, otherwise lines look blurry.
   const dpr = window.devicePixelRatio || 1
 
-  const colorOf = (item, normal) => (item.id === selectedId ? SELECTED : normal)
+  const colorOf = (item, normal) => (item.id === selectedId ? colors.selected : normal)
   const wallOf = (opening) => walls.find((wall) => wall.id === opening.wallId)
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-  ctx.fillStyle = BACKGROUND
-  ctx.fillRect(0, 0, size.width, size.height)
+  if (colors.background) {
+    ctx.fillStyle = colors.background
+    ctx.fillRect(0, 0, size.width, size.height)
+  } else {
+    ctx.clearRect(0, 0, size.width, size.height)
+  }
 
   // From here we draw in metres. The canvas does the conversion to pixels
   // for us, so zooming is just a different scale and no drawing code has to
@@ -195,24 +231,25 @@ const drawPlan = (ctx, size, scene) => {
   ctx.scale(scale, scale)
   ctx.translate(-center.x, -center.y)
 
-  drawGrid(ctx, size, scale, center)
+  drawGrid(ctx, size, scale, center, colors)
 
   // furniture first, so walls are drawn over it where they touch
-  for (const piece of furniture) drawFurniture(ctx, piece, colorOf(piece, FURNITURE), px)
-  for (const wall of walls) drawWall(ctx, wall, colorOf(wall, WALL), px)
-  if (draft) drawWall(ctx, draft, PREVIEW, px)
+  for (const piece of furniture) drawFurniture(ctx, piece, colorOf(piece, colors.furniture), px, colors)
+  for (const wall of walls) drawWall(ctx, wall, colorOf(wall, colors.wall), px)
+  if (draft) drawWall(ctx, draft, colors.preview, px)
 
   // openings come after the walls because they paint a gap over them
   for (const opening of openings) {
-    drawOpening(ctx, wallOf(opening), opening, colorOf(opening, OPENING), px)
+    drawOpening(ctx, wallOf(opening), opening, colorOf(opening, colors.opening), px, colors)
   }
-  if (ghost) drawOpening(ctx, wallOf(ghost), ghost, PREVIEW, px)
-  if (ghostPiece) drawFurniture(ctx, ghostPiece, PREVIEW, px)
+  if (ghost) drawOpening(ctx, wallOf(ghost), ghost, colors.preview, px, colors)
+  if (ghostPiece) drawFurniture(ctx, ghostPiece, colors.preview, px, colors)
 
   // a small ring on every wall corner shows that it can be grabbed and moved
   if (showCorners) {
-    ctx.fillStyle = BACKGROUND
-    ctx.strokeStyle = PREVIEW
+    // filled, so the wall line does not show through the ring
+    ctx.fillStyle = colors.background || '#fff'
+    ctx.strokeStyle = colors.preview
     ctx.lineWidth = 1.5 * px
     for (const wall of walls) {
       for (const corner of [wall.start, wall.end]) {
@@ -225,7 +262,7 @@ const drawPlan = (ctx, size, scene) => {
   }
 
   if (snapPoint) {
-    ctx.fillStyle = PREVIEW
+    ctx.fillStyle = colors.preview
     ctx.beginPath()
     ctx.arc(snapPoint.x, snapPoint.y, 4 * px, 0, Math.PI * 2)
     ctx.fill()
@@ -238,7 +275,7 @@ const drawPlan = (ctx, size, scene) => {
     y: size.height / 2 + (point.y - center.y) * scale,
   })
 
-  ctx.fillStyle = LABEL
+  ctx.fillStyle = colors.label
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   for (const wall of walls) drawLength(ctx, wall, toScreen)

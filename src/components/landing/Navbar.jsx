@@ -1,8 +1,8 @@
 // Top navigation bar of the landing page.
 //
 // The landing page is a single long page, so the menu links are plain anchor
-// links that scroll to a section id. Only "Get Started" leaves the page, so
-// it is a router Link, which opens the editor without reloading the site.
+// links that scroll to a section id. Only "Log In" leaves the page, so it is
+// a router Link, which opens the login page without reloading the site.
 
 import { Link } from 'react-router'
 import Logo from './Logo.jsx'
@@ -38,17 +38,9 @@ const Navbar = () => {
           ))}
         </ul>
 
-        <div className="flex items-center gap-5 text-sm">
-          <Link to="/login" className="text-slate-300 hover:text-white">
-            Log In
-          </Link>
-          <Link
-            to="/login"
-            className="rounded bg-amber-500 px-4 py-2 font-semibold text-slate-950 hover:bg-amber-400"
-          >
-            Get Started
-          </Link>
-        </div>
+        <Link to="/login" className="text-sm text-slate-300 hover:text-white">
+          Log In
+        </Link>
       </nav>
     </header>
   )

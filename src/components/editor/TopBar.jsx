@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import Icon from '../Icon.jsx'
 import ViewToggle from './ViewToggle.jsx'
+import AnimatedThemeToggler from '../AnimatedThemeToggler.jsx'
 import useRoomStore from '../../store/useRoomStore.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
 import { saveToCloud, makeShareLink } from '../../store/roomFile.jsx'
@@ -89,6 +90,7 @@ const TopBar = () => {
       <ViewToggle />
 
       <div className="flex flex-1 items-center justify-end gap-1">
+        <AnimatedThemeToggler className={iconButton} />
         <button type="button" title="Undo (Ctrl+Z)" onClick={undo} disabled={!canUndo} className={iconButton}>
           <Icon name="undo" className="h-4 w-4" />
         </button>

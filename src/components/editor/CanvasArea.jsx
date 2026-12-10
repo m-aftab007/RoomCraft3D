@@ -4,6 +4,7 @@
 import { lazy, Suspense } from 'react'
 import Icon from '../Icon.jsx'
 import PlanCanvas from './PlanCanvas.jsx'
+import AuroraBackground from '../effects/AuroraBackground.jsx'
 import SelectionBar from './SelectionBar.jsx'
 import CameraToggle from './CameraToggle.jsx'
 import ColorPanel from './ColorPanel.jsx'
@@ -59,11 +60,15 @@ const CanvasArea = () => {
 
   // relative, so the canvas and the hints can be placed on top of each other.
   // min-w-0 lets the area shrink when the window gets narrow.
-  const area = 'relative min-w-0 flex-1 bg-slate-950'
+  // isolate keeps the aurora behind the plan or 3D view but in front of the
+  // area's background colour. The aurora only shows in the light theme,
+  // where both views are see-through.
+  const area = 'relative isolate min-w-0 flex-1 bg-slate-950'
 
   if (view === '3d') {
     return (
       <main className={area}>
+        <AuroraBackground contained />
         {isEmpty ? (
           <Message
             icon="cube"
@@ -94,6 +99,7 @@ const CanvasArea = () => {
 
   return (
     <main className={area}>
+      <AuroraBackground contained />
       <PlanCanvas />
 
       {showStart ? (

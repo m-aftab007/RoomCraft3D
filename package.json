@@ -11,8 +11,10 @@
     "thumbnails": "node tools/saveThumbnails.js"
   },
   "dependencies": {
+    "@base-ui/react": "^1.9.0",
     "@supabase/supabase-js": "^2.120.0",
     "@tailwindcss/vite": "^4.3.3",
+    "lottie-web": "^5.13.0",
     "react": "^19.2.8",
     "react-dnd": "^16.0.1",
     "react-dnd-html5-backend": "^16.0.1",

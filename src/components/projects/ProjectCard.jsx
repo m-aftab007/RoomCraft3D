@@ -1,4 +1,4 @@
-// One project on the My Projects page: a picture of its plan, its name and
+// One project on the My Projects page: a 3D picture of its room, its name and
 // when it was last changed. Clicking the card opens it in the editor; the
 // ⋮ button opens a small menu to rename, copy or delete it.
 
@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import Icon from '../Icon.jsx'
 import timeAgo from '../../lib/timeAgo.jsx'
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from '../ui/Empty.jsx'
 
 const menuItem = 'block w-full px-4 py-2 text-left text-sm hover:bg-slate-700'
 
@@ -22,13 +23,22 @@ const ProjectCard = ({ project, onRename, onDuplicate, onDelete }) => {
   return (
     <div className="group relative rounded-lg border border-slate-800 bg-slate-900 hover:border-slate-600">
       <Link to={`/editor/${project.id}`} className="block">
-        {/* aspect-[8/5] matches the 480 × 300 pictures made by makeThumbnail */}
+        {/* aspect-[8/5] matches the 480 × 300 pictures made by three/makeThumbnail */}
         <div className="flex aspect-[8/5] items-center justify-center overflow-hidden rounded-t-lg bg-slate-950">
           {project.thumbnail ? (
             <img src={project.thumbnail} alt="" className="h-full w-full object-cover" />
           ) : (
-            // a project that was never saved from the editor has no picture yet
-            <Icon name="grid" className="h-10 w-10 text-slate-700" />
+            // No picture: the room is empty, or it was never saved from the
+            // editor. The smaller padding and text fit the card's picture area.
+            <Empty className="p-4">
+              <EmptyHeader className="gap-1">
+                <EmptyMedia className="mb-1 size-10">
+                  <Icon name="cube" className="h-5 w-5" />
+                </EmptyMedia>
+                <EmptyTitle className="text-sm">Nothing here yet</EmptyTitle>
+                <EmptyDescription className="text-xs">Open it to draw your room.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           )}
         </div>
         <div className="px-4 py-3 pr-10">

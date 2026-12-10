@@ -44,3 +44,26 @@ compressed with Draco and their textures reduced to 1024 pixels.
 | wardrobecloset-in-low-poly | [Wardrobe/Closet in low poly](https://sketchfab.com/3d-models/wardrobecloset-in-low-poly-ab04fc9439554f5c94fa33bc6bbdd230) | [BraveShadingCreations](https://sketchfab.com/BraveShadingCreations) |
 | wooden-cupboard-with-door | [Wooden Cupboard with Door](https://sketchfab.com/3d-models/wooden-cupboard-with-door-72644db8d4914b23b2570f6a2f3b00e2) | [AleixoAlonso](https://sketchfab.com/AleixoAlonso) |
 | wooden-wardrobe-with-hangers-inside-free | [Wooden Wardrobe with hangers inside - Free](https://sketchfab.com/3d-models/wooden-wardrobe-with-hangers-inside-free-15e05828a7f941549388b037b2e94802) | [Manix3D](https://sketchfab.com/manix3d) |
+
+# Code Credits
+
+## React Bits
+
+`src/components/effects/GlowCursor.jsx` and `GlowCursor.css` are the GlowCursor component
+from React Bits (https://reactbits.dev, MIT + Commons Clause licence), JS + CSS version.
+
+## Magic UI
+
+`src/components/AnimatedThemeToggler.jsx` is based on the Animated Theme Toggler from
+Magic UI (https://magicui.design, MIT licence), rewritten in plain JSX and shortened.
+
+## shadcn/ui
+
+`src/components/ui/Select.jsx` and `src/components/ui/Empty.jsx` are based on the Select and
+Empty components of shadcn/ui (https://ui.shadcn.com, MIT licence), Base UI versions, rewritten
+in plain JSX. The Select is built on Base UI (https://base-ui.com, MIT licence).
+
+## LottieFiles
+
+The avatar animation in `public/animations/avatar.json` is a free animation from LottieFiles
+(https://lottiefiles.com), used under the Lottie Simple License. Author: (add from its page).

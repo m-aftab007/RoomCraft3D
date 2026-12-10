@@ -40,6 +40,7 @@ const paths = {
   hand: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',
   rotate: 'M20 12a8 8 0 11-3-6.2M20 4v5h-5',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  pin: 'M9 4h6M10 4v6l-3 4h10l-3-4V4M12 14v6',
 }
 
 const Icon = ({ name, className = 'h-5 w-5' }) => {

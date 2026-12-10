@@ -6,8 +6,8 @@ import Hero from '../components/landing/Hero.jsx'
 import HowItWorks from '../components/landing/HowItWorks.jsx'
 import Features from '../components/landing/Features.jsx'
 import Audience from '../components/landing/Audience.jsx'
-import CallToAction from '../components/landing/CallToAction.jsx'
 import Footer from '../components/landing/Footer.jsx'
+import SmoothCursor from '../components/effects/SmoothCursor.jsx'
 
 const LandingPage = () => {
   return (
@@ -19,9 +19,10 @@ const LandingPage = () => {
         <HowItWorks />
         <Features />
         <Audience />
-        <CallToAction />
       </main>
       <Footer />
+      {/* the gliding mouse pointer, only on this page */}
+      <SmoothCursor />
     </div>
   )
 }

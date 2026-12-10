@@ -1,92 +1,85 @@
-// Left panel of the editor, the "Project Explorer".
-// It has two groups: The Structure holds the drawing tools and The Furniture
-// holds the furniture catalogue. The zoom buttons sit at the bottom.
+// Left side of the editor. It has two modes:
+//
+//   pinned    the full panel stays open beside the canvas, like before.
+//   unpinned  only a thin strip of icons is shown. Moving the mouse onto it
+//             slides the full panel out over the canvas, and it slides back
+//             when the mouse leaves. (The idea comes from the Aceternity UI
+//             sidebar by Manu Arora, on 21st.dev, which grows on hover.)
+//
+// The button in the panel header switches between the modes: an arrow that
+// collapses the pinned panel, and a pin that keeps the hovered panel open.
+// Both values only matter to this component and have nothing to do with the
+// room, so they are local state instead of living in a store.
 
 import { useState } from 'react'
-import Icon from '../Icon.jsx'
-import SidebarGroup from './SidebarGroup.jsx'
-import FurnitureCategory from './FurnitureCategory.jsx'
-import ZoomControl from './ZoomControl.jsx'
-import useEditorStore from '../../store/useEditorStore.jsx'
-import furniture from '../../data/furniture.jsx'
-
-// the id is both the tool name in the store and the name of its icon
-const tools = [
-  { id: 'select', label: 'Select' },
-  { id: 'hand', label: 'Hand' },
-  { id: 'wall', label: 'Wall' },
-  { id: 'door', label: 'Door' },
-  { id: 'window', label: 'Window' },
-]
+import SidebarPanel from './SidebarPanel.jsx'
+import SidebarRail from './SidebarRail.jsx'
 
 const Sidebar = () => {
-  // whether the whole panel is shown, only this component cares about it
-  const [open, setOpen] = useState(true)
+  const [pinned, setPinned] = useState(false)
+  // true while the mouse is over the unpinned sidebar
+  const [hovered, setHovered] = useState(false)
 
-  const tool = useEditorStore((state) => state.tool)
-  const setTool = useEditorStore((state) => state.setTool)
-
-  // collapsed: a thin strip with just the button that opens the panel again
-  if (!open) {
+  if (pinned) {
     return (
-      <aside className="shrink-0 border-r border-slate-700 bg-slate-900 p-2">
-        <button
-          type="button"
-          title="Open panel"
-          onClick={() => setOpen(true)}
-          className="rounded p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
-        >
-          <Icon name="chevronRight" className="h-4 w-4" />
-        </button>
+      <aside className="flex w-62 shrink-0 flex-col border-r border-slate-700 bg-slate-900">
+        <SidebarPanel
+          headerButton={{
+            icon: 'chevronLeft',
+            title: 'Collapse panel',
+            // hovered is reset too, otherwise the panel would open again on the hover layout
+            onClick: () => {
+              setPinned(false)
+              setHovered(false)
+            },
+          }}
+        />
       </aside>
     )
   }
 
   return (
-    <aside className="flex w-62 shrink-0 flex-col border-r border-slate-700 bg-slate-900">
-      <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
-        <span className="font-mono text-xs tracking-wider text-slate-300 uppercase">
-          Project Explorer
-        </span>
-        <button
-          type="button"
-          title="Close panel"
-          onClick={() => setOpen(false)}
-          className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+    // The aside itself only takes the strip's width (w-14) in the layout, so
+    // the canvas does not change size on every hover. The panel inside is
+    // absolutely positioned and grows over the canvas instead.
+    //
+    // onDragStart: dragging a piece of furniture out of the panel closes it,
+    // so the whole plan is free to drop on. The panel stays mounted while
+    // closed (it is only clipped), so the drag is not interrupted.
+    <aside
+      className="relative z-20 w-14 shrink-0"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onDragStart={() => setHovered(false)}
+    >
+      {/* overflow-hidden clips the panel while the width grows from w-14 to
+          w-62, which gives the sliding-out effect */}
+      <div
+        className={
+          'absolute inset-y-0 left-0 overflow-hidden border-r border-slate-700 bg-slate-900 transition-[width] duration-300 ease-out motion-reduce:transition-none ' +
+          (hovered ? 'w-62 shadow-2xl shadow-black/40' : 'w-14')
+        }
+      >
+        {/* the panel keeps its full width all the time, so its text never wraps while it slides */}
+        <div
+          className={
+            'flex h-full w-62 flex-col transition-opacity duration-300 ' +
+            (hovered ? 'opacity-100' : 'pointer-events-none opacity-0')
+          }
         >
-          <Icon name="chevronLeft" className="h-4 w-4" />
-        </button>
+          <SidebarPanel headerButton={{ icon: 'pin', title: 'Keep panel open', onClick: () => setPinned(true) }} />
+        </div>
+
+        {/* the icon strip sits on top of the hidden panel and fades out when it opens */}
+        <div
+          className={
+            'absolute inset-y-0 left-0 w-14 transition-opacity duration-200 ' +
+            (hovered ? 'pointer-events-none opacity-0' : 'opacity-100')
+          }
+        >
+          <SidebarRail />
+        </div>
       </div>
-
-      {/* flex-1 fills the space above the zoom buttons, and scrolls if the lists get long */}
-      <div className="flex-1 overflow-y-auto p-2">
-        <SidebarGroup icon="home" title="The Structure">
-          {tools.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTool(item.id)}
-              className={
-                'flex w-full items-center gap-3 rounded px-3 py-2 text-sm ' +
-                (tool === item.id
-                  ? 'bg-blue-500/15 text-blue-300'
-                  : 'text-slate-400 hover:text-white')
-              }
-            >
-              <Icon name={item.id} className="h-4 w-4" />
-              {item.label}
-            </button>
-          ))}
-        </SidebarGroup>
-
-        <SidebarGroup icon="sofa" title="The Furniture">
-          {furniture.map((category) => (
-            <FurnitureCategory key={category.name} category={category} />
-          ))}
-        </SidebarGroup>
-      </div>
-
-      <ZoomControl />
     </aside>
   )
 }

@@ -5,7 +5,18 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import Icon from '../components/Icon.jsx'
+import AnimatedThemeToggler from '../components/AnimatedThemeToggler.jsx'
+import UserCard from '../components/projects/UserCard.jsx'
+import AuroraBackground from '../components/effects/AuroraBackground.jsx'
 import ProjectCard from '../components/projects/ProjectCard.jsx'
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  EmptyDescription,
+  EmptyContent,
+} from '../components/ui/Empty.jsx'
 import NameDialog from '../components/projects/NameDialog.jsx'
 import useAuthStore from '../store/useAuthStore.jsx'
 import useProjectsStore from '../store/useProjectsStore.jsx'
@@ -57,13 +68,18 @@ const ProjectsPage = () => {
   const isEmpty = !loading && projects.length === 0
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
+    // "themed" lets the light theme in index.css recolour this page.
+    // "isolate" keeps the aurora (-z-10) in front of this background colour.
+    <div className="themed isolate min-h-screen bg-slate-950 text-white">
+      <AuroraBackground />
       <header className="flex h-14 items-center justify-between border-b border-slate-800 bg-slate-900 px-6">
         <Link to="/" className="text-xl font-bold">
           RoomCraft3D
         </Link>
         <div className="flex items-center gap-4 text-sm">
-          <span className="hidden text-slate-400 sm:inline">{user?.email}</span>
+          {/* the avatar instead of the full email, which its card shows on hover or click */}
+          <UserCard user={user} projectCount={projects.length} />
+          <AnimatedThemeToggler className="rounded p-2 text-slate-400 hover:bg-slate-800 hover:text-white" />
           <button
             type="button"
             onClick={handleLogOut}
@@ -103,18 +119,24 @@ const ProjectsPage = () => {
         )}
 
         {isEmpty && !error && (
-          <div className="mt-10 rounded-lg border border-dashed border-slate-700 px-6 py-16 text-center">
-            <Icon name="home" className="mx-auto h-10 w-10 text-slate-600" />
-            <p className="mt-4 text-lg text-slate-200">You have no projects yet</p>
-            <p className="mt-1 text-sm text-slate-500">Start one and draw your first room.</p>
-            <button
-              type="button"
-              onClick={() => setDialog('new')}
-              className="mt-6 rounded bg-amber-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-amber-400"
-            >
-              Create your first project
-            </button>
-          </div>
+          <Empty className="mt-10 border border-dashed border-slate-700">
+            <EmptyHeader>
+              <EmptyMedia>
+                <Icon name="home" className="h-6 w-6" />
+              </EmptyMedia>
+              <EmptyTitle>You have no projects yet</EmptyTitle>
+              <EmptyDescription>Start one and draw your first room.</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <button
+                type="button"
+                onClick={() => setDialog('new')}
+                className="rounded bg-amber-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-amber-400"
+              >
+                Create your first project
+              </button>
+            </EmptyContent>
+          </Empty>
         )}
 
         {projects.length > 0 && (
