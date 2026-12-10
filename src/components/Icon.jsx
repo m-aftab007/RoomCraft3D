@@ -41,6 +41,11 @@ const paths = {
   rotate: 'M20 12a8 8 0 11-3-6.2M20 4v5h-5',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   pin: 'M9 4h6M10 4v6l-3 4h10l-3-4V4M12 14v6',
+  close: 'M6 6l12 12M18 6L6 18',
+  alert: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8v5M12 16v.01',
+  logIn: 'M10 17l5-5-5-5M15 12H3M14 4h5v16h-5',
+  logOut: 'M14 17l5-5-5-5M19 12H8M10 4H5v16h5',
+  checkCircle: 'M12 3a9 9 0 100 18 9 9 0 000-18zM8 12l3 3 5-6',
 }
 
 const Icon = ({ name, className = 'h-5 w-5' }) => {

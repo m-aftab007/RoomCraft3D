@@ -3,16 +3,13 @@
 // Like the 2D / 3D switch, they only write the choice to the editor store.
 // The 3D scene reads it and changes the camera or the labels.
 
+import PressButton from '../ui/PressButton.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
 
 const modes = [
   { id: 'orbit', label: 'Orbit' },
   { id: 'walk', label: 'Walk' },
 ]
-
-const box = 'flex rounded border border-slate-700 bg-slate-800 p-1 text-sm'
-const on = 'rounded-sm bg-blue-500 px-3 py-1 text-white'
-const off = 'px-3 py-1 text-slate-400 hover:text-white'
 
 const CameraToggle = () => {
   const cameraMode = useEditorStore((state) => state.cameraMode)
@@ -21,31 +18,19 @@ const CameraToggle = () => {
   const toggleMeasurements = useEditorStore((state) => state.toggleMeasurements)
 
   return (
-    <div className="absolute top-3 right-3 flex gap-2">
+    <div className="absolute top-3 right-3 flex gap-4">
       {/* the labels float above the walls, so they are only offered in orbit view */}
       {cameraMode === 'orbit' && (
-        <div className={box}>
-          <button
-            type="button"
-            title="Show wall lengths"
-            onClick={toggleMeasurements}
-            className={showMeasurements ? on : off}
-          >
-            Measurements
-          </button>
-        </div>
+        <PressButton title="Show wall lengths" on={showMeasurements} onClick={toggleMeasurements}>
+          Measurements
+        </PressButton>
       )}
 
-      <div className={box}>
+      <div className="flex gap-2">
         {modes.map((mode) => (
-          <button
-            key={mode.id}
-            type="button"
-            onClick={() => setCameraMode(mode.id)}
-            className={mode.id === cameraMode ? on : off}
-          >
+          <PressButton key={mode.id} on={mode.id === cameraMode} onClick={() => setCameraMode(mode.id)}>
             {mode.label}
-          </button>
+          </PressButton>
         ))}
       </div>
     </div>

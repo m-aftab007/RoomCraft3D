@@ -1,0 +1,47 @@
+/* From Uiverse.io by SalladShooter - https://uiverse.io/SalladShooter/neat-bear-90
+   MIT License, Copyright (c) SalladShooter (SalladShooter)
+
+   The look of ShareButton.jsx. A dark button that grows on hover while a
+   soft blue glow rises from its bottom edge. Colours, hover and timing are
+   the original's. Adapted for the editor's top bar:
+     - font-size 14px instead of 1em (16px), the size of the other buttons
+       there; every size is in em, so the whole button shrinks with it
+     - padding 0.7em 1em instead of 1em, and no aspect-ratio: at full size
+       the button was taller than the bar (52px)
+     - the icon is inline-block, because Tailwind makes every svg a block,
+       which would push the word onto its own line
+   The class names start with "share-button" so they cannot clash. */
+
+.share-button {
+  cursor: pointer;
+  padding: 0.7em 1em;
+  font-size: 14px;
+  width: 7em;
+  color: white;
+  background: #212121;
+  background-size: cover;
+  background-blend-mode: overlay;
+  border-radius: 0.5em;
+  outline: 0.1em solid #353535;
+  border: 0;
+  box-shadow: 0 0 1em 1em rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease-in-out;
+  position: relative;
+}
+
+.share-button:hover {
+  transform: scale(1.1);
+  box-shadow: 0 0 1em 0.45em rgba(0, 0, 0, 0.1);
+  /* the blue glow at the bottom */
+  background: radial-gradient(circle at bottom, rgba(50, 100, 180, 0.5) 10%, #212121 70%);
+  outline: 0;
+}
+
+.share-button__icon {
+  display: inline-block;
+  fill: white;
+  width: 1em;
+  aspect-ratio: 1;
+  margin: auto;
+  transform: translate(-35%, 10%);
+}

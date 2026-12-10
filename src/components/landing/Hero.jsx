@@ -1,8 +1,9 @@
 // First section of the landing page: the headline and the two main buttons.
 
-import { Link } from 'react-router'
 import Icon from '../Icon.jsx'
 import GlowCursor from '../effects/GlowCursor.jsx'
+import GlowButton from '../ui/GlowButton.jsx'
+import FillButton from '../ui/FillButton.jsx'
 
 const Hero = () => {
   return (
@@ -30,20 +31,13 @@ const Hero = () => {
               Built for precise spatial planning.
             </p>
 
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Link
-                to="/login"
-                className="rounded bg-blue-500 px-5 py-2.5 text-sm font-semibold hover:bg-blue-400"
-              >
-                Start Designing Free
-              </Link>
-              <a
-                href="#"
-                className="flex items-center gap-2 rounded border border-slate-700 px-5 py-2.5 text-sm font-semibold hover:border-slate-500"
-              >
+            {/* items-center keeps the two buttons lined up, they differ in height */}
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              <GlowButton to="/login">Start Designing Free</GlowButton>
+              <FillButton href="#">
                 <Icon name="play" className="h-4 w-4" />
                 Watch Demo
-              </a>
+              </FillButton>
             </div>
           </div>
         </div>

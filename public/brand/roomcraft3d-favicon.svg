@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="RoomCraft3D">
+  <rect width="32" height="32" rx="7" fill="#0f172a"/>
+  <path fill="#2563eb" d="M15.51 3.91 L5.09 9.93 L5.09 21.9 L15.51 15.88Z"/>
+  <path fill="#60a5fa" fill-rule="evenodd" d="M16.49 3.91 L26.91 9.93 L26.91 21.9 L16.49 15.88Z"/>
+  <path fill="#f59e0b" d="M16 16.73 L25.93 22.47 L16 28.2 L6.07 22.47Z"/>
+  <path fill="#d97706" d=""/>
+</svg>

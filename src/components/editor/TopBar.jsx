@@ -1,18 +1,28 @@
-// Top bar of the editor: logo, room and project name, view switch and the actions.
+// Top bar of the editor: logo, project and room name, view switch and the actions.
 
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import Icon from '../Icon.jsx'
+import BrandLogo from '../BrandLogo.jsx'
 import ViewToggle from './ViewToggle.jsx'
 import AnimatedThemeToggler from '../AnimatedThemeToggler.jsx'
+import ShareButton from '../ui/ShareButton.jsx'
+import SaveButton from '../ui/SaveButton.jsx'
 import useRoomStore from '../../store/useRoomStore.jsx'
-import useEditorStore from '../../store/useEditorStore.jsx'
 import { saveToCloud, makeShareLink } from '../../store/roomFile.jsx'
 import exportPng from '../../canvas/exportPng.jsx'
+import toast from '../../lib/toast.jsx'
 
-// disabled:... greys a button out and switches its hover effect off
+// disabled:... greys a button out and switches its hover effect off.
+// active:... is the press: while held down the button shrinks and darkens,
+// and the arrow inside turns (see arrowTurn), then both spring back.
 const iconButton =
-  'rounded p-2 text-slate-400 hover:bg-slate-800 hover:text-white disabled:pointer-events-none disabled:opacity-40'
+  'group rounded p-2 text-slate-400 transition duration-150 hover:bg-slate-800 hover:text-white active:scale-85 active:bg-slate-700 active:duration-50 disabled:pointer-events-none disabled:opacity-40'
+// the undo arrow turns back (left), the redo arrow turns forward (right)
+const arrowTurn = {
+  undo: 'h-4 w-4 transition-transform duration-150 group-active:-rotate-30',
+  redo: 'h-4 w-4 transition-transform duration-150 group-active:rotate-30',
+}
 
 const TopBar = () => {
   const navigate = useNavigate()
@@ -26,16 +36,23 @@ const TopBar = () => {
   // true or false, so the bar only renders again when a button has to switch on or off
   const canUndo = useRoomStore((state) => state.past.length > 0)
   const canRedo = useRoomStore((state) => state.future.length > 0)
-  const showNotice = useEditorStore((state) => state.showNotice)
 
-  // Puts the share link on the clipboard and reports it in the status bar.
+  // Puts the share link on the clipboard and says so in a toast.
   // The browser can refuse clipboard access, that is what the catch is for.
-  const copyLink = async (message) => {
+  const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(makeShareLink())
-      showNotice(message)
+      toast.add({
+        type: 'success',
+        title: 'Link copied to clipboard',
+        description: 'Anyone with the link can open a copy of this design.',
+      })
     } catch {
-      showNotice('Could not copy the link')
+      toast.add({
+        type: 'error',
+        title: 'Could not copy the link',
+        description: 'Your browser did not allow access to the clipboard.',
+      })
     }
   }
 
@@ -44,13 +61,13 @@ const TopBar = () => {
     setSaving(true)
     try {
       const id = await saveToCloud()
-      showNotice('Saved')
+      toast.add({ type: 'success', title: 'Project saved', description: 'Your changes are stored in My Projects.' })
       // A design from a share link has just become a new project. Move to
       // its own address, so a page refresh opens it from the cloud. The flag
       // tells the editor the room is already loaded.
       if (!hadProject) navigate(`/editor/${id}`, { replace: true, state: { alreadyLoaded: true } })
     } catch {
-      showNotice('Could not save. Check your internet connection.')
+      toast.add({ type: 'error', title: 'Could not save', description: 'Check your internet connection and try again.' })
     }
     setSaving(false)
   }
@@ -59,21 +76,12 @@ const TopBar = () => {
     <header className="flex h-13 shrink-0 items-center justify-between border-b border-slate-700 bg-slate-900 px-4">
       {/* the three parts each take flex-1, which keeps the view switch in the exact centre */}
       <div className="flex flex-1 items-center gap-4">
-        <Link
-          to="/projects"
-          title="Back to My Projects"
-          className="flex items-center gap-1 text-sm text-slate-400 hover:text-white"
-        >
-          <Icon name="chevronLeft" className="h-4 w-4" />
-          <span className="hidden lg:inline">My Projects</span>
-        </Link>
-        <Link to="/projects" className="text-xl font-bold text-white">
-          RoomCraft3D
+        {/* the logo is also the way back to My Projects */}
+        <Link to="/projects" title="Back to My Projects" className="flex shrink-0 items-center">
+          <BrandLogo className="h-10" />
         </Link>
 
         <div className="hidden items-center gap-2 border-l border-slate-700 pl-4 text-sm md:flex">
-          <span className="text-slate-400">{roomName}</span>
-          <Icon name="chevronRight" className="h-3 w-3 text-slate-500" />
           {/* The name is an input that looks like plain text, so it can be
               renamed by clicking on it. size makes the box as wide as the name. */}
           <input
@@ -81,31 +89,28 @@ const TopBar = () => {
             onChange={(e) => setProjectName(e.target.value)}
             size={Math.max(projectName.length, 1)}
             aria-label="Project name"
+            title="Click to rename"
             className="rounded bg-transparent px-1 text-white outline-none focus:bg-slate-800"
           />
-          <Icon name="pencil" className="h-3.5 w-3.5 text-slate-500" />
+          <Icon name="chevronRight" className="h-3 w-3 text-slate-500" />
+          <span className="text-slate-400">{roomName}</span>
         </div>
       </div>
 
       <ViewToggle />
 
       <div className="flex flex-1 items-center justify-end gap-1">
-        <AnimatedThemeToggler className={iconButton} />
+        <span className="mr-2 flex">
+          <AnimatedThemeToggler />
+        </span>
         <button type="button" title="Undo (Ctrl+Z)" onClick={undo} disabled={!canUndo} className={iconButton}>
-          <Icon name="undo" className="h-4 w-4" />
+          <Icon name="undo" className={arrowTurn.undo} />
         </button>
         <button type="button" title="Redo (Ctrl+Y)" onClick={redo} disabled={!canRedo} className={iconButton}>
-          <Icon name="redo" className="h-4 w-4" />
+          <Icon name="redo" className={arrowTurn.redo} />
         </button>
 
-        <button
-          type="button"
-          title="Copy a link to this design"
-          onClick={() => copyLink('Share link copied')}
-          className="ml-3 border-l border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white"
-        >
-          Share
-        </button>
+        <ShareButton title="Copy a link to this design" onClick={copyLink} className="mx-3" />
         <button
           type="button"
           title="Download the floor plan as a PNG"
@@ -114,16 +119,7 @@ const TopBar = () => {
         >
           Export
         </button>
-        <button
-          type="button"
-          title="Save to your projects"
-          onClick={handleSave}
-          disabled={saving}
-          className="ml-1 flex items-center gap-2 rounded bg-amber-500 px-3 py-1.5 text-sm font-semibold text-slate-950 hover:bg-amber-400 disabled:opacity-60"
-        >
-          <Icon name="cloud" className="h-4 w-4" />
-          {saving ? 'Saving...' : 'Save'}
-        </button>
+        <SaveButton title="Save to your projects" onClick={handleSave} saving={saving} className="ml-2" />
       </div>
     </header>
   )

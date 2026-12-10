@@ -4,8 +4,8 @@
 // links that scroll to a section id. Only "Log In" leaves the page, so it is
 // a router Link, which opens the login page without reloading the site.
 
-import { Link } from 'react-router'
 import Logo from './Logo.jsx'
+import SlideButton from '../ui/SlideButton.jsx'
 
 const links = [
   { label: 'Product', href: '#top' },
@@ -38,9 +38,9 @@ const Navbar = () => {
           ))}
         </ul>
 
-        <Link to="/login" className="text-sm text-slate-300 hover:text-white">
+        <SlideButton to="/login" icon="logIn" small>
           Log In
-        </Link>
+        </SlideButton>
       </nav>
     </header>
   )

@@ -5,7 +5,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import Icon from '../components/Icon.jsx'
+import BrandLogo from '../components/BrandLogo.jsx'
 import AnimatedThemeToggler from '../components/AnimatedThemeToggler.jsx'
+import PopButton from '../components/ui/PopButton.jsx'
+import SlideButton from '../components/ui/SlideButton.jsx'
 import UserCard from '../components/projects/UserCard.jsx'
 import AuroraBackground from '../components/effects/AuroraBackground.jsx'
 import ProjectCard from '../components/projects/ProjectCard.jsx'
@@ -73,20 +76,16 @@ const ProjectsPage = () => {
     <div className="themed isolate min-h-screen bg-slate-950 text-white">
       <AuroraBackground />
       <header className="flex h-14 items-center justify-between border-b border-slate-800 bg-slate-900 px-6">
-        <Link to="/" className="text-xl font-bold">
-          RoomCraft3D
+        <Link to="/" className="flex items-center">
+          <BrandLogo className="h-10" />
         </Link>
         <div className="flex items-center gap-4 text-sm">
           {/* the avatar instead of the full email, which its card shows on hover or click */}
           <UserCard user={user} projectCount={projects.length} />
-          <AnimatedThemeToggler className="rounded p-2 text-slate-400 hover:bg-slate-800 hover:text-white" />
-          <button
-            type="button"
-            onClick={handleLogOut}
-            className="rounded border border-slate-700 px-3 py-1.5 text-slate-200 hover:border-slate-500"
-          >
+          <AnimatedThemeToggler />
+          <SlideButton icon="logOut" small onClick={handleLogOut}>
             Log out
-          </button>
+          </SlideButton>
         </div>
       </header>
 
@@ -94,14 +93,10 @@ const ProjectsPage = () => {
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-semibold">My Projects</h1>
           {!isEmpty && (
-            <button
-              type="button"
-              onClick={() => setDialog('new')}
-              className="flex items-center gap-2 rounded bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-400"
-            >
+            <PopButton onClick={() => setDialog('new')}>
               <Icon name="plus" className="h-4 w-4" />
               New project
-            </button>
+            </PopButton>
           )}
         </div>
 
@@ -128,13 +123,7 @@ const ProjectsPage = () => {
               <EmptyDescription>Start one and draw your first room.</EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
-              <button
-                type="button"
-                onClick={() => setDialog('new')}
-                className="rounded bg-amber-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-amber-400"
-              >
-                Create your first project
-              </button>
+              <PopButton onClick={() => setDialog('new')}>Create your first project</PopButton>
             </EmptyContent>
           </Empty>
         )}

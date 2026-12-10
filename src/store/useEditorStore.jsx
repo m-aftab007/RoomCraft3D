@@ -34,7 +34,6 @@ const useEditorStore = create((set) => ({
   //   { kind: 'corner', point, saved }          a wall corner, point is where it is now
   // saved turns true once the room has been remembered for undo.
   dragging: null,
-  notice: '', // short message in the status bar, for example "Link copied"
 
   setView: (view) => set({ view }),
   setCameraMode: (cameraMode) => set({ cameraMode }),
@@ -58,12 +57,6 @@ const useEditorStore = create((set) => ({
         ? { draftStart: null }
         : { tool: 'select', placingItem: null, selectedId: null }
     ),
-
-  // shows a message and takes it away again after three seconds
-  showNotice: (text) => {
-    set({ notice: text })
-    setTimeout(() => set({ notice: '' }), 3000)
-  },
 
   // moves the view by dx and dy metres
   panBy: (dx, dy) => set((state) => ({ pan: { x: state.pan.x + dx, y: state.pan.y + dy } })),

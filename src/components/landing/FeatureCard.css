@@ -1,0 +1,106 @@
+/* From Uiverse.io by Admin12121 - https://uiverse.io/Admin12121/little-catfish-39
+   MIT License, Copyright (c) Admin12121 (Admin12121)
+
+   The look of FeatureCard.jsx. A white card with a faint slanted stripe in
+   the corner. On hover it grows, turns blue, and a large soft circle rises
+   from the bottom to cover it. Colours, sizes and timing are the original's.
+   Adapted for the features grid:
+     - only the card's own styles are kept; the original's page layout
+       (rows, columns, the 80% wide box) is replaced by the grid in
+       Features.jsx
+     - the title turns white on hover too. The original meant to do this,
+       but its rule looked for an h3 while the title was a div, so the
+       title stayed dark on the blue
+     - the feature's icon sits in the white circle instead of the picture
+       of a notepad
+     - the "Read More" button is left out (see the .jsx)
+   The class names start with "feature-card" so they cannot clash. */
+
+.feature-card {
+  background: #fff;
+  color: #212121;
+  box-shadow:
+    0 2px 4px 0 rgba(136, 144, 195, 0.2),
+    0 5px 15px 0 rgba(37, 44, 97, 0.15);
+  border-radius: 15px;
+  padding: 10px 15px;
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  min-height: 265px;
+  transition: 0.7s;
+}
+
+/* the faint slanted stripe in the top-right corner */
+.feature-card::before {
+  content: '';
+  position: absolute;
+  background: rgb(85 108 214 / 5%);
+  width: 170px;
+  height: 400px;
+  z-index: -1;
+  transform: rotate(42deg);
+  right: -56px;
+  top: -23px;
+  border-radius: 35px;
+}
+
+.feature-card:hover {
+  background: #309df0;
+  color: #fff;
+  transform: scale(1.1);
+  z-index: 9;
+}
+
+.feature-card:hover::before {
+  background: rgb(85 108 214 / 10%);
+}
+
+/* the big circle, waiting below the card until hover */
+.feature-card__bubble {
+  position: absolute;
+  background: rgb(54 81 207 / 15%);
+  width: 100rem;
+  height: 100rem;
+  right: 0;
+  z-index: -1;
+  top: 16rem;
+  border-radius: 50%;
+  transform: rotate(-36deg);
+  left: -18rem;
+  transition: 0.7s;
+}
+
+.feature-card:hover .feature-card__bubble {
+  top: 0rem;
+}
+
+.feature-card__icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: #fff;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #309df0;
+}
+
+.feature-card__title {
+  color: #212121;
+  font-size: 1.3rem;
+  margin-top: 13px;
+  margin-bottom: 13px;
+  transition: color 0.7s;
+}
+
+.feature-card__text {
+  font-size: 15px;
+  margin-bottom: 15px;
+}
+
+.feature-card:hover .feature-card__title,
+.feature-card:hover .feature-card__text {
+  color: #fff;
+}

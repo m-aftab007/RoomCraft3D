@@ -7,6 +7,8 @@ import { Link, Navigate, useLocation } from 'react-router'
 import supabase from '../lib/supabase.jsx'
 import { logIn, signUp } from '../lib/auth.jsx'
 import useAuthStore from '../store/useAuthStore.jsx'
+import BrandLogo from '../components/BrandLogo.jsx'
+import SlideButton from '../components/ui/SlideButton.jsx'
 
 const label = 'block text-sm text-slate-300'
 const input =
@@ -90,8 +92,9 @@ const LoginPage = () => {
 
   return (
     <div className="blueprint-grid flex min-h-screen flex-col items-center justify-center bg-slate-950 px-6 py-12">
-      <Link to="/" className="mb-10 block text-2xl font-bold text-white">
-        RoomCraft3D
+      {/* the login page is dark in both themes */}
+      <Link to="/" className="mb-10 block">
+        <BrandLogo variant="dark" className="h-12" />
       </Link>
 
       {/* Cloud not connected warning */}
@@ -179,9 +182,9 @@ const LoginPage = () => {
                 {error && <p className="text-sm text-red-400 animate-shake">{error}</p>}
                 {message && <p className="text-sm text-emerald-400">{message}</p>}
 
-                <button type="submit" disabled={busy || !supabase} className={submit}>
+                <SlideButton type="submit" icon="logIn" wide disabled={busy || !supabase}>
                   {busy ? 'Please wait...' : 'Log in'}
-                </button>
+                </SlideButton>
 
                 <p className="text-center text-sm text-slate-400">
                   Not a member?{' '}

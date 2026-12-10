@@ -1,0 +1,72 @@
+/* From Uiverse.io by Peary74 - https://uiverse.io/Peary74/kind-cougar-54
+   MIT License, Copyright (c) Peary74 (Peary)
+
+   The look of SaveButton.jsx. On hover the label fades out and the cloud
+   grows and slides into its place, and the button turns from dark grey to
+   black. Colours and timing are the original's. Adapted for the editor's
+   top bar:
+     - font-size 14px instead of 20px, so the button fits the bar; every
+       size is in em, so the whole button shrinks with it
+     - the icon is 1.5em instead of 30px, the same share of the button
+     - font-weight 900 instead of 1000 (900 is the highest real weight)
+     - while saving it is greyed out and the hover is switched off, so
+       "Saving..." stays readable under the mouse
+   The class names start with "save-button" so they cannot clash. */
+
+.save-button {
+  font-family: inherit;
+  font-size: 14px;
+  background: #212121;
+  color: white;
+  fill: rgb(155, 153, 153);
+  padding: 0.7em 1em;
+  padding-left: 0.9em;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  border: none;
+  border-radius: 15px;
+  font-weight: 900;
+}
+
+.save-button__label {
+  display: block;
+  margin-left: 0.3em;
+  transition: all 0.3s ease-in-out;
+}
+
+.save-button__icon {
+  display: block;
+  width: 1.5em;
+  height: 1.5em;
+  transform-origin: center center;
+  transition: transform 0.3s ease-in-out;
+}
+
+.save-button:hover {
+  background: #000;
+}
+
+.save-button:hover .save-button__wrapper {
+  transform: scale(1.25);
+  transition: 0.5s linear;
+}
+
+.save-button:hover .save-button__icon {
+  transform: translateX(1.2em) scale(1.1);
+  fill: #fff;
+}
+
+.save-button:hover .save-button__label {
+  opacity: 0;
+  transition: 0.5s linear;
+}
+
+.save-button:active {
+  transform: scale(0.95);
+}
+
+.save-button:disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}

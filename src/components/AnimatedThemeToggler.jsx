@@ -1,10 +1,15 @@
-// A button that switches between the dark and the light theme, with a circle
-// of the new theme growing out of the button until it covers the screen.
+// From Uiverse.io by andrew-demchenk0 - https://uiverse.io/andrew-demchenk0/honest-stingray-90
+// MIT License, Copyright (c) andrew-demchenk0 (A)
+// (the sun and moon switch drawn below, and AnimatedThemeToggler.css)
+//
+// A switch between the dark and the light theme, with a circle of the new
+// theme growing out of the switch until it covers the screen.
 //
 // Based on the Animated Theme Toggler from Magic UI (https://magicui.design),
 // rewritten from TypeScript to plain JSX and trimmed to what this app uses:
 // only the circle shape (Magic UI also has star, hexagon and others), and our
-// own <Icon> instead of the lucide-react icon library.
+// own <Icon> instead of the lucide-react icon library. Its icon button was
+// later swapped for the animated sun and moon switch from Uiverse.
 //
 // How it works:
 //   - The theme is the class "dark" on the <html> element, switched by
@@ -17,10 +22,10 @@
 
 import { useRef } from 'react'
 import { flushSync } from 'react-dom'
-import Icon from './Icon.jsx'
+import './AnimatedThemeToggler.css'
 import useThemeStore from '../store/useThemeStore.jsx'
 
-const AnimatedThemeToggler = ({ duration = 400, className = '' }) => {
+const AnimatedThemeToggler = ({ duration = 400 }) => {
   const isDark = useThemeStore((state) => state.theme === 'dark')
   const applyTheme = useThemeStore((state) => state.toggleTheme)
   const buttonRef = useRef(null)
@@ -58,17 +63,33 @@ const AnimatedThemeToggler = ({ duration = 400, className = '' }) => {
     })
   }
 
+  // A label around a checkbox: clicking anywhere on the switch ticks the
+  // box, which is checked while the theme is dark. The checkbox keeps it
+  // usable with the keyboard (Tab, then Space) and for screen readers.
   return (
-    <button
-      type="button"
-      ref={buttonRef}
-      onClick={toggleTheme}
-      title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-      className={className}
-    >
-      <Icon name={isDark ? 'sun' : 'moon'} className="h-4 w-4" />
-      <span className="sr-only">Toggle theme</span>
-    </button>
+    <label ref={buttonRef} className="theme-switch" title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}>
+      <span className="theme-switch__sun">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+          <g fill="#ffd43b">
+            <circle r="5" cy="12" cx="12" />
+            <path d="m21 13h-1a1 1 0 0 1 0-2h1a1 1 0 0 1 0 2zm-17 0h-1a1 1 0 0 1 0-2h1a1 1 0 0 1 0 2zm13.66-5.66a1 1 0 0 1 -.66-.29 1 1 0 0 1 0-1.41l.71-.71a1 1 0 1 1 1.41 1.41l-.71.71a1 1 0 0 1 -.75.29zm-12.02 12.02a1 1 0 0 1 -.71-.29 1 1 0 0 1 0-1.41l.71-.66a1 1 0 0 1 1.41 1.41l-.71.71a1 1 0 0 1 -.7.24zm6.36-14.36a1 1 0 0 1 -1-1v-1a1 1 0 0 1 2 0v1a1 1 0 0 1 -1 1zm0 17a1 1 0 0 1 -1-1v-1a1 1 0 0 1 2 0v1a1 1 0 0 1 -1 1zm-5.66-14.66a1 1 0 0 1 -.7-.29l-.71-.71a1 1 0 0 1 1.41-1.41l.71.71a1 1 0 0 1 0 1.41 1 1 0 0 1 -.71.29zm12.02 12.02a1 1 0 0 1 -.7-.29l-.66-.71a1 1 0 0 1 1.36-1.36l.71.71a1 1 0 0 1 0 1.41 1 1 0 0 1 -.71.24z" />
+          </g>
+        </svg>
+      </span>
+      <span className="theme-switch__moon">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512">
+          <path d="m223.5 32c-123.5 0-223.5 100.3-223.5 224s100 224 223.5 224c60.6 0 115.5-24.2 155.8-63.4 5-4.9 6.3-12.5 3.1-18.7s-10.1-9.7-17-8.5c-9.8 1.7-19.8 2.6-30.1 2.6-96.9 0-175.5-78.8-175.5-176 0-65.8 36-123.1 89.3-153.3 6.1-3.5 9.2-10.5 7.7-17.3s-7.3-11.9-14.3-12.5c-6.3-.5-12.6-.8-19-.8z" />
+        </svg>
+      </span>
+      <input
+        type="checkbox"
+        className="theme-switch__input"
+        checked={isDark}
+        onChange={toggleTheme}
+        aria-label="Dark theme"
+      />
+      <span className="theme-switch__slider" />
+    </label>
   )
 }
 

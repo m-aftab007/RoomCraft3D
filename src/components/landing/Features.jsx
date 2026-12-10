@@ -2,7 +2,7 @@
 // Every card describes something the proposal commits to, so the page does
 // not promise more than the project delivers.
 
-import Icon from '../Icon.jsx'
+import FeatureCard from './FeatureCard.jsx'
 
 const features = [
   {
@@ -44,15 +44,11 @@ const Features = () => {
       <div className="mx-auto max-w-6xl px-6">
         <h2 className="text-3xl font-bold text-slate-900">Everything you need to plan a room</h2>
 
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {/* gap-8 leaves room for a card to grow on hover without
+            covering its neighbours */}
+        <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {features.map((feature) => (
-            <div key={feature.title} className="rounded-lg border border-slate-200 bg-white p-6">
-              <div className="flex h-10 w-10 items-center justify-center rounded-md bg-blue-50 text-blue-500">
-                <Icon name={feature.icon} />
-              </div>
-              <h3 className="mt-5 text-lg font-semibold text-slate-900">{feature.title}</h3>
-              <p className="mt-2 text-sm text-slate-500">{feature.text}</p>
-            </div>
+            <FeatureCard key={feature.title} {...feature} />
           ))}
         </div>
       </div>
