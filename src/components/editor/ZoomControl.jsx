@@ -19,7 +19,7 @@ const ZoomControl = () => {
         <Icon name="minus" className="h-3.5 w-3.5" />
       </button>
       {/* fixed width so the buttons stay in place between 50% and 100% */}
-      <span className="w-10 text-center font-mono text-xs text-slate-200">
+      <span className="w-10 text-center text-xs font-medium text-slate-200 tabular-nums">
         {Math.round(zoom * 100)}%
       </span>
       <button type="button" title="Zoom in" onClick={zoomIn} className={button}>

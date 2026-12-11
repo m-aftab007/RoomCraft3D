@@ -6,7 +6,7 @@
 // is passed in by Sidebar.jsx: it collapses a pinned panel, or pins one that
 // is only open because the mouse is over it.
 
-import Icon from '../Icon.jsx'
+import Icon3D from '../Icon3D.jsx'
 import SidebarGroup from './SidebarGroup.jsx'
 import FurnitureList from './FurnitureList.jsx'
 import ZoomControl from './ZoomControl.jsx'
@@ -23,41 +23,53 @@ const SidebarPanel = ({ headerButton }) => {
   return (
     <>
       <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
-        <span className="font-mono text-xs tracking-wider whitespace-nowrap text-slate-300 uppercase">
+        <span className="text-xs font-semibold tracking-[0.12em] whitespace-nowrap text-slate-300 uppercase">
           Project Explorer
         </span>
+        {/* The pin (keep the sidebar open) or the hide button, as a 3D icon.
+            "group" lets the icon move on hover (Icon3D.css) and shows the
+            label under the button straight away, without the delay of the
+            browser's own tooltip. */}
         <button
           type="button"
-          title={headerButton.title}
+          aria-label={headerButton.title}
           onClick={headerButton.onClick}
-          className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+          className={
+            'group relative rounded-md p-0.5 transition-colors ' +
+            (headerButton.icon === 'pin' ? 'hover:bg-red-500/15' : 'hover:bg-blue-500/15')
+          }
         >
-          <Icon name={headerButton.icon} className="h-4 w-4" />
+          <Icon3D name={headerButton.icon} className="h-6 w-6" />
+          <span className="pointer-events-none absolute top-full right-0 z-30 mt-1.5 rounded-md bg-slate-950 px-2 py-1 text-xs whitespace-nowrap text-slate-200 opacity-0 shadow-lg ring-1 ring-slate-700 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+            {headerButton.title}
+          </span>
         </button>
       </div>
 
       {/* flex-1 fills the space above the zoom buttons, and scrolls if the lists get long */}
       <div className="flex-1 overflow-y-auto p-2">
-        <SidebarGroup icon="home" title="The Structure">
+        <SidebarGroup icon="structure" title="The Structure">
           {tools.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => setTool(item.id)}
               className={
-                'flex w-full items-center gap-3 rounded px-3 py-2 text-sm ' +
+                // "group" lets the icon lift when the row is hovered; the
+                // chosen tool gets a thin ring and a soft blue glow
+                'group flex w-full items-center gap-3 rounded-lg px-3 py-1.5 text-sm transition-colors ' +
                 (tool === item.id
-                  ? 'bg-blue-500/15 text-blue-300'
-                  : 'text-slate-400 hover:text-white')
+                  ? 'bg-blue-500/15 text-blue-300 shadow-[0_0_18px_rgba(80,140,255,0.25)] ring-1 ring-blue-500/40'
+                  : 'text-slate-400 hover:bg-slate-800/60 hover:text-white')
               }
             >
-              <Icon name={item.id} className="h-4 w-4" />
+              <Icon3D name={item.id} on={tool === item.id} />
               {item.label}
             </button>
           ))}
         </SidebarGroup>
 
-        <SidebarGroup icon="sofa" title="The Furniture">
+        <SidebarGroup icon="furniture" title="The Furniture">
           <FurnitureList />
         </SidebarGroup>
       </div>

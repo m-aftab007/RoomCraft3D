@@ -41,7 +41,7 @@ const FurniturePreview = ({ item, row }) => {
         />
       </div>
       <p className="mt-2 truncate text-sm text-slate-200">{item.name}</p>
-      <p className="font-mono text-xs text-slate-500">
+      <p className="text-xs text-slate-500 tabular-nums">
         {item.width} × {item.depth} × {item.height} m
       </p>
     </div>

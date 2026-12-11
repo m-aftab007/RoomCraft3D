@@ -18,7 +18,7 @@ const ABOVE_WALL = 0.25 // metres between the top of a wall and its label
 const makeLabel = (text) => {
   const element = document.createElement('div')
   element.textContent = text
-  element.className = 'rounded bg-slate-900/85 px-1.5 py-0.5 font-mono text-xs text-slate-100'
+  element.className = 'rounded bg-slate-900/85 px-1.5 py-0.5 text-xs font-medium text-slate-100 tabular-nums'
   return new CSS2DObject(element)
 }
 

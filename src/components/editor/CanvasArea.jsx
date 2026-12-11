@@ -81,7 +81,7 @@ const CanvasArea = () => {
             <Scene3D />
             <Hint>
               {cameraMode === 'walk'
-                ? 'Arrow keys: Up and Down to walk, Left and Right to turn.'
+                ? 'Arrow keys: Up and Down to walk, Left and Right to turn. Hold the left mouse button and move the mouse to look around.'
                 : 'Click furniture to select it, drag it to move. Drag elsewhere to look around.'}
             </Hint>
             <CameraToggle />

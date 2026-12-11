@@ -108,7 +108,7 @@ const Scene3D = () => {
     })
     observer.observe(box)
 
-    three.current = { scene, sun, camera, controls, render, labels, room: null }
+    three.current = { scene, sun, camera, controls, render, labels, canvas: renderer.domElement, room: null }
 
     // clicking and dragging furniture. getRoom is a function because the
     // room is replaced on every rebuild.
@@ -177,13 +177,13 @@ const Scene3D = () => {
   // 4. walk mode: hand the camera from the mouse to the keyboard, and back
   useEffect(() => {
     if (cameraMode !== 'walk') return
-    const { camera, controls } = three.current
+    const { camera, controls, canvas } = three.current
 
     // remember the orbit view, so leaving walk mode returns to it
     const orbitPosition = camera.position.clone()
     const orbitFov = camera.fov
     controls.enabled = false
-    const stopWalking = startWalking(camera, three.current.render)
+    const stopWalking = startWalking(camera, canvas, three.current.render)
 
     return () => {
       stopWalking()

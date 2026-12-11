@@ -43,6 +43,22 @@ const useProjectsStore = create((set) => {
       return row?.id ?? null
     },
 
+    // Import: a design read from an exported SVG becomes a new project.
+    // Returns its id, or null if the database refused (the error is set).
+    importDesign: async (design, thumbnail) => {
+      const { projectName, roomName, ...rest } = design
+      const row = await run(() =>
+        createProject({
+          name: (projectName || 'Imported Project').trim(),
+          roomName: roomName || 'Room 1',
+          design: rest,
+          thumbnail,
+        }),
+      )
+      if (row) set((state) => ({ projects: [row, ...state.projects] }))
+      return row?.id ?? null
+    },
+
     rename: (id, name) =>
       run(async () => {
         await renameProject(id, name)

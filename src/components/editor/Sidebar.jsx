@@ -6,8 +6,9 @@
 //             when the mouse leaves. (The idea comes from the Aceternity UI
 //             sidebar by Manu Arora, on 21st.dev, which grows on hover.)
 //
-// The button in the panel header switches between the modes: an arrow that
-// collapses the pinned panel, and a pin that keeps the hovered panel open.
+// The button in the panel header switches between the modes: a hide-sidebar
+// icon that collapses the pinned panel, and a red pin that keeps the hovered
+// panel open.
 // Both values only matter to this component and have nothing to do with the
 // room, so they are local state instead of living in a store.
 
@@ -25,8 +26,8 @@ const Sidebar = () => {
       <aside className="flex w-62 shrink-0 flex-col border-r border-slate-700 bg-slate-900">
         <SidebarPanel
           headerButton={{
-            icon: 'chevronLeft',
-            title: 'Collapse panel',
+            icon: 'hidePanel',
+            title: 'Hide sidebar',
             // hovered is reset too, otherwise the panel would open again on the hover layout
             onClick: () => {
               setPinned(false)
@@ -67,7 +68,7 @@ const Sidebar = () => {
             (hovered ? 'opacity-100' : 'pointer-events-none opacity-0')
           }
         >
-          <SidebarPanel headerButton={{ icon: 'pin', title: 'Keep panel open', onClick: () => setPinned(true) }} />
+          <SidebarPanel headerButton={{ icon: 'pin', title: 'Keep sidebar open', onClick: () => setPinned(true) }} />
         </div>
 
         {/* the icon strip sits on top of the hidden panel and fades out when it opens */}

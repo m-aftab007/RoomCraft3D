@@ -13,7 +13,8 @@ import { createProject, saveProject } from '../lib/projects.jsx'
 
 const LINK_PREFIX = '#design='
 
-const getDesign = () => {
+// also used by the export (export/exportZip)
+export const getDesign = () => {
   const { projectName, roomName, wallColor, floorColor, walls, openings, furniture } =
     useRoomStore.getState()
   return { projectName, roomName, wallColor, floorColor, walls, openings, furniture }

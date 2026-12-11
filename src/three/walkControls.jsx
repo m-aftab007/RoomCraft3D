@@ -4,6 +4,8 @@
 // person would walk through the room:
 //   Up, Down     (or W, S)  walk forward and back
 //   Left, Right  (or A, D)  turn
+//   hold the left mouse button and move the mouse to look around:
+//   up and down to look at the ceiling or the floor, left and right to turn
 // Walls stop you, doorways let you through.
 
 import useRoomStore from '../store/useRoomStore.jsx'
@@ -14,16 +16,25 @@ const WALK_SPEED = 2 // metres per second
 const TURN_SPEED = 1.8 // radians per second, about 100 degrees
 const BODY = 0.2 // how close to a wall a person can get, in metres
 const FIELD_OF_VIEW = 70 // wider than the orbit camera, closer to what an eye sees
+const LOOK_SPEED = 0.004 // radians per pixel of mouse movement
+// how far up or down you can look: 80 degrees, short of straight up, where
+// the view would flip over
+const MAX_PITCH = (80 * Math.PI) / 180
 
 // Starts walk mode and returns a function that stops it.
-const startWalking = (camera, render) => {
+// canvas is the 3D view's canvas, where the mouse is listened to.
+const startWalking = (camera, canvas, render) => {
   // the keys that are held down right now
   const keys = new Set()
   const held = (a, b) => (keys.has(a) || keys.has(b) ? 1 : 0)
 
-  // The direction the person faces, as an angle. A person only turns left
-  // and right, so one number is enough.
+  // The direction the person faces, as an angle (turning left and right),
+  // and how far the head is tilted (pitch: up is positive). Walking always
+  // follows `angle` only, so looking at the floor does not walk you into it.
   let angle = 0
+  let pitch = 0
+  // the mouse position while the left button is held, null otherwise
+  let drag = null
   let last = performance.now()
   let frame
 
@@ -32,6 +43,9 @@ const startWalking = (camera, render) => {
   camera.position.set((box.minX + box.maxX) / 2, EYE_HEIGHT, (box.minY + box.maxY) / 2)
   camera.fov = FIELD_OF_VIEW
   camera.updateProjectionMatrix()
+  // turn first (around y), then tilt (around x), so tilting never leans the
+  // view sideways
+  camera.rotation.order = 'YXZ'
 
   const onKeyDown = (e) => {
     // leave the keys alone while the project name is being typed
@@ -41,6 +55,28 @@ const startWalking = (camera, render) => {
     keys.add(e.key)
   }
   const onKeyUp = (e) => keys.delete(e.key)
+
+  // Mouse look. Pointer capture keeps the moves coming to the canvas even
+  // when the mouse leaves it during the drag.
+  const onPointerDown = (e) => {
+    if (e.button !== 0) return
+    drag = { x: e.clientX, y: e.clientY }
+    canvas.setPointerCapture(e.pointerId)
+    canvas.style.cursor = 'grabbing'
+  }
+  const onPointerMove = (e) => {
+    if (!drag) return
+    const dx = e.clientX - drag.x
+    const dy = e.clientY - drag.y
+    drag = { x: e.clientX, y: e.clientY }
+    // mouse right turns right, mouse up looks up
+    angle -= dx * LOOK_SPEED
+    pitch = Math.min(MAX_PITCH, Math.max(-MAX_PITCH, pitch - dy * LOOK_SPEED))
+  }
+  const onPointerUp = () => {
+    drag = null
+    canvas.style.cursor = ''
+  }
 
   // Runs once for every frame the screen shows, about 60 times a second.
   const step = (now) => {
@@ -67,19 +103,30 @@ const startWalking = (camera, render) => {
       camera.position.z = next.y
     }
 
-    camera.rotation.set(0, angle, 0)
+    camera.rotation.set(pitch, angle, 0)
     render()
     frame = requestAnimationFrame(step)
   }
 
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('keyup', onKeyUp)
+  canvas.addEventListener('pointerdown', onPointerDown)
+  canvas.addEventListener('pointermove', onPointerMove)
+  canvas.addEventListener('pointerup', onPointerUp)
+  canvas.addEventListener('pointercancel', onPointerUp)
   frame = requestAnimationFrame(step)
 
   return () => {
     cancelAnimationFrame(frame)
     window.removeEventListener('keydown', onKeyDown)
     window.removeEventListener('keyup', onKeyUp)
+    canvas.removeEventListener('pointerdown', onPointerDown)
+    canvas.removeEventListener('pointermove', onPointerMove)
+    canvas.removeEventListener('pointerup', onPointerUp)
+    canvas.removeEventListener('pointercancel', onPointerUp)
+    canvas.style.cursor = ''
+    // back to the default order for the orbit camera
+    camera.rotation.order = 'XYZ'
   }
 }
 

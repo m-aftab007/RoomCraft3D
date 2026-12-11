@@ -9,7 +9,7 @@ const StatusBar = () => {
   const zoom = useEditorStore((state) => state.zoom)
 
   return (
-    <footer className="flex h-8 shrink-0 items-center justify-end border-t border-slate-700 bg-slate-900 px-4 font-mono text-xs text-slate-400">
+    <footer className="flex h-8 shrink-0 items-center justify-end border-t border-slate-700 bg-slate-900 px-4 text-xs text-slate-400 tabular-nums">
       <div className="flex gap-4">
         {/* toFixed(2) always shows two decimals, so the text does not change width */}
         <span>

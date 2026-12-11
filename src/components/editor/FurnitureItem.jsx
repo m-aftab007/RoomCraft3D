@@ -35,7 +35,7 @@ const FurnitureItem = ({ item }) => {
       }
     >
       {item.name}
-      <span className="font-mono text-xs text-slate-500">
+      <span className="text-xs text-slate-500 tabular-nums">
         {item.width} × {item.depth} m
       </span>
       {hoverRow && <FurniturePreview item={item} row={hoverRow} />}

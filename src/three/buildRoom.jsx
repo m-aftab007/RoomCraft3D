@@ -18,7 +18,10 @@ import dispose from './dispose.jsx'
 
 // onChange is called when a furniture model has finished loading and has
 // been put in the room, so the caller knows the picture needs to be made again.
-const buildRoom = ({ walls, openings, furniture, wallColor, floorColor }, onChange) => {
+// tightFloor is for the export photo: the floor then ends where the walls
+// end, so no ground shows around the room. The editor leaves it off and
+// gets a floor a metre wider on every side.
+const buildRoom = ({ walls, openings, furniture, wallColor, floorColor, tightFloor = false }, onChange) => {
   const room = new THREE.Group()
 
   // MeshStandardMaterial is Three.js's PBR material, it reacts to light the
@@ -31,9 +34,11 @@ const buildRoom = ({ walls, openings, furniture, wallColor, floorColor }, onChan
   room.userData.floorMaterial = floorMaterial
 
   // the floor is a flat sheet a little larger than the room
-  const box = getBounds({ walls, furniture })
+  const tight = tightFloor && walls.length > 0
+  const box = getBounds({ walls, furniture: tight ? [] : furniture })
+  const margin = tight ? 0.15 : 2 // 0.15 is one wall thickness, half on each side
   const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(box.maxX - box.minX + 2, box.maxY - box.minY + 2),
+    new THREE.PlaneGeometry(box.maxX - box.minX + margin, box.maxY - box.minY + margin),
     floorMaterial
   )
   floor.rotation.x = -Math.PI / 2 // a plane is made standing up, this lays it down

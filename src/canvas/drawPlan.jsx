@@ -201,17 +201,22 @@ const drawName = (ctx, piece, toScreen, scale) => {
 //   ghostPiece  the furniture that a click would place
 //   snapPoint   the grid point the next wall corner would land on
 //   showCorners true to draw the grab rings on the wall corners
-//   theme       'dark' (the default, also used by the PNG export) or 'light'
+//   theme       'dark' (the default) or 'light'
+//   background  a colour that replaces the theme's own background; the PNG
+//               export uses it so the light plan is not see-through
+//   dpr         real pixels per CSS pixel; the export sets its own, the
+//               editor leaves it out and gets the screen's
 const drawPlan = (ctx, size, scene) => {
   const { walls, openings, furniture, zoom, selectedId, draft, ghost, ghostPiece, snapPoint, showCorners } =
     scene
   const center = scene.center || { x: 0, y: 0 }
-  const colors = COLORS[scene.theme] || COLORS.dark
+  const themeColors = COLORS[scene.theme] || COLORS.dark
+  const colors = scene.background ? { ...themeColors, background: scene.background } : themeColors
   const scale = PIXELS_PER_METRE * zoom
   const px = 1 / scale
   // On sharp screens one CSS pixel is 2 or 3 real pixels. The canvas is made
   // that much bigger and everything is scaled up, otherwise lines look blurry.
-  const dpr = window.devicePixelRatio || 1
+  const dpr = scene.dpr || window.devicePixelRatio || 1
 
   const colorOf = (item, normal) => (item.id === selectedId ? colors.selected : normal)
   const wallOf = (opening) => walls.find((wall) => wall.id === opening.wallId)

@@ -5,7 +5,7 @@
 // and are plain spans, not buttons. The current tool is highlighted, so the
 // strip still tells the user which tool is active.
 
-import Icon from '../Icon.jsx'
+import Icon3D from '../Icon3D.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
 import useAuthStore from '../../store/useAuthStore.jsx'
 import UserAvatar from '../UserAvatar.jsx'
@@ -22,16 +22,18 @@ const SidebarRail = () => {
         <span
           key={item.id}
           className={
-            'rounded p-2 ' + (tool === item.id ? 'bg-blue-500/15 text-blue-300' : 'text-slate-400')
+            'rounded-lg p-1.5 ' +
+            (tool === item.id ? 'bg-blue-500/15 ring-1 ring-blue-500/40' : '')
           }
         >
-          <Icon name={item.id} className="h-4 w-4" />
+          {/* small: the strip is narrow, so the fine lines are left out */}
+          <Icon3D name={item.id} small on={tool === item.id} className="h-6 w-6" />
         </span>
       ))}
 
       <span className="my-2 h-px w-6 bg-slate-700" />
-      <span className="p-2 text-slate-400">
-        <Icon name="sofa" className="h-4 w-4" />
+      <span className="p-1.5">
+        <Icon3D name="furniture" small className="h-6 w-6" />
       </span>
 
       {/* the user's avatar, where the panel shows it when it opens */}

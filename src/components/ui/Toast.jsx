@@ -20,6 +20,8 @@ import toast from '../../lib/toast.jsx'
 const icons = {
   success: <Icon name="checkCircle" className="h-5 w-5 text-emerald-400" />,
   error: <Icon name="alert" className="h-5 w-5 text-red-400" />,
+  // a spinning ring while something is being prepared (toast.promise)
+  loading: <span className="block h-5 w-5 animate-spin rounded-full border-2 border-blue-400 border-t-transparent" />,
 }
 
 // The stacking animation, from shadcn. Base UI gives every toast CSS

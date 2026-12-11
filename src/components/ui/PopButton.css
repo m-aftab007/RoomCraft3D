@@ -104,6 +104,15 @@
   transform: translateY(2px);
 }
 
+/* the small copy (Import): smaller text and less padding, same look */
+.pop-button--small {
+  font-size: 0.8125rem;
+}
+
+.pop-button--small .pop-button__label {
+  padding: 0.5rem 0.875rem;
+}
+
 @keyframes pop-button-dots {
   0% {
     background-position:

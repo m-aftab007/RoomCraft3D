@@ -2,7 +2,7 @@
 // It lists all of their projects, newest first, and is the way into the
 // editor, either by opening a project or by starting a new one.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import Icon from '../components/Icon.jsx'
 import BrandLogo from '../components/BrandLogo.jsx'
@@ -24,6 +24,8 @@ import NameDialog from '../components/projects/NameDialog.jsx'
 import useAuthStore from '../store/useAuthStore.jsx'
 import useProjectsStore from '../store/useProjectsStore.jsx'
 import { logOut } from '../lib/auth.jsx'
+import { readDesignFile } from '../export/designFile.jsx'
+import toast from '../lib/toast.jsx'
 
 const ProjectsPage = () => {
   const navigate = useNavigate()
@@ -36,6 +38,9 @@ const ProjectsPage = () => {
   const rename = useProjectsStore((state) => state.rename)
   const duplicate = useProjectsStore((state) => state.duplicate)
   const remove = useProjectsStore((state) => state.remove)
+  const importDesign = useProjectsStore((state) => state.importDesign)
+  // the hidden file picker behind the Import button
+  const fileInput = useRef(null)
 
   // Which popup is open: null, 'new', or the project being renamed.
   // Only this page cares, so it is local state.
@@ -60,6 +65,34 @@ const ProjectsPage = () => {
   // the browser's own confirm box is enough for a yes or no question
   const handleDelete = (project) => {
     if (window.confirm(`Delete "${project.name}"? This cannot be undone.`)) remove(project.id)
+  }
+
+  // Import: the user picks an SVG made by Export. Its design becomes a new
+  // project, with a 3D picture for its card, and opens in the editor.
+  const handleImport = async (e) => {
+    const file = e.target.files[0]
+    e.target.value = '' // so picking the same file again still counts
+    if (!file) return
+
+    const work = (async () => {
+      const design = await readDesignFile(file)
+      // made the same way as when saving (loaded only when needed)
+      const { default: makeThumbnail } = await import('../three/makeThumbnail.jsx')
+      const id = await importDesign(design, await makeThumbnail(design))
+      if (!id) throw new Error('The project could not be saved.')
+      return id
+    })()
+
+    try {
+      const id = await toast.promise(work, {
+        loading: { title: 'Importing…', description: file.name },
+        success: { type: 'success', title: 'Design imported', description: 'Opening it in the editor.' },
+        error: (error) => ({ type: 'error', title: 'Could not import', description: error.message }),
+      })
+      navigate(`/editor/${id}`)
+    } catch {
+      // the toast has already said what went wrong
+    }
   }
 
   // after logging out, go back to the landing page
@@ -92,12 +125,25 @@ const ProjectsPage = () => {
       <main className="mx-auto max-w-6xl px-6 py-10">
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-semibold">My Projects</h1>
-          {!isEmpty && (
-            <PopButton onClick={() => setDialog('new')}>
-              <Icon name="plus" className="h-4 w-4" />
-              New project
+          <div className="flex items-center gap-4">
+            {/* the file picker is hidden; the button opens it */}
+            <input ref={fileInput} type="file" accept=".svg,image/svg+xml" onChange={handleImport} className="hidden" />
+            {!isEmpty && (
+              <PopButton onClick={() => setDialog('new')}>
+                <Icon name="plus" className="h-4 w-4" />
+                New project
+              </PopButton>
+            )}
+            {/* the same yellow button as New project, only smaller */}
+            <PopButton
+              small
+              title="Open an SVG exported from RoomCraft3D as a new project"
+              onClick={() => fileInput.current.click()}
+            >
+              <Icon name="share" className="h-3.5 w-3.5" />
+              Import
             </PopButton>
-          )}
+          </div>
         </div>
 
         {error && (

@@ -1,0 +1,42 @@
+/* The movement of the sidebar's 3D icons (Icon3D.jsx).
+   Idea from the "3D navbar icons" sketch: on hover the icon lifts, tilts
+   and grows a little with a springy ease; the chosen tool's icon stays a
+   little larger. The button around the icon needs the "group" class. */
+
+.icon3d {
+  flex: none;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.35));
+  transition:
+    transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1),
+    rotate 0.15s ease;
+}
+
+.group:hover .icon3d {
+  transform: translateY(-2px) rotate(-6deg) scale(1.1);
+}
+
+.icon3d--on {
+  transform: scale(1.1);
+}
+
+/* the pin: on hover it is pushed in, down towards its point, as if it
+   were being pressed into the board */
+.group:hover .icon3d--pin {
+  transform: translate(-2px, 2px) rotate(-8deg) scale(1.12);
+}
+
+/* hide sidebar: the icon slides a little to the left, the way the panel goes */
+.group:hover .icon3d--hidePanel {
+  transform: translateX(-2px) scale(1.08);
+}
+
+/* no movement for people who ask their system for less of it */
+@media (prefers-reduced-motion: reduce) {
+  .icon3d,
+  .group:hover .icon3d,
+  .group:hover .icon3d--pin,
+  .group:hover .icon3d--hidePanel {
+    transition: none;
+    transform: none;
+  }
+}

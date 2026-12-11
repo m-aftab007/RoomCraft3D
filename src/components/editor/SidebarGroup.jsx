@@ -6,6 +6,7 @@
 
 import { useState } from 'react'
 import Icon from '../Icon.jsx'
+import Icon3D from '../Icon3D.jsx'
 
 const SidebarGroup = ({ icon, title, children }) => {
   const [open, setOpen] = useState(false)
@@ -16,15 +17,17 @@ const SidebarGroup = ({ icon, title, children }) => {
         type="button"
         onClick={() => setOpen(!open)}
         className={
-          // the closed group has a transparent border so opening it does not move anything
-          'flex w-full items-center gap-3 rounded border px-3 py-2 ' +
+          // the closed group has a transparent border so opening it does not
+          // move anything. "group" lets the icon lift when the row is hovered.
+          'group flex w-full items-center gap-3 rounded border px-3 py-1.5 ' +
           (open
             ? 'border-slate-700 bg-slate-800 text-blue-300'
             : 'border-transparent text-slate-400 hover:text-white')
         }
       >
-        <Icon name={icon} />
-        <span className="flex-1 text-left font-mono text-xs tracking-wider uppercase">{title}</span>
+        {/* icon is the name of a 3D icon, see Icon3D */}
+        <Icon3D name={icon} />
+        <span className="flex-1 text-left text-xs font-semibold tracking-[0.12em] uppercase">{title}</span>
         {/* the same arrow, turned upside down while the group is open */}
         <Icon name="chevronDown" className={open ? 'h-3.5 w-3.5 rotate-180' : 'h-3.5 w-3.5'} />
       </button>

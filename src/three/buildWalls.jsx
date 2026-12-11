@@ -93,6 +93,8 @@ const buildWalls = (walls, openings, wallMaterial) => {
       const mesh = boxOnWall(wall, block, WALL_THICKNESS, material)
       mesh.castShadow = true
       mesh.receiveShadow = true
+      // remembered so the export photo can cut the near walls down (cutaway)
+      mesh.userData.wallBlock = { wallId: wall.id, bottom: block.bottom, top: block.top }
       group.add(mesh)
     }
   }
@@ -107,7 +109,9 @@ const buildWalls = (walls, openings, wallMaterial) => {
       bottom: WINDOW_BOTTOM,
       top: WINDOW_TOP,
     }
-    group.add(boxOnWall(wall, pane, 0.02, glassMaterial))
+    const glass = boxOnWall(wall, pane, 0.02, glassMaterial)
+    glass.userData.wallBlock = { wallId: wall.id, bottom: WINDOW_BOTTOM, top: WINDOW_TOP }
+    group.add(glass)
   }
 
   return group

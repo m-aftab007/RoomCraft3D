@@ -4,30 +4,33 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import Icon from '../Icon.jsx'
 import BrandLogo from '../BrandLogo.jsx'
+import Icon3D from '../Icon3D.jsx'
 import ViewToggle from './ViewToggle.jsx'
 import AnimatedThemeToggler from '../AnimatedThemeToggler.jsx'
 import ShareButton from '../ui/ShareButton.jsx'
 import SaveButton from '../ui/SaveButton.jsx'
 import useRoomStore from '../../store/useRoomStore.jsx'
-import { saveToCloud, makeShareLink } from '../../store/roomFile.jsx'
-import exportPng from '../../canvas/exportPng.jsx'
+import { saveToCloud, makeShareLink, getDesign } from '../../store/roomFile.jsx'
 import toast from '../../lib/toast.jsx'
 
 // disabled:... greys a button out and switches its hover effect off.
 // active:... is the press: while held down the button shrinks and darkens,
 // and the arrow inside turns (see arrowTurn), then both spring back.
 const iconButton =
-  'group rounded p-2 text-slate-400 transition duration-150 hover:bg-slate-800 hover:text-white active:scale-85 active:bg-slate-700 active:duration-50 disabled:pointer-events-none disabled:opacity-40'
-// the undo arrow turns back (left), the redo arrow turns forward (right)
+  'group rounded p-1.5 text-slate-400 transition duration-150 hover:bg-slate-800 hover:text-white active:scale-85 active:bg-slate-700 active:duration-50 disabled:pointer-events-none disabled:opacity-40'
+// the undo arrow turns back (left), the redo arrow turns forward (right).
+// The arrows are glossy 3D icons (Icon3D), which also lift on hover.
 const arrowTurn = {
-  undo: 'h-4 w-4 transition-transform duration-150 group-active:-rotate-30',
-  redo: 'h-4 w-4 transition-transform duration-150 group-active:rotate-30',
+  undo: 'h-6 w-6 group-active:-rotate-30',
+  redo: 'h-6 w-6 group-active:rotate-30',
 }
 
 const TopBar = () => {
   const navigate = useNavigate()
   // true while a save is on its way, so the button cannot be pressed twice
   const [saving, setSaving] = useState(false)
+  // true while the export zip is being made, so it is not started twice
+  const [exporting, setExporting] = useState(false)
   const projectName = useRoomStore((state) => state.projectName)
   const roomName = useRoomStore((state) => state.roomName)
   const setProjectName = useRoomStore((state) => state.setProjectName)
@@ -54,6 +57,29 @@ const TopBar = () => {
         description: 'Your browser did not allow access to the clipboard.',
       })
     }
+  }
+
+  // Export: a zip with the 2D plan, a 3D picture and an SVG that can be
+  // imported again (export/exportZip). The 3D picture takes a few seconds,
+  // so a toast says what is happening and turns into "ready" or an error.
+  // The export code is loaded only now, because it brings Three.js with it.
+  const handleExport = async () => {
+    setExporting(true)
+    const work = import('../../export/exportZip.jsx').then(({ default: exportZip }) => exportZip(getDesign()))
+    try {
+      await toast.promise(work, {
+        loading: { title: 'Preparing export…', description: 'Drawing the 2D plan and the 3D view.' },
+        success: {
+          type: 'success',
+          title: 'Export ready',
+          description: 'The zip has the 2D plan, a 3D picture and an SVG you can import again.',
+        },
+        error: { type: 'error', title: 'Could not export', description: 'Please try again.' },
+      })
+    } catch {
+      // the toast has already said so
+    }
+    setExporting(false)
   }
 
   const handleSave = async () => {
@@ -90,10 +116,10 @@ const TopBar = () => {
             size={Math.max(projectName.length, 1)}
             aria-label="Project name"
             title="Click to rename"
-            className="rounded bg-transparent px-1 text-white outline-none focus:bg-slate-800"
+            className="rounded bg-transparent px-1 font-medium text-white outline-none focus:bg-slate-800"
           />
           <Icon name="chevronRight" className="h-3 w-3 text-slate-500" />
-          <span className="text-slate-400">{roomName}</span>
+          <span className="font-medium text-slate-400">{roomName}</span>
         </div>
       </div>
 
@@ -104,20 +130,21 @@ const TopBar = () => {
           <AnimatedThemeToggler />
         </span>
         <button type="button" title="Undo (Ctrl+Z)" onClick={undo} disabled={!canUndo} className={iconButton}>
-          <Icon name="undo" className={arrowTurn.undo} />
+          <Icon3D name="undo" className={arrowTurn.undo} />
         </button>
         <button type="button" title="Redo (Ctrl+Y)" onClick={redo} disabled={!canRedo} className={iconButton}>
-          <Icon name="redo" className={arrowTurn.redo} />
+          <Icon3D name="redo" className={arrowTurn.redo} />
         </button>
 
         <ShareButton title="Copy a link to this design" onClick={copyLink} className="mx-3" />
         <button
           type="button"
-          title="Download the floor plan as a PNG"
-          onClick={exportPng}
-          className="rounded border border-slate-700 px-3 py-1.5 text-sm text-white hover:border-slate-500"
+          title="Download a zip with the 2D plan, a 3D picture and an SVG"
+          onClick={handleExport}
+          disabled={exporting}
+          className="rounded border border-slate-700 px-3 py-1.5 text-sm text-white hover:border-slate-500 disabled:opacity-60"
         >
-          Export
+          {exporting ? 'Exporting…' : 'Export'}
         </button>
         <SaveButton title="Save to your projects" onClick={handleSave} saving={saving} className="ml-2" />
       </div>
