@@ -5,9 +5,9 @@
    with a white rim, filled with moving dots. On hover it sinks flat into
    place; while pressed or focused with the keyboard a yellow outline shows.
    The CSS is the original's, written out without nesting, with the class
-   names starting with "pop-button" so they cannot clash. The font is
-   "Rubik" as in the original; the site does not load it, so the browser
-   uses its own sans-serif font in its place. */
+   names starting with "pop-button" so they cannot clash. The font is the
+   site's own (Inter) instead of the original's Rubik, so it matches the
+   rest of the page. */
 
 .pop-button {
   --stone-50: #fafaf9;
@@ -17,7 +17,7 @@
   font-size: 1rem;
   cursor: pointer;
   position: relative;
-  font-family: 'Rubik', sans-serif;
+  font-family: inherit; /* the site's font; the original used Rubik */
   font-weight: bold;
   line-height: 1;
   padding: 1px;

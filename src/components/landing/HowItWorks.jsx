@@ -1,41 +1,45 @@
 // The three steps a user goes through: draw, furnish, view in 3D.
 // The steps are kept in an array so the JSX below is written once.
 //
-// The section animates once when it scrolls into view; the animations and
-// the hover look are in HowItWorks.css. This file only says when it starts
-// (the "is-visible" class) and how long each part waits (--delay).
+// Each step is a large see-through card, one under the other. While the
+// page scrolls, a card comes up tilted back, lies flat and stays pinned in
+// the middle of the screen for a while, and tilts again as it leaves (the
+// idea is from systemheuristics.com). While it is pinned, the same bedroom
+// is built behind its text, a step further on each card: drawn, furnished,
+// then raised into 3D (StepScene.jsx), in time with the scrolling. The
+// scrolling is in useStickyStep.jsx, the styles in HowItWorks.css.
 
 import { useEffect, useRef, useState } from 'react'
 import Icon from '../Icon.jsx'
+import StepScene from './StepScene.jsx'
+import useStickyStep from './useStickyStep.jsx'
 import './HowItWorks.css'
-
-// waits in seconds, counted from the moment the section comes into view
-const TILE_START = 0.3 // the heading has faded up a little by then
-const TILE_STAGGER = 0.15
-const LINE_START = 0.6
-const TEXT_START = 0.9 // after the tiles have popped in
-const TEXT_STAGGER = 0.1 // between number, title and text of one step
-const ICON_AFTER_TILE = 0.5 // an icon moves once its tile has landed
-
-const s = (seconds) => seconds.toFixed(2) + 's'
 
 const steps = [
   {
     icon: 'pencil',
+    stage: 'draw',
+    pin: '140vh', // drawing the outline needs more time than the others
     title: 'Draw Your Room',
     text: 'Quickly map out walls, doors, and windows using our intuitive 2D canvas.',
   },
   {
     icon: 'sofa',
+    stage: 'furnish',
     title: 'Drag In Furniture',
     text: 'Browse the furniture library and drop items right into your plan.',
   },
   {
     icon: 'cube',
+    stage: 'build',
     title: 'Switch to 3D Instantly',
     text: 'Hit toggle and instantly walk through your newly designed room in full 3D.',
   },
 ]
+
+// degrees, at the top and bottom edge of the screen. Negative leans the
+// card's top edge towards the viewer, so it looks wider than the bottom.
+const MAX_TILT = -40
 
 // true once the element has been seen; it stays true, so it plays only once
 const useSeen = () => {
@@ -58,6 +62,44 @@ const useSeen = () => {
   return [ref, seen]
 }
 
+const StepCard = ({ step, number }) => {
+  const [track, card, stage] = useStickyStep()
+  // how far the card is from its pin, 0 while pinned
+  const away = stage < 0 ? -stage : Math.max(0, stage - 1)
+  // The picture starts just as the card arrives and is finished a little
+  // before the pin ends, so the finished room is seen for a moment.
+  const built = Math.max(0, Math.min(1, (stage + 0.1) / 0.85))
+
+  return (
+    <div ref={track} className="how-track">
+      <article
+        ref={card}
+        className="how-card"
+        style={{
+          transform: `perspective(1400px) rotateX(${MAX_TILT * away}deg) scale(${1 - 0.08 * away})`,
+          opacity: 0.35 + 0.65 * Math.min(1, (1 - away) * 2.5),
+        }}
+      >
+        <div className="how-card__scene">
+          <StepScene stage={step.stage} p={built} />
+        </div>
+
+        <div className="how-card__text">
+          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-blue-100 text-blue-500">
+            <Icon name={step.icon} />
+          </div>
+          {/* number starts at 1, so step one is shown as 01 */}
+          <p className="mt-5 text-sm font-semibold tabular-nums text-blue-500">0{number}</p>
+          <h3 className="mt-1 text-2xl font-bold text-slate-900 md:text-3xl">{step.title}</h3>
+          <p className="mt-3 max-w-sm text-base text-slate-600">{step.text}</p>
+        </div>
+      </article>
+      {/* the scrolling the card stays pinned for; 80vh unless the step asks for more */}
+      <div className="how-track__pin" style={step.pin && { '--pin': step.pin }} aria-hidden="true" />
+    </div>
+  )
+}
+
 const HowItWorks = () => {
   const [ref, seen] = useSeen()
 
@@ -68,38 +110,10 @@ const HowItWorks = () => {
           From empty room to finished design in minutes
         </h2>
 
-        <div className="relative mt-12 grid gap-10 md:grid-cols-3">
-          {/* the dotted line behind the tiles, from step 01 to 03 */}
-          <div className="how-line" style={{ '--delay': s(LINE_START) }} aria-hidden="true" />
-
-          {steps.map((step, i) => {
-            const tile = TILE_START + i * TILE_STAGGER
-            const text = (j) => ({ '--delay': s(TEXT_START + i * TILE_STAGGER + j * TEXT_STAGGER) })
-            return (
-              <div key={step.title} className="how-step text-center">
-                <div
-                  className="how-tile mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-blue-100 text-blue-500"
-                  style={{ '--delay': s(tile), '--icon-delay': s(tile + ICON_AFTER_TILE) }}
-                >
-                  <span className={'how-icon how-icon--' + step.icon}>
-                    <Icon name={step.icon} />
-                    {/* the short line the pencil draws */}
-                    {step.icon === 'pencil' && <span className="how-pencil-line" aria-hidden="true" />}
-                  </span>
-                </div>
-                {/* i starts at 0, so step one is shown as 01 */}
-                <p className="how-fade-up how-step__number mt-4 font-mono text-xs text-blue-500" style={text(0)}>
-                  0{i + 1}
-                </p>
-                <h3 className="how-fade-up how-step__title mt-1 text-lg font-semibold text-slate-900" style={text(1)}>
-                  {step.title}
-                </h3>
-                <p className="how-fade-up how-step__text mx-auto mt-2 max-w-xs text-sm text-slate-500" style={text(2)}>
-                  {step.text}
-                </p>
-              </div>
-            )
-          })}
+        <div className="mx-auto mt-14 flex max-w-5xl flex-col gap-10">
+          {steps.map((step, i) => (
+            <StepCard key={step.title} step={step} number={i + 1} />
+          ))}
         </div>
       </div>
     </section>

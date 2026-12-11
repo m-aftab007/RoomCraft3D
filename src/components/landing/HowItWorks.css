@@ -1,29 +1,19 @@
-/* Animation for HowItWorks.jsx, the three steps on the landing page.
+/* The look of HowItWorks.jsx, the three steps on the landing page.
 
-   Nothing moves until the section scrolls into view. Then the class
-   "is-visible" is put on the section and the animations below start, each
-   after its own wait, given by the --delay set on the element in the JSX:
-     1. the heading fades up
-     2. the three icon tiles pop in, one after another
-     3. a dotted line draws from tile 01 to 02 to 03, behind the tiles
-     4. number, title and text of each step fade up
-     5. each icon plays one small move: the pencil draws a line, the sofa
-        hops, the cube turns a quarter
-   Every animation runs once and then stays at its end.
+   The heading fades up once when the section scrolls into view (the class
+   "is-visible" is put on the section). The cards are tilted and faded from
+   the JSX, by how far they are from the middle of the screen, so here they
+   only get their look: a large see-through card with a soft blue tint,
+   the text on the left and the room picture filling the right. */
 
-   The hover look copies the feature cards (FeatureCard.css): their blue
-   (#309df0) with the darker blue of their rising circle, a white circle
-   for the icon, and white text. Here the step lifts 6px with a deeper
-   shadow instead of growing. */
-
-/* ---------- 1 and 4: fade up ---------- */
+/* ---------- the heading fades up ---------- */
 
 .how-steps .how-fade-up {
   opacity: 0;
 }
 
 .how-steps.is-visible .how-fade-up {
-  animation: how-fade-up 0.6s ease-out var(--delay, 0s) both;
+  animation: how-fade-up 0.6s ease-out both;
 }
 
 @keyframes how-fade-up {
@@ -37,225 +27,85 @@
   }
 }
 
-/* ---------- 2: the tiles pop in ---------- */
+/* ---------- the cards ---------- */
 
-.how-steps .how-tile {
-  opacity: 0;
-  transition:
-    background-color 0.4s,
-    border-radius 0.4s,
-    color 0.4s;
+/* The card sticks while the empty part of its track scrolls past. On a
+   phone it sticks under the navbar; side by side it sticks in the middle
+   of the screen below the navbar (3.5rem tall), the card being 30rem. */
+.how-card {
+  position: sticky;
+  top: 5rem;
 }
 
-/* the curve goes past 1 before it settles, which gives the small bounce */
-.how-steps.is-visible .how-tile {
-  animation: how-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) var(--delay, 0s) both;
-}
-
-@keyframes how-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.8);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-/* ---------- 3: the dotted line ---------- */
-
-/* It runs from the middle of the first tile to the middle of the last one:
-   each column is a third wide, so that is from 1/6 to 5/6 of the row. It
-   sits at half a tile's height (the tile is 48px). It is only shown when
-   the steps stand side by side. */
-.how-line {
-  display: none;
-  position: absolute;
-  top: 24px;
-  left: 16.667%;
-  right: 16.667%;
-  border-top: 2px dotted #93c5fd; /* blue-300 */
-  transform: scaleX(0);
-  transform-origin: left;
-  z-index: 0;
+.how-track__pin {
+  height: var(--pin, 80vh); /* a step can ask for a longer pin (--pin) */
 }
 
 @media (min-width: 768px) {
-  .how-line {
-    display: block;
+  .how-card {
+    top: calc(50vh - 15rem + 1.75rem);
   }
 }
 
-.how-steps.is-visible .how-line {
-  animation: how-draw 0.9s ease-in-out var(--delay, 0s) both;
-}
-
-@keyframes how-draw {
-  to {
-    transform: scaleX(1);
-  }
-}
-
-/* ---------- 5: the icons' one small move ---------- */
-
-.how-icon {
-  position: relative;
-  display: inline-flex;
-}
-
-/* the pencil slides right while a short line grows from its tip */
-.how-steps.is-visible .how-icon--pencil svg {
-  animation: how-pencil 0.8s ease-in-out var(--icon-delay, 0s) both;
-}
-
-.how-pencil-line {
-  position: absolute;
-  left: 3px;
-  top: 17px;
-  width: 9px;
-  height: 1.5px;
-  border-radius: 1px;
-  background: currentColor;
-  transform: scaleX(0);
-  transform-origin: left;
-}
-
-.how-steps.is-visible .how-pencil-line {
-  animation: how-pencil-line 0.8s ease-in-out var(--icon-delay, 0s) both;
-}
-
-@keyframes how-pencil {
-  0%,
-  100% {
-    transform: none;
-  }
-  60% {
-    transform: translateX(8px);
-  }
-}
-
-@keyframes how-pencil-line {
-  0% {
-    transform: scaleX(0);
-  }
-  60%,
-  100% {
-    transform: scaleX(1);
-  }
-}
-
-/* the sofa hops once, with a little second bounce as it lands */
-.how-steps.is-visible .how-icon--sofa svg {
-  animation: how-hop 0.7s ease-out var(--icon-delay, 0s) both;
-}
-
-@keyframes how-hop {
-  0%,
-  70%,
-  100% {
-    transform: none;
-  }
-  35% {
-    transform: translateY(-6px);
-  }
-  85% {
-    transform: translateY(-1.5px);
-  }
-}
-
-/* the cube turns a quarter; it looks the same after, so it can stay turned */
-.how-steps.is-visible .how-icon--cube svg {
-  animation: how-turn 0.7s ease-in-out var(--icon-delay, 0s) both;
-}
-
-@keyframes how-turn {
-  from {
-    transform: none;
-  }
-  to {
-    transform: rotate(90deg);
-  }
-}
-
-/* ---------- hover, like the feature cards ---------- */
-
-/* The padding gives the blue card room around the text, and the negative
-   margin takes the same space back, so nothing moves on the page. */
-.how-step {
-  position: relative;
-  z-index: 1;
-  padding: 1rem;
-  margin: -1rem;
-  border-radius: 15px;
-  transition:
-    transform 0.4s ease,
-    box-shadow 0.4s ease;
-}
-
-/* the blue fill waits, see-through, behind the step's content */
-.how-step::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: linear-gradient(160deg, #309df0, #3a6fdc);
-  opacity: 0;
-  transition: opacity 0.4s ease;
-}
-
-.how-step:hover {
-  transform: translateY(-6px);
-  /* the feature card's shadow, made larger and darker */
+/* the tilt turns the card around its middle, like a page leaning back */
+.how-card {
+  overflow: hidden;
+  border-radius: 28px;
+  border: 1px solid rgb(255 255 255 / 0.9);
+  background: linear-gradient(135deg, rgb(219 234 254 / 0.6), rgb(255 255 255 / 0.3) 55%, rgb(191 219 254 / 0.45));
+  backdrop-filter: blur(6px);
   box-shadow:
-    0 6px 12px 0 rgba(136, 144, 195, 0.3),
-    0 18px 36px 0 rgba(37, 44, 97, 0.3);
+    0 2px 4px 0 rgba(136, 144, 195, 0.15),
+    0 24px 60px -12px rgba(37, 44, 97, 0.18);
+  transform-origin: 50% 50%;
+  will-change: transform;
 }
 
-.how-step:hover::before {
-  opacity: 1;
+/* On a phone the text sits on top and the picture under it. */
+.how-card__text {
+  position: relative;
+  padding: 2rem 2rem 0;
 }
 
-.how-step:hover .how-tile {
-  background-color: #fff;
-  border-radius: 50%;
-  color: #309df0;
+.how-card__scene {
+  height: 16rem;
 }
 
-.how-step .how-step__number,
-.how-step .how-step__title,
-.how-step .how-step__text {
-  transition: color 0.4s ease;
-}
+/* Side by side: the picture fills the card's right two thirds and the
+   text sits over its left edge, where the grid has faded out. */
+@media (min-width: 768px) {
+  .how-card {
+    height: 30rem;
+  }
 
-.how-step:hover .how-step__number,
-.how-step:hover .how-step__title {
-  color: #fff;
-}
+  .how-card__text {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 100%;
+    width: 42%;
+    padding: 0 0 0 3.5rem;
+  }
 
-.how-step:hover .how-step__text {
-  color: rgb(255 255 255 / 0.9);
+  .how-card__scene {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 66%;
+    height: auto;
+  }
 }
 
 /* ---------- no motion ---------- */
 
-/* Everything is shown at once, the line already drawn, and nothing moves. */
 @media (prefers-reduced-motion: reduce) {
-  .how-steps .how-fade-up,
-  .how-steps .how-tile {
+  /* nothing to wait for, so no pinned stretch */
+  .how-track__pin {
+    height: 0;
+  }
+  .how-steps .how-fade-up {
     opacity: 1;
     animation: none !important;
-  }
-  .how-line {
-    transform: none;
-    animation: none !important;
-  }
-  .how-steps .how-icon svg,
-  .how-pencil-line {
-    animation: none !important;
-  }
-  .how-step:hover {
-    transform: none;
   }
 }

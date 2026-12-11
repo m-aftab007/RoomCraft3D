@@ -16,7 +16,7 @@ const EditorPreview = () => {
 
       {/* aspect-video keeps the box at 16:9 whatever its width is */}
       <div className="blueprint-grid flex aspect-video items-center justify-center">
-        <span className="font-mono text-sm uppercase tracking-widest text-slate-400">
+        <span className="text-sm font-medium uppercase tracking-widest text-slate-400">
           Editor preview
         </span>
       </div>

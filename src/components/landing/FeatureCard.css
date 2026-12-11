@@ -90,6 +90,7 @@
 .feature-card__title {
   color: #212121;
   font-size: 1.3rem;
+  font-weight: 600; /* headings are bold, as in the site's font set-up */
   margin-top: 13px;
   margin-bottom: 13px;
   transition: color 0.7s;

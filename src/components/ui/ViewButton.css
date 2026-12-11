@@ -16,7 +16,7 @@
   display: inline-block;
   background: linear-gradient(to bottom, #1b1c3f, #4a4e91);
   color: white;
-  font-family: 'Segoe UI', sans-serif;
+  font-family: inherit; /* the site's font; the original used Segoe UI */
   font-weight: bold;
   font-size: 14px;
   border: none;

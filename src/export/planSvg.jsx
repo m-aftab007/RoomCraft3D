@@ -120,7 +120,7 @@ const planSvg = (design) => {
   ]
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="${n(left)} ${n(top)} ${n(width)} ${n(height)}" width="${n(width)}" height="${n(height)}" font-family="Space Grotesk, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="${n(left)} ${n(top)} ${n(width)} ${n(height)}" width="${n(width)}" height="${n(height)}" font-family="Inter, Arial, sans-serif">
 <title>${escape(projectName || 'Floor plan')}</title>
 <metadata id="${DESIGN_TAG}">${wrapDesign(design)}</metadata>
 <rect x="${n(left)}" y="${n(top)}" width="${n(width)}" height="${n(height)}" fill="${COLOURS.paper}"/>

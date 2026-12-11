@@ -9,6 +9,10 @@
 // part works out from `t` how far along it is. The rooms are in
 // roomDrawingRooms.jsx, the maths in roomDrawingMath.jsx.
 //
+// The shapes it is made of (grid, walls, furniture) are in
+// roomDrawingParts.jsx and roomDrawingHelpers.jsx, shared with the steps on the landing page
+// (StepScene.jsx).
+//
 // The furniture is shown as pictures of the real 3D models from the
 // editor's catalogue, rendered once from this same angle by
 // tools/furniture-sprites (public/landing/furniture). Pictures keep the
@@ -16,19 +20,11 @@
 // are several megabytes.
 
 import { useEffect, useRef, useState } from 'react'
-import rooms, { spriteName } from './roomDrawingRooms.jsx'
+import rooms from './roomDrawingRooms.jsx'
 import sprites from './roomDrawingSprites.jsx'
-import furnitureCatalogue from '../../data/furniture.jsx'
-import {
-  iso,
-  toPoints,
-  wallsOf,
-  shade,
-  progress,
-  easeOut,
-  easeInOut,
-  easeOutBack,
-} from './roomDrawingMath.jsx'
+import { iso, toPoints, wallsOf, progress, easeOut, easeInOut, easeOutBack } from './roomDrawingMath.jsx'
+import { Box, Piece, Wall } from './roomDrawingParts.jsx'
+import { GRID, depthOf, openingFace, pictureUrl } from './roomDrawingHelpers.jsx'
 
 // when each step starts and how long it takes, in seconds
 const TIME = {
@@ -49,40 +45,8 @@ const WALL_HEIGHT = 2.4
 const LOW_WALL = 0.35 // front walls stay low so they do not hide the room
 const STEPS = ['Draw', 'Measure', 'Build in 3D', 'Furnish']
 
-// every catalogue item by id, for the sizes of the pieces
-const catalogue = Object.fromEntries(
-  furnitureCatalogue.flatMap((group) => group.items).map((item) => [item.id, item]),
-)
-
-// The footprint of a catalogue piece on the floor: x, y = back corner,
-// w along x, d along y. A piece turned to face +x or -x lies sideways.
-const footprintOf = (item) => {
-  const { width, depth } = catalogue[item.piece]
-  const sideways = item.facing === '+x' || item.facing === '-x'
-  const w = sideways ? depth : width
-  const d = sideways ? width : depth
-  return { x: item.x - w / 2, y: item.y - d / 2, w, d }
-}
-
-// how far back a piece stands: further ones are drawn first, so nearer
-// ones cover them. Flat things (rugs) always go first.
-const depthOf = (item) => {
-  if (item.box) return item.h < 0.05 ? -Infinity : item.x + item.w / 2 + item.y + item.d / 2
-  return item.x + item.y
-}
-
 // walls are worked out once, when the page loads
 const prepared = rooms.map((room) => ({ ...room, walls: wallsOf(room.floor) }))
-
-const pictureUrl = (name) => `/landing/furniture/${name}.webp`
-
-// grid lines every metre (solid) and every half metre (dotted)
-const GRID = []
-for (let i = -7; i <= 7; i += 0.5) {
-  const dotted = i % 1 !== 0
-  GRID.push({ from: [i, -7], to: [i, 7], dotted })
-  GRID.push({ from: [-7, i], to: [7, i], dotted })
-}
 
 // The clock, in seconds. It only runs while the animation is on screen.
 // People who ask their system for less motion get one finished room
@@ -119,94 +83,6 @@ const useClock = () => {
   }, [reduced])
 
   return [clock, boxRef]
-}
-
-// A piece without a model: a box with its top and the two sides that face
-// the viewer. `lift` raises it off the floor while it drops in.
-const Box = ({ item, lift, opacity }) => {
-  const { x, y, w, d, h, color } = item
-  const z0 = lift
-  const z1 = lift + h
-  return (
-    <g opacity={opacity}>
-      {/* the side facing down-left (+y) */}
-      <polygon
-        points={toPoints([
-          [x, y + d, z0],
-          [x + w, y + d, z0],
-          [x + w, y + d, z1],
-          [x, y + d, z1],
-        ])}
-        fill={shade(color, 0.15)}
-      />
-      {/* the side facing down-right (+x) */}
-      <polygon
-        points={toPoints([
-          [x + w, y, z0],
-          [x + w, y + d, z0],
-          [x + w, y + d, z1],
-          [x + w, y, z1],
-        ])}
-        fill={shade(color, 0.3)}
-      />
-      <polygon
-        points={toPoints([
-          [x, y, z1],
-          [x + w, y, z1],
-          [x + w, y + d, z1],
-          [x, y + d, z1],
-        ])}
-        fill={color}
-      />
-    </g>
-  )
-}
-
-// A catalogue piece: a soft shadow on the floor under it, and the picture
-// of its model, placed so the picture's anchor is on the piece's centre.
-const Piece = ({ item, lift, opacity }) => {
-  const name = spriteName(item)
-  const sprite = sprites[name]
-  const { x, y, w, d } = footprintOf(item)
-  const [sx, sy] = iso(item.x, item.y, lift)
-  return (
-    <g>
-      {/* the shadow darkens as the piece comes down */}
-      <polygon
-        points={toPoints([
-          [x, y, 0],
-          [x + w, y, 0],
-          [x + w, y + d, 0],
-          [x, y + d, 0],
-        ])}
-        fill="#000"
-        opacity={0.25 * opacity}
-      />
-      <image
-        href={pictureUrl(name)}
-        x={sx - sprite.anchorX}
-        y={sy - sprite.anchorY}
-        width={sprite.width}
-        height={sprite.height}
-        opacity={opacity}
-      />
-    </g>
-  )
-}
-
-// a wall's face, from height 0 to h
-const wallFace = (wall, h) =>
-  toPoints([
-    [...wall.a, 0],
-    [...wall.b, 0],
-    [...wall.b, h],
-    [...wall.a, h],
-  ])
-
-// a door or window: part of a wall's face
-const openingFace = (wall, { from, to, bottom, top }) => {
-  const at = (s, z) => [wall.a[0] + wall.ux * s, wall.a[1] + wall.uy * s, z]
-  return toPoints([at(from, bottom), at(to, bottom), at(to, top), at(from, top)])
 }
 
 const RoomDrawing = () => {
@@ -264,17 +140,7 @@ const RoomDrawing = () => {
   const roomOpacity = progress(t, 0, 0.4) * (1 - progress(t, TIME.fadeOut, 0.6))
   const step = t < TIME.labels ? 0 : t < TIME.rise ? 1 : t < TIME.openings ? 2 : 3
 
-  // the walls' colours, the same as the logo: dark blue on the left side
-  // of the picture, light blue on the right
-  const wallColour = (wall) => (wall.alongX ? '#60a5fa' : '#2563eb')
-
-  const drawWall = (wall, height) => (
-    <g key={wall.a.join()}>
-      <polygon points={wallFace(wall, height)} fill={wallColour(wall)} stroke="#1e3a8a" strokeWidth="1" />
-      {/* the top edge, a lighter line */}
-      <polyline points={toPoints([[...wall.a, height], [...wall.b, height]])} stroke="#bfdbfe" strokeWidth="2" />
-    </g>
-  )
+  const drawWall = (wall, height) => <Wall key={wall.a.join()} wall={wall} height={height} />
 
   return (
     <div ref={boxRef} className="mx-auto w-full max-w-xl">
