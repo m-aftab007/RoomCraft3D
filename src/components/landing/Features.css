@@ -1,0 +1,103 @@
+/* The look of Features.jsx: the six feature cards, shown two at a time.
+
+   The section is a tall track. Its inner part sticks below the navbar
+   (3.5rem tall) and fills the rest of the screen while the empty part of
+   the track scrolls past; the pairs change during that stretch. */
+
+.features-pin {
+  position: sticky;
+  top: 3.5rem;
+  display: flex;
+  align-items: center;
+  min-height: calc(100vh - 3.5rem);
+  padding: 3rem 0;
+}
+
+/* long enough for two changes of pair, with a pause on each */
+.features-pin-length {
+  height: 180vh;
+}
+
+/* The three pairs share one grid cell, so they lie on top of each other
+   and the stage is as tall as the tallest pair. */
+.features-stage {
+  display: grid;
+}
+
+.features-pair {
+  grid-area: 1 / 1;
+  will-change: transform, opacity, filter;
+}
+
+.features-flight {
+  will-change: transform;
+}
+
+/* Bigger cards than the card's own size (FeatureCard.css), with more room
+   inside and larger text. */
+.features-stage .feature-card {
+  min-height: 330px;
+  padding: 28px 32px;
+}
+
+/* the card's hover circle waits just below the card; the card is taller
+   here, so it waits lower (hover still lifts it to the top) */
+.features-stage .feature-card__bubble {
+  top: 22rem;
+}
+
+.features-stage .feature-card__icon {
+  width: 72px;
+  height: 72px;
+}
+
+.features-stage .feature-card__title {
+  font-size: 1.6rem;
+  margin-top: 22px;
+}
+
+.features-stage .feature-card__text {
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+/* On a phone the two cards of a pair stand one under the other and must
+   both fit on the screen, so they stay closer to the normal size. */
+@media (max-width: 639px) {
+  .features-stage .feature-card {
+    min-height: 0;
+    padding: 20px 22px;
+  }
+  .features-stage .feature-card__title {
+    font-size: 1.3rem;
+    margin-top: 12px;
+  }
+  .features-stage .feature-card__text {
+    font-size: 15px;
+  }
+}
+
+/* No motion: no pinning, and all six cards simply stand in rows of two. */
+@media (prefers-reduced-motion: reduce) {
+  .features-pin {
+    position: static;
+    min-height: 0;
+  }
+  .features-pin-length {
+    height: 0;
+  }
+  .features-stage {
+    gap: 2rem;
+  }
+  .features-pair {
+    grid-area: auto;
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+    pointer-events: auto !important;
+  }
+  .features-flight {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
