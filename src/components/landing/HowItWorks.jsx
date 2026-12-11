@@ -9,10 +9,10 @@
 // then raised into 3D (StepScene.jsx), in time with the scrolling. The
 // scrolling is in useStickyStep.jsx, the styles in HowItWorks.css.
 
-import { useEffect, useRef, useState } from 'react'
 import Icon from '../Icon.jsx'
 import StepScene from './StepScene.jsx'
 import useStickyStep from './useStickyStep.jsx'
+import useSeen from './useSeen.jsx'
 import './HowItWorks.css'
 
 const steps = [
@@ -40,27 +40,6 @@ const steps = [
 // degrees, at the top and bottom edge of the screen. Negative leans the
 // card's top edge towards the viewer, so it looks wider than the bottom.
 const MAX_TILT = -40
-
-// true once the element has been seen; it stays true, so it plays only once
-const useSeen = () => {
-  const ref = useRef(null)
-  const [seen, setSeen] = useState(false)
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return
-        setSeen(true)
-        observer.disconnect()
-      },
-      { threshold: 0.3 },
-    )
-    observer.observe(ref.current)
-    return () => observer.disconnect()
-  }, [])
-
-  return [ref, seen]
-}
 
 const StepCard = ({ step, number }) => {
   const [track, card, stage] = useStickyStep()
@@ -104,7 +83,7 @@ const HowItWorks = () => {
   const [ref, seen] = useSeen()
 
   return (
-    <section ref={ref} className={'how-steps bg-slate-50 py-20' + (seen ? ' is-visible' : '')}>
+    <section id="how-it-works" ref={ref} className={'how-steps scroll-mt-14 bg-page py-20' + (seen ? ' is-visible' : '')}>
       <div className="mx-auto max-w-6xl px-6">
         <h2 className="how-fade-up text-center text-3xl font-bold text-slate-900">
           From empty room to finished design in minutes

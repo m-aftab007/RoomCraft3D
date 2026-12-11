@@ -6,12 +6,14 @@ import Hero from '../components/landing/Hero.jsx'
 import HowItWorks from '../components/landing/HowItWorks.jsx'
 import Features from '../components/landing/Features.jsx'
 import Audience from '../components/landing/Audience.jsx'
+import CallToAction from '../components/landing/CallToAction.jsx'
 import Footer from '../components/landing/Footer.jsx'
+import BackToTop from '../components/landing/BackToTop.jsx'
 import SmoothCursor from '../components/effects/SmoothCursor.jsx'
 
 const LandingPage = () => {
   return (
-    // id="top" is the target of the logo and the "Product" link
+    // id="top" is the target of the logo and the "Home" link
     <div id="top">
       <Navbar />
       <main>
@@ -19,8 +21,10 @@ const LandingPage = () => {
         <HowItWorks />
         <Features />
         <Audience />
+        <CallToAction />
       </main>
       <Footer />
+      <BackToTop />
       {/* the gliding mouse pointer, only on this page */}
       <SmoothCursor />
     </div>

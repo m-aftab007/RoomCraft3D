@@ -6,6 +6,10 @@
    used while the web font is still loading. */
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  /* the background of the light sections of the landing page, used as
+     bg-page. A soft mist blue, a shade deeper than the cards, so they
+     stand out clearly. Change it here to change every light section. */
+  --color-page: #e8eef7;
 }
 
 html {

@@ -1,0 +1,378 @@
+/* The look of EditorPreview.jsx and the animations of its scenes
+   (previewScenes.jsx). Every scene loops every 8 seconds. */
+
+/* ---------- the window ---------- */
+
+.preview-stage {
+  position: relative;
+  perspective: 1200px;
+}
+
+/* --rx and --ry are set from the mouse position in the JSX */
+.preview-window {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid #334155;
+  background: #0f172a;
+  box-shadow:
+    0 30px 60px -20px rgb(15 23 42 / 0.55),
+    0 0 0 1px rgb(255 255 255 / 0.04) inset;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.35s ease-out;
+}
+
+/* a soft blue light behind the window that slowly breathes */
+.preview-glow {
+  position: absolute;
+  inset: -12% -8%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(59 130 246 / 0.35), rgb(59 130 246 / 0));
+  filter: blur(20px);
+  animation: preview-breathe 6s ease-in-out infinite;
+}
+
+@keyframes preview-breathe {
+  0%,
+  100% {
+    opacity: 0.6;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+/* until the section is seen, every scene animation waits at its start */
+.preview-waiting * {
+  animation-play-state: paused !important;
+}
+
+/* ---------- the shared pieces ---------- */
+
+/* the pointer's tip is its origin, so scaling it looks like a click */
+.ps-pointer {
+  transform-origin: 0 0;
+  animation-duration: 8s;
+  animation-iteration-count: infinite;
+  animation-fill-mode: both;
+  animation-timing-function: ease-in-out;
+}
+
+/* the "fits" note and the walkway measurement pop up around their middle */
+.ps-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ps-pop 8s ease-out infinite both;
+}
+
+@keyframes ps-pop {
+  0%,
+  50% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  56% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  60%,
+  88% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  95%,
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+/* ---------- homeowners: dragging the sofa in ---------- */
+
+/* The sofa starts small, on the library's Sofa row, and grows to full
+   size as it is dragged to the left wall. The pointer moves with it: both
+   pass the same points at the same times. */
+.ps-home-sofa {
+  animation: ps-home-sofa 8s ease-in-out infinite both;
+}
+
+@keyframes ps-home-sofa {
+  0% {
+    opacity: 0;
+    transform: translate(313px, -72px) scale(0.3);
+  }
+  6%,
+  14% {
+    opacity: 1;
+    transform: translate(313px, -72px) scale(0.3);
+  }
+  24% {
+    transform: translate(200px, -30px) scale(0.85);
+  }
+  46%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  96%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+/* amber while it is held, like a selected piece in the editor */
+.ps-home-sofa-shape {
+  animation: ps-home-held 8s linear infinite both;
+}
+
+@keyframes ps-home-held {
+  0%,
+  12% {
+    stroke: #94a3b8;
+  }
+  14%,
+  50% {
+    stroke: #f59e0b;
+  }
+  56%,
+  100% {
+    stroke: #94a3b8;
+  }
+}
+
+/* the Sofa row of the library lights up while it is being used */
+.ps-home-row {
+  animation: ps-home-row 8s ease infinite both;
+}
+
+@keyframes ps-home-row {
+  0%,
+  5% {
+    fill: #0f172a;
+    stroke: #334155;
+  }
+  8%,
+  46% {
+    fill: rgb(59 130 246 / 0.22);
+    stroke: #3b82f6;
+  }
+  52%,
+  100% {
+    fill: #0f172a;
+    stroke: #334155;
+  }
+}
+
+.ps-home-pointer {
+  animation-name: ps-home-pointer;
+}
+
+@keyframes ps-home-pointer {
+  0% {
+    opacity: 0;
+    transform: translate(440px, 250px);
+  }
+  6% {
+    opacity: 1;
+    transform: translate(392px, 76px);
+  }
+  12% {
+    transform: translate(392px, 76px) scale(1);
+  }
+  14% {
+    transform: translate(392px, 76px) scale(0.82);
+  }
+  24% {
+    transform: translate(279px, 118px) scale(0.82);
+  }
+  46% {
+    transform: translate(79px, 148px) scale(0.82);
+  }
+  50% {
+    transform: translate(79px, 148px) scale(1);
+  }
+  66% {
+    opacity: 1;
+    transform: translate(230px, 236px);
+  }
+  74%,
+  100% {
+    opacity: 0;
+    transform: translate(230px, 236px);
+  }
+}
+
+/* ---------- designers: changing the fabric, then sharing ---------- */
+
+/* one colour per click; the last one (amber) is the shape's own */
+.ps-design-fabric {
+  animation: ps-design-fabric 8s step-end infinite both;
+}
+
+@keyframes ps-design-fabric {
+  0% {
+    fill: rgb(100 116 139 / 0.55);
+  }
+  18% {
+    fill: rgb(59 130 246 / 0.55);
+  }
+  40% {
+    fill: rgb(16 185 129 / 0.55);
+  }
+  62%,
+  100% {
+    fill: rgb(245 158 11 / 0.55);
+  }
+}
+
+/* the ring hops to each swatch as it is clicked (20 units apart) */
+.ps-design-ring {
+  animation: ps-design-ring 8s ease-out infinite both;
+}
+
+@keyframes ps-design-ring {
+  0%,
+  17% {
+    transform: translateX(-60px);
+  }
+  19%,
+  39% {
+    transform: translateX(-40px);
+  }
+  41%,
+  61% {
+    transform: translateX(-20px);
+  }
+  63%,
+  100% {
+    transform: none;
+  }
+}
+
+/* the share button flashes lighter when it is clicked */
+.ps-design-share {
+  animation: ps-design-share 8s ease infinite both;
+}
+
+@keyframes ps-design-share {
+  0%,
+  70% {
+    fill: #2563eb;
+  }
+  72% {
+    fill: #60a5fa;
+  }
+  76%,
+  100% {
+    fill: #2563eb;
+  }
+}
+
+/* "Link copied" rises in after the click and fades before the loop */
+.ps-design-toast {
+  animation: ps-design-toast 8s ease-out infinite both;
+}
+
+@keyframes ps-design-toast {
+  0%,
+  72% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  76%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  97%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+.ps-design-pointer {
+  animation-name: ps-design-pointer;
+}
+
+@keyframes ps-design-pointer {
+  0% {
+    opacity: 0;
+    transform: translate(440px, 250px);
+  }
+  8% {
+    opacity: 1;
+    transform: translate(382px, 80px);
+  }
+  16% {
+    transform: translate(382px, 80px) scale(1);
+  }
+  17% {
+    transform: translate(382px, 80px) scale(0.8);
+  }
+  19% {
+    transform: translate(382px, 80px) scale(1);
+  }
+  30% {
+    transform: translate(402px, 80px) scale(1);
+  }
+  39% {
+    transform: translate(402px, 80px) scale(0.8);
+  }
+  41% {
+    transform: translate(402px, 80px) scale(1);
+  }
+  52% {
+    transform: translate(422px, 80px) scale(1);
+  }
+  61% {
+    transform: translate(422px, 80px) scale(0.8);
+  }
+  63% {
+    transform: translate(422px, 80px) scale(1);
+  }
+  70% {
+    transform: translate(395px, 200px) scale(1);
+  }
+  71% {
+    transform: translate(395px, 200px) scale(0.8);
+  }
+  73% {
+    transform: translate(395px, 200px) scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(300px, 240px);
+  }
+  86%,
+  100% {
+    opacity: 0;
+    transform: translate(300px, 240px);
+  }
+}
+
+/* ---------- no motion ---------- */
+
+/* each scene shows its finished state, without the pointer */
+@media (prefers-reduced-motion: reduce) {
+  .preview-glow,
+  .ps-pop,
+  .ps-home-sofa,
+  .ps-home-sofa-shape,
+  .ps-home-row,
+  .ps-design-fabric,
+  .ps-design-ring,
+  .ps-design-share {
+    animation: none;
+  }
+  .ps-pointer,
+  .ps-design-toast {
+    display: none;
+  }
+  .preview-window {
+    transform: none;
+  }
+}

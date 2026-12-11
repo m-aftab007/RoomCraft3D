@@ -112,7 +112,7 @@ const Features = () => {
     // the id is what the "Features" link in the navbar scrolls to.
     // overflow-x-clip: the cards start outside the page's sides, and must
     // not make the page scroll sideways
-    <section id="features" className="overflow-x-clip bg-slate-50">
+    <section id="features" className="scroll-mt-14 overflow-x-clip bg-page">
       <div ref={track}>
         <div ref={pin} className="features-pin">
           <div className="mx-auto w-full max-w-6xl px-6">

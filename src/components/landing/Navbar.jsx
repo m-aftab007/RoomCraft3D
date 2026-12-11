@@ -3,16 +3,30 @@
 // The landing page is a single long page, so the menu links are plain anchor
 // links that scroll to a section id. Only "Log In" leaves the page, so it is
 // a router Link, which opens the login page without reloading the site.
+//
+// There is one link for every section the page has, and no others. The
+// link of the section being read is blue with an underline; the underline
+// grows out from the middle as the reader scrolls into a new section
+// (useScrollSpy.jsx works out which one).
 
 import Logo from './Logo.jsx'
 import SlideButton from '../ui/SlideButton.jsx'
+import useScrollSpy from './useScrollSpy.jsx'
 
+// "About" goes to the footer, which says whose project this is
 const links = [
-  { label: 'Product', href: '#top' },
-  { label: 'Features', href: '#features' },
+  { label: 'Home', id: 'top' },
+  { label: 'How it works', id: 'how-it-works' },
+  { label: 'Features', id: 'features' },
+  { label: "Who it's for", id: 'who-its-for' },
+  { label: 'About', id: 'about' },
 ]
+// kept outside the component, so the scroll spy gets the same list every time
+const ids = links.map((link) => link.id)
 
 const Navbar = () => {
+  const active = useScrollSpy(ids)
+
   return (
     // sticky keeps the bar visible while scrolling, z-50 keeps it above the hero
     <header className="sticky top-0 z-50 border-b border-slate-800 bg-slate-950">
@@ -20,19 +34,25 @@ const Navbar = () => {
         <Logo />
 
         {/* hidden on phones, there is no room for the links next to the buttons */}
-        <ul className="hidden gap-8 text-sm md:flex">
+        <ul className="hidden gap-7 text-sm md:flex">
           {links.map((link, i) => (
-            <li key={link.label}>
+            <li key={link.id}>
               <a
-                href={link.href}
+                href={'#' + link.id}
+                aria-current={i === active ? 'true' : undefined}
                 className={
-                  // the first link is the page we are on, so it gets the blue underline
-                  i === 0
-                    ? 'border-b-2 border-blue-500 pb-1 font-semibold text-blue-500'
-                    : 'text-slate-400 hover:text-white'
+                  'relative pb-1 font-medium transition-colors duration-300 ' +
+                  (i === active ? 'text-blue-500' : 'text-slate-400 hover:text-white')
                 }
               >
                 {link.label}
+                {/* the underline, grown to full width on the open section */}
+                <span
+                  className={
+                    'absolute inset-x-0 -bottom-0.5 h-0.5 rounded-full bg-blue-500 transition-transform duration-300 ' +
+                    (i === active ? 'scale-x-100' : 'scale-x-0')
+                  }
+                />
               </a>
             </li>
           ))}
