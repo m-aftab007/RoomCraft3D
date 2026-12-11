@@ -11,20 +11,21 @@
 //   children  what goes inside
 //   initialFocus  optional ref of what gets the focus on opening; by
 //             default Base UI picks the first field or button
+//   wide      a wider card, for a video
 // The looks are in Modal.css.
 
 import { Dialog } from '@base-ui/react/dialog'
 import Icon from '../Icon.jsx'
 import './Modal.css'
 
-const Modal = ({ open, onClose, title, initialFocus, children }) => {
+const Modal = ({ open, onClose, title, initialFocus, wide, children }) => {
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Dialog.Portal>
         <Dialog.Backdrop className="modal-backdrop" />
         {/* the portal is outside the page's "themed" element, so the popup
             carries that class itself to follow the theme (see index.css) */}
-        <Dialog.Popup className="themed modal-card" initialFocus={initialFocus}>
+        <Dialog.Popup className={'themed modal-card' + (wide ? ' modal-card--wide' : '')} initialFocus={initialFocus}>
           <Dialog.Close className="modal-close" aria-label="Close">
             <Icon name="close" className="h-4 w-4" />
           </Dialog.Close>

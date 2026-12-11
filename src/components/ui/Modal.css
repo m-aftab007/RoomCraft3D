@@ -45,6 +45,11 @@
     opacity 0.3s ease-out;
 }
 
+/* the wide card, for the demo video */
+.modal-card--wide {
+  max-width: 56rem;
+}
+
 .modal-card[data-starting-style] {
   opacity: 0;
   transform: translate(-50%, calc(-50% + 24px)) scale(0.96);

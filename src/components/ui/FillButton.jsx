@@ -4,23 +4,31 @@
 // A dark button with two soft white curves on its sides. On hover an orange
 // circle grows from the centre and fills the button. Same classes as the
 // Uiverse original; only these are adapted:
-//   - it is an <a> instead of a <button>, because it is a link (pass `href`),
-//     and the text is passed in as children
+//   - with `href` it is a link (<a>); with `onClick` instead it is a
+//     <button>, for opening something on the page. The text is passed in
+//     as children
 //   - bg-gradient-to-b is written bg-linear-to-b, its Tailwind v4 name
 //   - fill-opacity / fill-rule become fillOpacity / fillRule for React
 
-const FillButton = ({ href, children }) => {
+const FillButton = ({ href, onClick, children }) => {
+  const Tag = href ? 'a' : 'button'
   return (
-    <a
+    <Tag
       href={href}
-      className="group relative inline-flex items-center justify-center overflow-hidden rounded-md bg-gray-800 px-8 py-2.5 tracking-tighter text-white"
+      type={href ? undefined : 'button'}
+      onClick={onClick}
+      className="group relative cursor-pointer inline-flex items-center justify-center overflow-hidden rounded-md bg-gray-800 px-8 py-2.5 tracking-tighter text-white"
     >
       {/* the orange circle that grows on hover */}
       <span className="absolute h-0 w-0 rounded-full bg-orange-600 transition-all duration-500 ease-out group-hover:h-56 group-hover:w-56" />
 
       {/* faint curve on the left */}
       <span className="absolute bottom-0 left-0 -ml-2 h-full">
-        <svg xmlns="http://www.w3.org/2000/svg" className="object-stretch h-full w-auto opacity-100" viewBox="0 0 487 487">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          className="object-stretch h-full w-auto opacity-100"
+          viewBox="0 0 487 487"
+        >
           <path
             fillOpacity=".1"
             fillRule="nonzero"
@@ -46,7 +54,7 @@ const FillButton = ({ href, children }) => {
       <span className="absolute inset-0 -mt-1 h-full w-full rounded-lg bg-linear-to-b from-transparent via-transparent to-gray-200 opacity-30" />
 
       <span className="relative flex items-center gap-2 text-base font-semibold">{children}</span>
-    </a>
+    </Tag>
   )
 }
 
