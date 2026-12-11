@@ -2,7 +2,7 @@
 //
 // While Supabase is still reading the saved session it shows a short
 // loading screen. A visitor who is not logged in is sent to /login, and the
-// address they wanted goes along, so the login page can send them on to it
+// address they wanted goes along, so the log in popup can send them on to it
 // afterwards. The # part is kept too, because share links live there.
 
 import { Navigate, useLocation } from 'react-router'

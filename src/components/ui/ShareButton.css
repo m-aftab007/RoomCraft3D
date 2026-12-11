@@ -10,6 +10,9 @@
        the button was taller than the bar (52px)
      - the icon is inline-block, because Tailwind makes every svg a block,
        which would push the word onto its own line
+     - the colours follow the site's theme instead of the original's
+       #212121: the editor's raised surface and lines (the slate variables,
+       see index.css), with the same blue glow rising on hover
    The class names start with "share-button" so they cannot clash. */
 
 .share-button {
@@ -17,29 +20,31 @@
   padding: 0.7em 1em;
   font-size: 14px;
   width: 7em;
-  color: white;
-  background: #212121;
+  font-family: inherit;
+  font-weight: 600;
+  color: var(--color-slate-100);
+  background: var(--color-slate-800);
   background-size: cover;
   background-blend-mode: overlay;
-  border-radius: 0.5em;
-  outline: 0.1em solid #353535;
+  border-radius: 0.7em;
+  outline: 0.07em solid var(--color-slate-700);
   border: 0;
-  box-shadow: 0 0 1em 1em rgba(0, 0, 0, 0.1);
+  box-shadow: 0 0.4em 1em -0.4em rgba(2, 6, 23, 0.35);
   transition: all 0.3s ease-in-out;
   position: relative;
 }
 
 .share-button:hover {
-  transform: scale(1.1);
-  box-shadow: 0 0 1em 0.45em rgba(0, 0, 0, 0.1);
+  transform: scale(1.06);
+  box-shadow: 0 0.6em 1.4em -0.5em rgba(59, 130, 246, 0.45);
   /* the blue glow at the bottom */
-  background: radial-gradient(circle at bottom, rgba(50, 100, 180, 0.5) 10%, #212121 70%);
-  outline: 0;
+  background: radial-gradient(circle at bottom, rgba(59, 130, 246, 0.45) 10%, var(--color-slate-800) 70%);
+  outline-color: rgba(59, 130, 246, 0.5);
 }
 
 .share-button__icon {
   display: inline-block;
-  fill: white;
+  fill: currentColor;
   width: 1em;
   aspect-ratio: 1;
   margin: auto;

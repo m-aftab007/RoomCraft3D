@@ -9,15 +9,12 @@
 // It uses the theme that is on when Export is clicked, so a light editor
 // gives a light picture and a dark editor a dark one.
 
-import drawPlan from './drawPlan.jsx'
+import drawPlan, { paperColor } from './drawPlan.jsx'
 import { PIXELS_PER_METRE, getBounds } from './geometry.jsx'
 import useThemeStore from '../store/useThemeStore.jsx'
 
 const MARGIN = 1 // metres of empty space around the room
 const SHARPNESS = 2
-// On screen the light plan is see-through and the aurora shows behind it.
-// A picture has no aurora, so it gets a plain light background instead.
-const LIGHT_PAPER = '#f8fafc' // slate-50
 
 // design: { walls, openings, furniture }. Returns a promise of a PNG Blob.
 const planPng = ({ walls, openings, furniture }) => {
@@ -35,7 +32,9 @@ const planPng = ({ walls, openings, furniture }) => {
   drawPlan(canvas.getContext('2d'), size, {
     walls, openings, furniture, zoom: 1, center, dpr: SHARPNESS,
     theme,
-    background: theme === 'light' ? LIGHT_PAPER : null,
+    // on screen the plan is see-through over the editor's backdrop; a
+    // picture needs a background of its own
+    background: paperColor(theme),
   })
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))

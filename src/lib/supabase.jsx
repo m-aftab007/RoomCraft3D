@@ -5,7 +5,7 @@
 // public anon key, which is safe in the browser: what it may do is limited
 // by the Row Level Security rules in supabase/schema.sql.
 //
-// When the two values are missing, supabase is null, and the login page
+// When the two values are missing, supabase is null, and the log in popup
 // says that the cloud is not set up instead of failing with an error.
 
 import { createClient } from '@supabase/supabase-js'

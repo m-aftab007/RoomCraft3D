@@ -2,27 +2,19 @@
 // It only writes the chosen view to the editor store. The canvas area reads
 // the same value and decides what to show.
 
-import ViewButton from '../ui/ViewButton.jsx'
+import Segmented from '../ui/Segmented.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
 
 const views = [
-  { id: '2d', label: '2D View' },
-  { id: '3d', label: '3D View' },
+  { id: '2d', label: '2D View', icon: 'grid' },
+  { id: '3d', label: '3D View', icon: 'cube' },
 ]
 
 const ViewToggle = () => {
   const view = useEditorStore((state) => state.view)
   const setView = useEditorStore((state) => state.setView)
 
-  return (
-    <div className="flex gap-3">
-      {views.map((item) => (
-        <ViewButton key={item.id} on={item.id === view} onClick={() => setView(item.id)}>
-          {item.label}
-        </ViewButton>
-      ))}
-    </div>
-  )
+  return <Segmented options={views} value={view} onChange={setView} label="View" />
 }
 
 export default ViewToggle

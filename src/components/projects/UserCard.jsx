@@ -7,12 +7,14 @@
 //   side, align   where the card opens; the sidebar opens it to the right
 //   showName      also writes the user's name next to the avatar (the email
 //                 stays in the card, so it is not on screen all the time)
+//   onLogOut      adds a Log out button to the card (My Projects)
 
+import Icon from '../Icon.jsx'
 import UserAvatar from '../UserAvatar.jsx'
 import userName from '../../lib/userName.jsx'
 import { HoverCard, HoverCardTrigger, HoverCardContent } from '../ui/HoverCard.jsx'
 
-const UserCard = ({ user, projectCount, side, align, showName = false }) => {
+const UserCard = ({ user, projectCount, side, align, showName = false, onLogOut }) => {
   const email = user?.email || ''
   const name = userName(user)
 
@@ -37,6 +39,16 @@ const UserCard = ({ user, projectCount, side, align, showName = false }) => {
           <p className="mt-3 border-t border-slate-800 pt-3 text-xs text-slate-400">
             {projectCount === 1 ? '1 project' : `${projectCount} projects`}
           </p>
+        )}
+        {onLogOut && (
+          <button
+            type="button"
+            onClick={onLogOut}
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-slate-700 py-2 text-sm font-medium text-slate-300 transition-colors hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400"
+          >
+            <Icon name="logOut" className="h-4 w-4" />
+            Log out
+          </button>
         )}
       </HoverCardContent>
     </HoverCard>

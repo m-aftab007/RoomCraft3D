@@ -10,37 +10,45 @@
 
 import { GRID, PIXELS_PER_METRE, pointOnWall, wallLength } from './geometry.jsx'
 
-// One set of colours for each theme (see useThemeStore). Named after the
-// Tailwind colours they copy, so they match the rest of the editor.
+// One set of colours for each theme (see useThemeStore), matching the rest
+// of the site: navy blueprint paper in the dark theme, soft mist in the
+// light one.
+//
+// On screen the plan has no background of its own: the canvas is
+// see-through and the editor's backdrop (.app-backdrop in index.css) shows
+// between the grid lines. paper is the background the exported PNG gets
+// instead (planPng.jsx). ring is the inside of the corner rings.
 const COLORS = {
   dark: {
-    background: '#020617', // slate-950
-    gridMinor: 'rgb(148 163 184 / 0.10)',
-    gridMajor: 'rgb(148 163 184 / 0.28)',
-    wall: '#e2e8f0', // slate-200
+    paper: '#060b1d',
+    ring: '#0b1328',
+    gridMinor: 'rgb(96 165 250 / 0.07)',
+    gridMajor: 'rgb(96 165 250 / 0.2)',
+    wall: '#e8edf8',
     preview: '#60a5fa', // blue-400
     opening: '#7dd3fc', // sky-300
-    furniture: '#94a3b8', // slate-400
-    furnitureFill: 'rgb(148 163 184 / 0.12)',
-    selected: '#f59e0b', // amber-500
-    label: '#94a3b8', // slate-400
+    furniture: '#8da0c8',
+    furnitureFill: 'rgb(96 165 250 / 0.08)',
+    selected: '#f59e0b', // amber-500, the logo's amber
+    label: '#8da0c8',
   },
-  // The light plan has no background colour: the canvas stays see-through,
-  // so the aurora behind it (AuroraBackground in CanvasArea) shows between
-  // the grid lines. Furniture gets a light fill so it stands out from it.
   light: {
-    background: null,
-    gridMinor: 'rgb(71 85 105 / 0.10)',
-    gridMajor: 'rgb(71 85 105 / 0.25)',
-    wall: '#1e293b', // slate-800
+    paper: '#eef3fa',
+    ring: '#ffffff',
+    gridMinor: 'rgb(37 99 235 / 0.07)',
+    gridMajor: 'rgb(37 99 235 / 0.2)',
+    wall: '#0f1a3c',
     preview: '#2563eb', // blue-600
     opening: '#0284c7', // sky-600
-    furniture: '#475569', // slate-600
-    furnitureFill: 'rgb(255 255 255 / 0.6)',
+    furniture: '#3a4866',
+    furnitureFill: 'rgb(255 255 255 / 0.75)',
     selected: '#d97706', // amber-600
-    label: '#334155', // slate-700
+    label: '#3a4866',
   },
 }
+
+// the export's background for a theme
+export const paperColor = (theme) => (COLORS[theme] || COLORS.dark).paper
 
 // In every function below, `px` is the size of one screen pixel in metres.
 // Line widths are given as a number of px, so a wall is the same thin line
@@ -98,7 +106,7 @@ const drawOpening = (ctx, wall, opening, color, px, colors) => {
   ctx.lineCap = 'butt'
 
   // First cut a gap in the wall by painting over it with the background.
-  // The light plan has no background colour, so there the gap is erased
+  // On screen there is no background colour, so there the gap is erased
   // instead ('destination-out' makes the canvas see-through where we draw).
   ctx.lineWidth = 6 * px
   if (colors.background) {
@@ -176,7 +184,7 @@ const drawLength = (ctx, wall, toScreen) => {
   ctx.save()
   ctx.translate((a.x + b.x) / 2, (a.y + b.y) / 2)
   ctx.rotate(angle)
-  ctx.font = '12px monospace'
+  ctx.font = '600 11.5px Inter, sans-serif'
   ctx.fillText(`${length.toFixed(2)} m`, 0, -10)
   ctx.restore()
 }
@@ -188,7 +196,7 @@ const drawName = (ctx, piece, toScreen, scale) => {
   if (room < 30) return
 
   const centre = toScreen(piece)
-  ctx.font = '11px sans-serif'
+  ctx.font = '500 11px Inter, sans-serif'
   // the last argument squeezes a long name to fit inside the piece
   ctx.fillText(piece.name, centre.x, centre.y, room - 8)
 }
@@ -202,16 +210,15 @@ const drawName = (ctx, piece, toScreen, scale) => {
 //   snapPoint   the grid point the next wall corner would land on
 //   showCorners true to draw the grab rings on the wall corners
 //   theme       'dark' (the default) or 'light'
-//   background  a colour that replaces the theme's own background; the PNG
-//               export uses it so the light plan is not see-through
+//   background  a colour to fill the canvas with first; the PNG export
+//               uses it (paperColor), on screen it is left out
 //   dpr         real pixels per CSS pixel; the export sets its own, the
 //               editor leaves it out and gets the screen's
 const drawPlan = (ctx, size, scene) => {
   const { walls, openings, furniture, zoom, selectedId, draft, ghost, ghostPiece, snapPoint, showCorners } =
     scene
   const center = scene.center || { x: 0, y: 0 }
-  const themeColors = COLORS[scene.theme] || COLORS.dark
-  const colors = scene.background ? { ...themeColors, background: scene.background } : themeColors
+  const colors = { ...(COLORS[scene.theme] || COLORS.dark), background: scene.background || null }
   const scale = PIXELS_PER_METRE * zoom
   const px = 1 / scale
   // On sharp screens one CSS pixel is 2 or 3 real pixels. The canvas is made
@@ -253,7 +260,7 @@ const drawPlan = (ctx, size, scene) => {
   // a small ring on every wall corner shows that it can be grabbed and moved
   if (showCorners) {
     // filled, so the wall line does not show through the ring
-    ctx.fillStyle = colors.background || '#fff'
+    ctx.fillStyle = colors.ring
     ctx.strokeStyle = colors.preview
     ctx.lineWidth = 1.5 * px
     for (const wall of walls) {

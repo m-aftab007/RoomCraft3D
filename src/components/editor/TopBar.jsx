@@ -87,6 +87,8 @@ const TopBar = () => {
     setSaving(true)
     try {
       const id = await saveToCloud()
+      // the status bar now says "All changes saved"
+      useRoomStore.getState().markSaved()
       toast.add({ type: 'success', title: 'Project saved', description: 'Your changes are stored in My Projects.' })
       // A design from a share link has just become a new project. Move to
       // its own address, so a page refresh opens it from the cloud. The flag
@@ -142,7 +144,7 @@ const TopBar = () => {
           title="Download a zip with the 2D plan, a 3D picture and an SVG"
           onClick={handleExport}
           disabled={exporting}
-          className="rounded border border-slate-700 px-3 py-1.5 text-sm text-white hover:border-slate-500 disabled:opacity-60"
+          className="rounded-[0.7rem] border border-slate-700 bg-slate-800/50 px-3.5 py-[0.55rem] text-sm font-semibold text-slate-100 transition hover:border-blue-500/50 hover:bg-slate-800 disabled:opacity-60"
         >
           {exporting ? 'Exporting…' : 'Export'}
         </button>

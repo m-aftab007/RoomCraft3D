@@ -1,0 +1,65 @@
+/* The look of Segmented.jsx: a track with equal parts and a blue to indigo
+   pill that slides to the chosen part. The track's colours come from the
+   theme (the slate variables, see index.css), the pill is the site's
+   gradient in both themes. */
+
+.segmented {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  border: 1px solid var(--color-slate-700);
+  border-radius: 0.85rem;
+  background: var(--color-slate-950);
+  padding: 3px;
+}
+
+.segmented-pill {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / var(--count));
+  border-radius: 0.6rem;
+  background: linear-gradient(90deg, #2563eb, #4f46e5);
+  box-shadow:
+    0 6px 16px -6px rgb(59 130 246 / 0.7),
+    inset 0 1px 0 rgb(255 255 255 / 0.2);
+  transition: transform 0.4s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.segmented-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 0.6rem;
+  padding: 0.4rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-slate-400);
+  cursor: pointer;
+  transition: color 0.3s;
+}
+
+.segmented-option:hover {
+  color: var(--color-slate-100);
+}
+
+/* white on the blue pill in both themes (the light theme turns the
+   "white" variable navy, so the colour is written out) */
+.segmented-option[aria-pressed='true'] {
+  color: #fff;
+}
+
+.segmented-option:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segmented-pill {
+    transition: none;
+  }
+}

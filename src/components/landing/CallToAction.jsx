@@ -32,7 +32,7 @@ const CallToAction = () => {
             className="cta-rise mt-8 flex flex-wrap items-center justify-center gap-4 md:justify-start"
             style={{ '--delay': '0.3s' }}
           >
-            <GlowButton to="/login">Start Designing Free</GlowButton>
+            <GlowButton to="/signup">Start Designing Free</GlowButton>
             <a href="#how-it-works" className="cta-link">
               See how it works
             </a>

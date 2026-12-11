@@ -12,7 +12,8 @@ import Sidebar from '../components/editor/Sidebar.jsx'
 import CanvasArea from '../components/editor/CanvasArea.jsx'
 import StatusBar from '../components/editor/StatusBar.jsx'
 import useEditorKeys from '../hooks/useEditorKeys.jsx'
-import useRoomStore from '../store/useRoomStore.jsx'
+import useRoomStore, { hasUnsavedChanges } from '../store/useRoomStore.jsx'
+import useEditorStore from '../store/useEditorStore.jsx'
 import { readShareLink } from '../store/roomFile.jsx'
 import { getProject, toDesign } from '../lib/projects.jsx'
 
@@ -42,9 +43,24 @@ const EditorPage = () => {
   // the shortcuts are switched on here so they only work while the editor is open
   useEditorKeys()
 
+  // Before closing the tab or reloading with unsaved changes to a project,
+  // the browser asks "Leave site?". (Browsers show their own wording.)
+  useEffect(() => {
+    const warn = (event) => {
+      const room = useRoomStore.getState()
+      if (room.projectId && hasUnsavedChanges(room)) event.preventDefault()
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [])
+
+  // a newly opened room is zoomed to fit the screen (see PlanCanvas)
+  const requestFit = useEditorStore((state) => state.requestFit)
+
   useEffect(() => {
     if (shared) {
       loadDesign(shared)
+      requestFit()
       return
     }
     if (!projectId || alreadyLoaded) return
@@ -56,6 +72,7 @@ const EditorPage = () => {
       .then((row) => {
         if (cancelled) return
         loadDesign(toDesign(row), row.id)
+        requestFit()
         setStatus('ready')
       })
       .catch(() => {
@@ -64,7 +81,7 @@ const EditorPage = () => {
     return () => {
       cancelled = true
     }
-  }, [projectId, shared, alreadyLoaded, loadDesign])
+  }, [projectId, shared, alreadyLoaded, loadDesign, requestFit])
 
   if (!projectId && !shared) return <Navigate to="/projects" replace />
 

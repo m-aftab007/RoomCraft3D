@@ -20,6 +20,7 @@
 
 import { create } from 'zustand'
 import { samePoint } from '../canvas/geometry.jsx'
+import { wallsOf } from '../data/roomShapes.jsx'
 
 // the part of the state that undo and redo put back
 const snapshot = (state) => ({
@@ -32,6 +33,22 @@ const snapshot = (state) => ({
 // The arrays are never edited in place (we always build new ones), so a
 // snapshot is only three references and costs almost nothing.
 const remember = (state) => ({ past: [...state.past, snapshot(state)], future: [] })
+
+// The parts of the design as they were last saved (or opened). The status
+// bar compares them with the current ones to say "Unsaved changes". The
+// store never edits an array in place, so comparing references is enough,
+// and undoing back to the saved state counts as saved again.
+const savedParts = (state) => ({
+  projectName: state.projectName,
+  wallColor: state.wallColor,
+  floorColor: state.floorColor,
+  walls: state.walls,
+  openings: state.openings,
+  furniture: state.furniture,
+})
+
+export const hasUnsavedChanges = (state) =>
+  Object.entries(savedParts(state)).some(([key, value]) => state.saved[key] !== value)
 
 // paint and floor colours a new design starts with
 export const DEFAULT_WALL_COLOR = '#e7e0d6'
@@ -53,6 +70,7 @@ const useRoomStore = create((set) => ({
   // undo history, not part of the design and never saved with it
   past: [],
   future: [],
+  saved: {}, // see savedParts
 
   setProjectName: (name) => set({ projectName: name }),
   setProjectId: (projectId) => set({ projectId }),
@@ -66,18 +84,33 @@ const useRoomStore = create((set) => ({
   // the data comes from outside (the cloud or a link) and may be incomplete;
   // a brand-new project's design is just {}.
   loadDesign: (design, projectId = null) =>
-    set({
-      projectId,
-      projectName: design.projectName || 'Untitled Project',
-      roomName: design.roomName || 'My Room',
-      wallColor: design.wallColor || DEFAULT_WALL_COLOR,
-      floorColor: design.floorColor || DEFAULT_FLOOR_COLOR,
-      walls: design.walls || [],
-      openings: design.openings || [],
-      furniture: design.furniture || [],
-      past: [],
-      future: [],
+    set(() => {
+      const room = {
+        projectId,
+        projectName: design.projectName || 'Untitled Project',
+        roomName: design.roomName || 'My Room',
+        wallColor: design.wallColor || DEFAULT_WALL_COLOR,
+        floorColor: design.floorColor || DEFAULT_FLOOR_COLOR,
+        walls: design.walls || [],
+        openings: design.openings || [],
+        furniture: design.furniture || [],
+        past: [],
+        future: [],
+      }
+      // a design from a share link is not in the cloud yet, so it starts unsaved
+      return { ...room, saved: projectId ? savedParts(room) : {} }
     }),
+
+  // after a successful save: what is in the store now is what is saved
+  markSaved: () => set((state) => ({ saved: savedParts(state) })),
+
+  // Adds a ready-made room: one wall from each corner to the next, and from
+  // the last corner back to the first (the quick start in StartCard.jsx).
+  addShape: (corners) =>
+    set((state) => ({
+      ...remember(state),
+      walls: [...state.walls, ...wallsOf(corners)],
+    })),
 
   addWall: (start, end) =>
     set((state) => ({

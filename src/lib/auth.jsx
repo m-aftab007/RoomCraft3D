@@ -31,4 +31,22 @@ export const signUp = async (email, password, name) => {
   return { error: null, needsConfirm: !data.session }
 }
 
+// "Forgot password?": Supabase emails a link that logs the user in for a
+// password change. It comes back to /login?reset=1, where the log in popup
+// shows the "Set a new password" form instead (components/auth).
+// That address must be in Supabase -> Authentication -> URL Configuration ->
+// Redirect URLs, otherwise Supabase sends the link to the Site URL instead.
+export const sendPasswordReset = async (email) => {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin + '/login?reset=1',
+  })
+  return error ? error.message : null
+}
+
+// Saves the new password for the user the reset link logged in.
+export const setNewPassword = async (password) => {
+  const { error } = await supabase.auth.updateUser({ password })
+  return error ? error.message : null
+}
+
 export const logOut = () => supabase.auth.signOut()

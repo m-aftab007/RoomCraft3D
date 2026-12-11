@@ -1,31 +1,40 @@
 // My Projects: the page a user lands on after logging in.
 // It lists all of their projects, newest first, and is the way into the
 // editor, either by opening a project or by starting a new one.
+//
+// Above the grid: a welcome line, and once there are more than a few
+// projects, a search box and the sort switch. The grid starts with the
+// "New project" tile. Deleting asks first in a ConfirmDialog.
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import Icon from '../components/Icon.jsx'
 import BrandLogo from '../components/BrandLogo.jsx'
 import AnimatedThemeToggler from '../components/AnimatedThemeToggler.jsx'
 import PopButton from '../components/ui/PopButton.jsx'
-import SlideButton from '../components/ui/SlideButton.jsx'
+import Segmented from '../components/ui/Segmented.jsx'
 import UserCard from '../components/projects/UserCard.jsx'
-import AuroraBackground from '../components/effects/AuroraBackground.jsx'
-import ProjectCard from '../components/projects/ProjectCard.jsx'
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-  EmptyDescription,
-  EmptyContent,
-} from '../components/ui/Empty.jsx'
+import ProjectCard, { ProjectCardSkeleton } from '../components/projects/ProjectCard.jsx'
+import NewProjectTile from '../components/projects/NewProjectTile.jsx'
+import ConfirmDialog from '../components/projects/ConfirmDialog.jsx'
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription, EmptyContent } from '../components/ui/Empty.jsx'
 import NameDialog from '../components/projects/NameDialog.jsx'
 import useAuthStore from '../store/useAuthStore.jsx'
 import useProjectsStore from '../store/useProjectsStore.jsx'
 import { logOut } from '../lib/auth.jsx'
 import { readDesignFile } from '../export/designFile.jsx'
 import toast from '../lib/toast.jsx'
+import userName from '../lib/userName.jsx'
+import { wallsOf } from '../data/roomShapes.jsx'
+import { DEFAULT_WALL_COLOR, DEFAULT_FLOOR_COLOR } from '../store/useRoomStore.jsx'
+
+// the search box and sort switch only show from this many projects up
+const TOOLS_FROM = 4
+
+const sorts = [
+  { id: 'recent', label: 'Last edited' },
+  { id: 'name', label: 'Name' },
+]
 
 const ProjectsPage = () => {
   const navigate = useNavigate()
@@ -42,29 +51,61 @@ const ProjectsPage = () => {
   // the hidden file picker behind the Import button
   const fileInput = useRef(null)
 
-  // Which popup is open: null, 'new', or the project being renamed.
-  // Only this page cares, so it is local state.
+  // Which popup is open: null, 'new', or { rename } / { remove } with the
+  // project. Only this page cares, so it is local state. The last project
+  // is kept apart, so a closing popup keeps its text while it animates out.
   const [dialog, setDialog] = useState(null)
+  const [target, setTarget] = useState(null)
+  const [search, setSearch] = useState('')
+  const [sort, setSort] = useState('recent')
+
+  const openFor = (kind) => (project) => {
+    setTarget(project)
+    setDialog(kind)
+  }
+
+  // the projects that match the search, in the chosen order (the list from
+  // the database is already newest first)
+  const shown = useMemo(() => {
+    const words = search.trim().toLowerCase()
+    const found = projects.filter((p) => `${p.name} ${p.room_name}`.toLowerCase().includes(words))
+    return sort === 'name' ? [...found].sort((a, b) => a.name.localeCompare(b.name)) : found
+  }, [projects, search, sort])
 
   // fetch the list each time the page opens, so it is never out of date
   useEffect(() => {
     load()
   }, [load])
 
-  const handleCreate = async ({ name, roomName }) => {
-    const id = await create(name, roomName)
+  // A project started from a room shape gets its walls, and a 3D picture
+  // for its card made the same way as when saving (loaded only when needed).
+  const handleCreate = async ({ name, roomName, shape }) => {
+    let design, thumbnail
+    if (shape) {
+      design = {
+        wallColor: DEFAULT_WALL_COLOR,
+        floorColor: DEFAULT_FLOOR_COLOR,
+        walls: wallsOf(shape.corners),
+        openings: [],
+        furniture: [],
+      }
+      const { default: makeThumbnail } = await import('../three/makeThumbnail.jsx')
+      thumbnail = await makeThumbnail(design)
+    }
+    const id = await create(name, roomName, design, thumbnail)
     if (id) navigate(`/editor/${id}`)
     else setDialog(null) // the error is shown at the top of the page
   }
 
   const handleRename = async ({ name }) => {
-    await rename(dialog.id, name)
+    await rename(target.id, name)
     setDialog(null)
   }
 
-  // the browser's own confirm box is enough for a yes or no question
-  const handleDelete = (project) => {
-    if (window.confirm(`Delete "${project.name}"? This cannot be undone.`)) remove(project.id)
+  const handleDelete = async () => {
+    await remove(target.id)
+    setDialog(null)
+    toast.add({ type: 'success', title: 'Project deleted', description: `"${target.name}" is gone.` })
   }
 
   // Import: the user picks an SVG made by Export. Its design becomes a new
@@ -104,47 +145,69 @@ const ProjectsPage = () => {
   const isEmpty = !loading && projects.length === 0
 
   return (
-    // "themed" lets the light theme in index.css recolour this page.
-    // "isolate" keeps the aurora (-z-10) in front of this background colour.
-    <div className="themed isolate min-h-screen bg-slate-950 text-white">
-      <AuroraBackground />
-      <header className="flex h-14 items-center justify-between border-b border-slate-800 bg-slate-900 px-6">
+    // "themed" lets the light theme in index.css recolour this page, and
+    // app-backdrop gives it the same soft glow as the editor's work area.
+    <div className="themed app-backdrop min-h-screen text-white">
+      <header className="flex h-14 items-center justify-between border-b border-slate-800 bg-slate-900/80 px-6 backdrop-blur">
         <Link to="/" className="flex items-center">
           <BrandLogo className="h-10" />
         </Link>
         <div className="flex items-center gap-4 text-sm">
-          {/* the avatar instead of the full email, which its card shows on hover or click */}
-          <UserCard user={user} projectCount={projects.length} />
           <AnimatedThemeToggler />
-          <SlideButton icon="logOut" small onClick={handleLogOut}>
-            Log out
-          </SlideButton>
+          {/* the avatar instead of the full email, which its card shows on
+              hover or click, together with the Log out button */}
+          <UserCard user={user} projectCount={projects.length} onLogOut={handleLogOut} />
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-6 py-10">
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-semibold">My Projects</h1>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-slate-50">My Projects</h1>
+            <p className="mt-1 text-sm text-slate-400">
+              Welcome back, <span className="font-medium text-slate-200">{userName(user)}</span>
+              {projects.length > 0 && ` · ${projects.length === 1 ? '1 project' : `${projects.length} projects`}`}
+            </p>
+          </div>
           <div className="flex items-center gap-4">
             {/* the file picker is hidden; the button opens it */}
             <input ref={fileInput} type="file" accept=".svg,image/svg+xml" onChange={handleImport} className="hidden" />
-            {!isEmpty && (
-              <PopButton onClick={() => setDialog('new')}>
-                <Icon name="plus" className="h-4 w-4" />
-                New project
-              </PopButton>
-            )}
-            {/* the same yellow button as New project, only smaller */}
             <PopButton
               small
+              quiet
               title="Open an SVG exported from RoomCraft3D as a new project"
               onClick={() => fileInput.current.click()}
             >
               <Icon name="share" className="h-3.5 w-3.5" />
               Import
             </PopButton>
+            {!isEmpty && (
+              <PopButton onClick={() => setDialog('new')}>
+                <Icon name="plus" className="h-4 w-4" />
+                New project
+              </PopButton>
+            )}
           </div>
         </div>
+
+        {projects.length >= TOOLS_FROM && (
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <label className="flex min-w-60 flex-1 items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3 transition focus-within:border-blue-500 focus-within:shadow-[0_0_0_4px_rgba(59,130,246,0.16)] sm:max-w-xs">
+              <Icon name="search" className="h-4 w-4 shrink-0 text-slate-500" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search projects"
+                aria-label="Search projects"
+                className="w-full bg-transparent py-2 text-sm text-slate-100 outline-none placeholder:text-slate-500"
+              />
+            </label>
+            <div className="ml-auto">
+              <Segmented options={sorts} value={sort} onChange={setSort} label="Sort projects" />
+            </div>
+          </div>
+        )}
 
         {error && (
           <p className="mt-6 flex items-center justify-between rounded border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
@@ -155,8 +218,16 @@ const ProjectsPage = () => {
           </p>
         )}
 
+        {/* stand-in cards with a shimmer while the list loads */}
         {loading && projects.length === 0 && (
-          <p className="mt-10 text-sm text-slate-400">Loading your projects...</p>
+          <div
+            className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+            aria-label="Loading your projects"
+          >
+            {[0, 1, 2].map((i) => (
+              <ProjectCardSkeleton key={i} />
+            ))}
+          </div>
         )}
 
         {isEmpty && !error && (
@@ -176,37 +247,44 @@ const ProjectsPage = () => {
 
         {projects.length > 0 && (
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {projects.map((project) => (
+            {!search && <NewProjectTile onClick={() => setDialog('new')} />}
+            {shown.map((project) => (
               <ProjectCard
                 key={project.id}
                 project={project}
-                onRename={setDialog}
+                onRename={openFor('rename')}
                 onDuplicate={(p) => duplicate(p.id)}
-                onDelete={handleDelete}
+                onDelete={openFor('remove')}
               />
             ))}
           </div>
         )}
+
+        {projects.length > 0 && search && shown.length === 0 && (
+          <p className="mt-10 text-center text-sm text-slate-400">No project matches &ldquo;{search}&rdquo;.</p>
+        )}
       </main>
 
-      {dialog === 'new' && (
-        <NameDialog
-          title="New project"
-          button="Create"
-          withRoom
-          onSubmit={handleCreate}
-          onClose={() => setDialog(null)}
-        />
-      )}
-      {dialog && dialog !== 'new' && (
-        <NameDialog
-          title="Rename project"
-          button="Rename"
-          initialName={dialog.name}
-          onSubmit={handleRename}
-          onClose={() => setDialog(null)}
-        />
-      )}
+      {/* The popups stay rendered and are opened and closed with `open`, so
+          they can animate out. key gives each opening fresh fields. */}
+      <NameDialog open={dialog === 'new'} onSubmit={handleCreate} onClose={() => setDialog(null)} />
+      <NameDialog
+        key={target?.id}
+        open={dialog === 'rename'}
+        rename
+        initialName={target?.name}
+        onSubmit={handleRename}
+        onClose={() => setDialog(null)}
+      />
+      <ConfirmDialog
+        open={dialog === 'remove'}
+        title={`Delete "${target?.name}"?`}
+        confirm="Delete project"
+        onConfirm={handleDelete}
+        onClose={() => setDialog(null)}
+      >
+        The project and its room are removed from your account. This cannot be undone.
+      </ConfirmDialog>
     </div>
   )
 }

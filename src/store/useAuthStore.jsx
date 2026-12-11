@@ -2,7 +2,7 @@
 //
 // ready is false for the first moment after the page opens, while Supabase
 // reads the saved session from the browser. Pages wait for it, so a user who
-// is logged in is not sent to the login page for a split second.
+// is logged in is not sent to the log in popup for a split second.
 
 import { create } from 'zustand'
 import supabase from '../lib/supabase.jsx'

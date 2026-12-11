@@ -2,7 +2,7 @@
 //
 // The landing page is a single long page, so the menu links are plain anchor
 // links that scroll to a section id. Only "Log In" leaves the page, so it is
-// a router Link, which opens the login page without reloading the site.
+// a router Link, which opens the log in popup without reloading the site.
 //
 // There is one link for every section the page has, and no others. The
 // link of the section being read is blue with an underline; the underline

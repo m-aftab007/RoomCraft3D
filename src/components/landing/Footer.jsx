@@ -23,7 +23,7 @@ const explore = [
 ]
 
 const project = [
-  { label: 'Start designing', to: '/login' },
+  { label: 'Start designing', to: '/signup' },
   { label: 'Source code', href: GITHUB },
   { label: 'Report an issue', href: GITHUB + '/issues' },
 ]

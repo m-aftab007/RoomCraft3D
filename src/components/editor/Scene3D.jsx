@@ -12,7 +12,7 @@
 //   4. switch between the orbit camera and walk mode
 //   5. draw the box around the selected piece
 //   6. show or hide the wall measurements
-//   7. follow the colour theme: a dark sky, or a see-through one in light mode
+//   7. follow the colour theme: the canvas stays see-through over the backdrop
 
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
@@ -52,7 +52,7 @@ const Scene3D = () => {
     const scene = new THREE.Scene()
 
     // alpha lets the canvas be see-through where there is no background,
-    // which the light theme uses to show the aurora behind the room
+    // so the editor's backdrop shows around the room
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
     renderer.setPixelRatio(window.devicePixelRatio)
     // Tone mapping squeezes bright light into the range a screen can show,
@@ -212,12 +212,13 @@ const Scene3D = () => {
     render()
   }, [showMeasurements, cameraMode])
 
-  // 7. the dark theme keeps the dark blue sky (slate-900). The light theme
-  //    has no background at all, so the aurora behind the canvas (in
-  //    CanvasArea) shows around the room, the same as on the 2D plan.
+  // 7. no sky colour in either theme: the canvas is see-through, so the
+  //    editor's backdrop (.app-backdrop in index.css, navy or mist) shows
+  //    around the room, the same as on the 2D plan. Only a repaint is
+  //    needed when the theme changes.
   useEffect(() => {
     const { scene, render } = three.current
-    scene.background = theme === 'dark' ? new THREE.Color('#0f172a') : null
+    scene.background = null
     render()
   }, [theme])
 

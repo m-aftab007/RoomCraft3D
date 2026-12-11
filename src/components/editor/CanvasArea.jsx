@@ -1,13 +1,24 @@
 // The large work area in the middle of the editor.
-// It shows the 2D plan or the 3D scene, and on top of it a hint for what to do.
+// It shows the 2D plan or the 3D scene, and on top of them:
+//   2D  the help line, the start card of an empty plan, the scale bar and
+//       the zoom buttons
+//   3D  the help line, the camera switches and the colour panel
+// plus the selection bar and the keyboard shortcuts panel in both.
+//
+// Behind both views is the soft backdrop .app-backdrop (index.css): the plan
+// and the 3D view are see-through, so it shows around the room.
 
 import { lazy, Suspense } from 'react'
 import Icon from '../Icon.jsx'
 import PlanCanvas from './PlanCanvas.jsx'
-import AuroraBackground from '../effects/AuroraBackground.jsx'
 import SelectionBar from './SelectionBar.jsx'
 import CameraToggle from './CameraToggle.jsx'
 import ColorPanel from './ColorPanel.jsx'
+import EditorHint from './EditorHint.jsx'
+import StartCard from './StartCard.jsx'
+import ZoomDock from './ZoomDock.jsx'
+import ScaleBar from './ScaleBar.jsx'
+import ShortcutsPanel from './ShortcutsPanel.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
 import useRoomStore from '../../store/useRoomStore.jsx'
 
@@ -15,38 +26,19 @@ import useRoomStore from '../../store/useRoomStore.jsx'
 // only fetches it when the 3D view is opened for the first time.
 const Scene3D = lazy(() => import('./Scene3D.jsx'))
 
-// one line of help for the tool in use
-const hints = {
-  select: 'Click to select. Drag furniture, doors, windows or wall corners to move them.',
-  hand: 'Drag to move around the plan. The mouse wheel and the middle button work with every tool.',
-  wall: 'Click corner to corner, or drag. Right-click, Esc or double-click to finish.',
-  door: 'Click on a wall to place a door. It opens to the side your mouse is on.',
-  window: 'Click on a wall to place a window.',
-  furniture: 'Click on the plan to place the piece. Right-click or Esc to stop.',
-}
-
-// the card in the middle of the area
+// the card shown by the 3D view of an empty room
 const Message = ({ icon, title, text }) => {
   return (
     // pointer-events-none lets the mouse go through the card to the canvas below
     <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
-      <div className="max-w-md rounded-lg border border-slate-800 bg-slate-900/60 px-10 py-8 text-center shadow-xl">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-blue-300">
+      <div className="max-w-md rounded-2xl border border-slate-700 bg-slate-900/80 px-10 py-8 text-center shadow-xl backdrop-blur">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-linear-to-br from-blue-600 to-indigo-500 text-white shadow-lg shadow-blue-500/30">
           <Icon name={icon} className="h-6 w-6" />
         </div>
-        <h2 className="mt-6 text-3xl font-semibold text-slate-100">{title}</h2>
-        <p className="mt-3 text-slate-400">{text}</p>
+        <h2 className="mt-5 text-2xl font-semibold text-slate-100">{title}</h2>
+        <p className="mt-2 text-sm text-slate-400">{text}</p>
       </div>
     </div>
-  )
-}
-
-// the small line of help at the top
-const Hint = ({ children }) => {
-  return (
-    <p className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 rounded bg-slate-900/80 px-3 py-1.5 text-xs whitespace-nowrap text-slate-400">
-      {children}
-    </p>
   )
 }
 
@@ -58,17 +50,13 @@ const CanvasArea = () => {
   // when the room goes from empty to not empty, not on every change
   const isEmpty = useRoomStore((state) => state.walls.length === 0 && state.furniture.length === 0)
 
-  // relative, so the canvas and the hints can be placed on top of each other.
-  // min-w-0 lets the area shrink when the window gets narrow.
-  // isolate keeps the aurora behind the plan or 3D view but in front of the
-  // area's background colour. The aurora only shows in the light theme,
-  // where both views are see-through.
-  const area = 'relative isolate min-w-0 flex-1 bg-slate-950'
+  // relative, so the canvas and the overlays can be placed on top of each
+  // other. min-w-0 lets the area shrink when the window gets narrow.
+  const area = 'app-backdrop relative min-w-0 flex-1 overflow-hidden'
 
   if (view === '3d') {
     return (
       <main className={area}>
-        <AuroraBackground contained />
         {isEmpty ? (
           <Message
             icon="cube"
@@ -79,17 +67,14 @@ const CanvasArea = () => {
           // Suspense shows nothing for the moment Three.js is being downloaded
           <Suspense fallback={null}>
             <Scene3D />
-            <Hint>
-              {cameraMode === 'walk'
-                ? 'Arrow keys: Up and Down to walk, Left and Right to turn. Hold the left mouse button and move the mouse to look around.'
-                : 'Click furniture to select it, drag it to move. Drag elsewhere to look around.'}
-            </Hint>
+            <EditorHint name={cameraMode} />
             <CameraToggle />
             <ColorPanel />
             {/* the same Rotate and Delete bar as in 2D, for a piece picked in 3D */}
             <SelectionBar />
           </Suspense>
         )}
+        <ShortcutsPanel />
       </main>
     )
   }
@@ -99,20 +84,14 @@ const CanvasArea = () => {
 
   return (
     <main className={area}>
-      <AuroraBackground contained />
       <PlanCanvas />
 
-      {showStart ? (
-        <Message
-          icon="compass"
-          title="Start by drawing your room"
-          text="Select the Wall tool and click to place your first wall on the grid."
-        />
-      ) : (
-        <Hint>{hints[tool]}</Hint>
-      )}
+      {showStart ? <StartCard /> : <EditorHint name={tool} />}
 
+      <ScaleBar />
+      <ZoomDock />
       <SelectionBar />
+      <ShortcutsPanel />
     </main>
   )
 }

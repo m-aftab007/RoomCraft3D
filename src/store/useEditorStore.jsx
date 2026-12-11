@@ -8,9 +8,14 @@
 
 import { create } from 'zustand'
 
-const MIN_ZOOM = 0.25
-const MAX_ZOOM = 4
+export const MIN_ZOOM = 0.25
+export const MAX_ZOOM = 4
 const ZOOM_STEP = 0.25
+
+const clampZoom = (zoom) => Math.min(Math.max(zoom, MIN_ZOOM), MAX_ZOOM)
+
+// the help line over the canvas can be hidden; remembered for the next visit
+const HINTS_KEY = 'editor-hints-hidden'
 
 const useEditorStore = create((set) => ({
   view: '2d', // '2d' or '3d'
@@ -34,6 +39,13 @@ const useEditorStore = create((set) => ({
   //   { kind: 'corner', point, saved }          a wall corner, point is where it is now
   // saved turns true once the room has been remembered for undo.
   dragging: null,
+  // True when the plan should zoom to show the whole room (on opening a
+  // project, the Fit button, the F key). PlanCanvas does it and sets it back
+  // to false, because only the canvas knows how much space there is. If the
+  // 3D view is open, the fit waits until the plan is shown again.
+  fitPending: false,
+  shortcutsOpen: false, // the keyboard shortcuts panel (ShortcutsPanel.jsx)
+  hintsHidden: localStorage.getItem(HINTS_KEY) === '1',
 
   setView: (view) => set({ view }),
   setCameraMode: (cameraMode) => set({ cameraMode }),
@@ -66,6 +78,32 @@ const useEditorStore = create((set) => ({
   zoomOut: () => set((state) => ({ zoom: Math.max(state.zoom - ZOOM_STEP, MIN_ZOOM) })),
   // back to 100% with the starting point in the middle
   resetView: () => set({ zoom: 1, pan: { x: 0, y: 0 } }),
+
+  requestFit: () => set({ fitPending: true }),
+  // sets zoom and centre at once (the fit, see PlanCanvas)
+  showArea: (zoom, pan) => set({ zoom: clampZoom(zoom), pan, fitPending: false }),
+  // Zooms by `factor` while keeping the plan point under the mouse in place,
+  // the way maps zoom. offset is how far the mouse is from the canvas middle,
+  // in pixels; pixelsPerMetre is the scale at 100%.
+  zoomAt: (factor, offset, pixelsPerMetre) =>
+    set((state) => {
+      const zoom = clampZoom(state.zoom * factor)
+      const before = pixelsPerMetre * state.zoom
+      const after = pixelsPerMetre * zoom
+      return {
+        zoom,
+        pan: {
+          x: state.pan.x + offset.x / before - offset.x / after,
+          y: state.pan.y + offset.y / before - offset.y / after,
+        },
+      }
+    }),
+
+  setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
+  setHintsHidden: (hintsHidden) => {
+    localStorage.setItem(HINTS_KEY, hintsHidden ? '1' : '0')
+    set({ hintsHidden })
+  },
 }))
 
 export default useEditorStore

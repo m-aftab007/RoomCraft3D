@@ -37,9 +37,11 @@ const useProjectsStore = create((set) => {
       set({ loading: false, ...(projects && { projects }) })
     },
 
-    // returns the new project's id, so the page can open it in the editor
-    create: async (name, roomName) => {
-      const row = await run(() => createProject({ name, roomName }))
+    // Returns the new project's id, so the page can open it in the editor.
+    // design and thumbnail are there for a project started from a room
+    // shape (see NameDialog); a blank one leaves them out.
+    create: async (name, roomName, design, thumbnail) => {
+      const row = await run(() => createProject({ name, roomName, design, thumbnail }))
       return row?.id ?? null
     },
 

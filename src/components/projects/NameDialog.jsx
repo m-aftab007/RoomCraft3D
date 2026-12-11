@@ -1,81 +1,156 @@
-// The popup that asks for a name: for a new project (project and room name)
-// and for renaming one (project name only).
+// The popup for a new project, and for renaming one.
 //
-// Like the login form, the fields keep their own text and are read once,
-// when the form is sent. onSubmit may be async; the button is disabled
-// while it runs, so a slow connection cannot create the project twice.
+// New project asks for:
+//   - the project name and the room name, filled in already, so Create works
+//     straight away; one click on a chip picks a common room name
+//   - how to start: a blank plan or a ready-made room (data/roomShapes),
+//     which then opens in the editor with its walls already drawn
+// Rename only asks for the project name.
+//
+//   open      shown or not (kept rendered so it can animate out)
+//   rename    true for the rename popup
+//   initialName  the current name, when renaming
+//   onSubmit  gets { name, roomName, shape } (shape is a roomShapes entry
+//             or null); may be async, the button spins until it is done
+//   onClose   closes the popup
 
 import { useState } from 'react'
+import Modal from '../ui/Modal.jsx'
+import Icon from '../Icon.jsx'
+import ShapeOutline from '../ShapeOutline.jsx'
+import shapes from '../../data/roomShapes.jsx'
 
-const label = 'block text-sm text-slate-300'
-const input =
-  'mt-1.5 w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none placeholder:text-slate-600 focus:border-blue-500'
+const ROOM_NAMES = ['Living Room', 'Bedroom', 'Kitchen', 'Office', 'Bathroom']
 
-const NameDialog = ({ title, button, withRoom = false, initialName = '', onSubmit, onClose }) => {
+const chip = (on) =>
+  'rounded-full border px-3 py-1 text-xs font-medium transition-colors ' +
+  (on
+    ? 'border-blue-500/60 bg-blue-500/15 text-blue-300'
+    : 'border-slate-700 text-slate-400 hover:border-slate-600 hover:text-slate-100')
+
+const tile = (on) =>
+  'group flex flex-1 flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-xs transition duration-200 ' +
+  (on
+    ? 'border-blue-500/70 bg-blue-500/10 text-blue-300 shadow-[0_0_18px_rgba(80,140,255,0.2)]'
+    : 'border-slate-700 text-slate-400 hover:-translate-y-0.5 hover:border-slate-600 hover:text-slate-100')
+
+// The form itself. It is only mounted while the popup is open, so every
+// opening starts with fresh values.
+const NameForm = ({ rename, initialName, onSubmit, onClose }) => {
+  const [name, setName] = useState(initialName || 'My New Home')
+  const [roomName, setRoomName] = useState('Living Room')
+  const [shape, setShape] = useState(null) // null is a blank plan
+  const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
 
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-    const form = new FormData(e.target)
+  const nameProblem = name.trim() ? '' : 'Give your project a name.'
+  const roomProblem = rename || roomName.trim() ? '' : 'Give the room a name.'
+
+  const send = async (event) => {
+    event.preventDefault()
+    setTried(true)
+    if (nameProblem || roomProblem) return
     setBusy(true)
-    await onSubmit({
-      name: form.get('name').trim(),
-      roomName: withRoom ? form.get('roomName').trim() : undefined,
-    })
+    await onSubmit({ name: name.trim(), roomName: roomName.trim(), shape })
     setBusy(false)
   }
 
   return (
-    // the dark backdrop covers the page; clicking it closes the popup
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-6"
-    >
-      {/* stopPropagation: a click inside the popup must not reach the backdrop */}
-      <form
-        onSubmit={handleSubmit}
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm rounded-lg border border-slate-700 bg-slate-900 p-6 shadow-2xl"
-      >
-        <h2 className="text-lg font-semibold text-white">{title}</h2>
-
-        <label className={`${label} mt-5`}>
+    <form onSubmit={send} noValidate className="mt-5 space-y-5">
+      <div>
+        <label htmlFor="project-name" className="modal-label">
           Project name
-          <input
-            name="name"
-            required
-            autoFocus
-            defaultValue={initialName}
-            placeholder="My New Home"
-            className={input}
-          />
         </label>
+        <input
+          id="project-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          // the whole name is selected, so typing replaces it
+          onFocus={(e) => e.target.select()}
+          autoFocus
+          aria-invalid={tried && Boolean(nameProblem)}
+          className="modal-input"
+        />
+        {tried && nameProblem && <p className="modal-error">{nameProblem}</p>}
+      </div>
 
-        {withRoom && (
-          <label className={`${label} mt-4`}>
-            Room name
-            <input name="roomName" required placeholder="Living Room" className={input} />
-          </label>
-        )}
+      {!rename && (
+        <>
+          <div>
+            <label htmlFor="room-name" className="modal-label">
+              Room name
+            </label>
+            <input
+              id="room-name"
+              value={roomName}
+              onChange={(e) => setRoomName(e.target.value)}
+              aria-invalid={tried && Boolean(roomProblem)}
+              className="modal-input"
+            />
+            {tried && roomProblem && <p className="modal-error">{roomProblem}</p>}
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              {ROOM_NAMES.map((room) => (
+                <button key={room} type="button" onClick={() => setRoomName(room)} className={chip(room === roomName)}>
+                  {room}
+                </button>
+              ))}
+            </div>
+          </div>
 
-        <div className="mt-6 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded px-4 py-2 text-sm text-slate-300 hover:text-white"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={busy}
-            className="rounded bg-blue-500 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-400 disabled:opacity-50"
-          >
-            {busy ? 'Please wait...' : button}
-          </button>
-        </div>
-      </form>
-    </div>
+          <div>
+            <p className="modal-label">Start with</p>
+            <div className="flex gap-2.5" role="group" aria-label="Start with">
+              <button
+                type="button"
+                aria-pressed={shape === null}
+                onClick={() => setShape(null)}
+                className={tile(shape === null)}
+              >
+                <span className="grid h-9 w-9 place-items-center rounded-lg border border-dashed border-current opacity-80">
+                  <Icon name="plus" className="h-4 w-4" />
+                </span>
+                <span className="font-semibold">Blank</span>
+                <span className="text-slate-500">Draw it</span>
+              </button>
+              {shapes.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={shape === item}
+                  onClick={() => setShape(item)}
+                  className={tile(shape === item)}
+                >
+                  <ShapeOutline
+                    corners={item.corners}
+                    className="h-9 w-9 transition-transform duration-300 group-hover:scale-110"
+                  />
+                  <span className="font-semibold">{item.label}</span>
+                  <span className="text-slate-500">{item.size}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+
+      <div className="flex justify-end gap-2 pt-1">
+        <button type="button" onClick={onClose} className="modal-button modal-button--ghost">
+          Cancel
+        </button>
+        <button type="submit" disabled={busy} className="modal-button modal-button--primary">
+          {busy && <span className="modal-spinner" aria-hidden="true" />}
+          {busy ? (rename ? 'Saving' : 'Creating') : rename ? 'Save' : 'Create project'}
+        </button>
+      </div>
+    </form>
+  )
+}
+
+const NameDialog = ({ open, rename = false, initialName, onSubmit, onClose }) => {
+  return (
+    <Modal open={open} onClose={onClose} title={rename ? 'Rename project' : 'New project'}>
+      <NameForm rename={rename} initialName={initialName} onSubmit={onSubmit} onClose={onClose} />
+    </Modal>
   )
 }
 

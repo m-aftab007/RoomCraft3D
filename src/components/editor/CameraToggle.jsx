@@ -3,12 +3,13 @@
 // Like the 2D / 3D switch, they only write the choice to the editor store.
 // The 3D scene reads it and changes the camera or the labels.
 
-import PressButton from '../ui/PressButton.jsx'
+import Icon from '../Icon.jsx'
+import Segmented from '../ui/Segmented.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
 
 const modes = [
-  { id: 'orbit', label: 'Orbit' },
-  { id: 'walk', label: 'Walk' },
+  { id: 'orbit', label: 'Orbit', icon: 'rotate' },
+  { id: 'walk', label: 'Walk', icon: 'walk' },
 ]
 
 const CameraToggle = () => {
@@ -18,21 +19,28 @@ const CameraToggle = () => {
   const toggleMeasurements = useEditorStore((state) => state.toggleMeasurements)
 
   return (
-    <div className="absolute top-3 right-3 flex gap-4">
+    // a frosted panel, so the controls read well over any room colour
+    <div className="absolute top-3 right-3 flex items-center gap-2 rounded-2xl border border-slate-700 bg-slate-900/85 p-1.5 shadow-lg backdrop-blur">
       {/* the labels float above the walls, so they are only offered in orbit view */}
       {cameraMode === 'orbit' && (
-        <PressButton title="Show wall lengths" on={showMeasurements} onClick={toggleMeasurements}>
+        <button
+          type="button"
+          title="Show wall lengths"
+          aria-pressed={showMeasurements}
+          onClick={toggleMeasurements}
+          className={
+            'flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm font-semibold transition-colors ' +
+            (showMeasurements
+              ? 'border-blue-500/50 bg-blue-500/15 text-blue-300'
+              : 'border-slate-700 text-slate-400 hover:text-slate-100')
+          }
+        >
+          <Icon name="ruler" className="h-4 w-4" />
           Measurements
-        </PressButton>
+        </button>
       )}
 
-      <div className="flex gap-2">
-        {modes.map((mode) => (
-          <PressButton key={mode.id} on={mode.id === cameraMode} onClick={() => setCameraMode(mode.id)}>
-            {mode.label}
-          </PressButton>
-        ))}
-      </div>
+      <Segmented options={modes} value={cameraMode} onChange={setCameraMode} label="Camera" />
     </div>
   )
 }

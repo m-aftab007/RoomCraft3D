@@ -11,21 +11,27 @@
      - font-weight 900 instead of 1000 (900 is the highest real weight)
      - while saving it is greyed out and the hover is switched off, so
        "Saving..." stays readable under the mouse
+     - it is the main button of the bar, so instead of the original's dark
+       grey it has the site's blue to indigo gradient (the landing page's
+       call to action), getting deeper on hover
    The class names start with "save-button" so they cannot clash. */
 
 .save-button {
   font-family: inherit;
   font-size: 14px;
-  background: #212121;
+  background: linear-gradient(90deg, #2563eb, #4f46e5);
   color: white;
-  fill: rgb(155, 153, 153);
+  fill: rgb(219, 234, 254);
+  box-shadow:
+    0 8px 20px -8px rgba(59, 130, 246, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
   padding: 0.7em 1em;
   padding-left: 0.9em;
   display: flex;
   align-items: center;
   cursor: pointer;
   border: none;
-  border-radius: 15px;
+  border-radius: 12px;
   font-weight: 900;
 }
 
@@ -44,7 +50,7 @@
 }
 
 .save-button:hover {
-  background: #000;
+  background: linear-gradient(90deg, #1d4ed8, #4338ca);
 }
 
 .save-button:hover .save-button__wrapper {

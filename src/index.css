@@ -18,6 +18,20 @@ html {
   /* the navbar is sticky and 3.5rem tall, so stop that far above a section
      or its heading would end up hidden behind the bar */
   scroll-padding-top: 3.5rem;
+  /* hide the page scrollbar; the wheel, touch and keys still scroll */
+  scrollbar-width: none;
+}
+
+/* people who ask for less motion jump straight to the section */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* hide the scrollbar in older Chrome and Safari too */
+html::-webkit-scrollbar {
+  display: none;
 }
 
 /* Faint blue grid behind the "Editor preview" box, like blueprint paper.
@@ -31,32 +45,51 @@ html {
   background-size: 24px 24px;
 }
 
-/* ---------- Light theme for the editor and My Projects ----------
+/* ---------- The editor and My Projects: two colour themes ----------
 
-   Those screens were designed dark, with Tailwind's slate colours. Tailwind v4
-   turns every colour into a CSS variable (bg-slate-900 means
-   var(--color-slate-900)), so instead of writing a second set of classes on
-   every component, the light theme flips the slate scale: in light mode
-   slate-950 becomes as light as slate-50 used to be, slate-900 as light as
-   slate-100, and so on. White text becomes dark text.
+   Those screens were built with Tailwind's slate colours (bg-slate-900,
+   text-slate-400...). Tailwind v4 turns every colour into a CSS variable
+   (bg-slate-900 means var(--color-slate-900)), so instead of a second set of
+   classes on every component, each theme gives the slate scale its own
+   values. It only applies inside an element with the class "themed" (the
+   editor and My Projects pages), so the landing page keeps its own look.
 
-   It only applies inside an element with the class "themed" (the editor and
-   My Projects pages), so the landing and login pages always stay dark. The
-   values are Tailwind's own, copied from tailwindcss/theme.css, because a
-   variable cannot be swapped with another one that is also being swapped. */
+   Both themes take their colours from the landing page:
+     dark   the footer's deep navy (#060B1D), its lines (#1D2B4D) and its
+            muted blue-grey text (#8DA0C8)
+     light  the soft "mist" blue of the light sections (#e8eef7), with
+            near-white panels and navy text instead of plain grey
+
+   950 is the page, 900 the bars and panels, 800 a raised or hovered
+   surface, 700 the lines, and from 400 up the text, getting stronger. */
+html.dark .themed {
+  --color-slate-50: #f5f7fc;
+  --color-slate-100: #e8edf8;
+  --color-slate-200: #d5ddef;
+  --color-slate-300: #b4c2df;
+  --color-slate-400: #8da0c8;
+  --color-slate-500: #5b6f99;
+  --color-slate-600: #34467a;
+  --color-slate-700: #1d2b4d;
+  --color-slate-800: #142042;
+  --color-slate-900: #0b1430;
+  --color-slate-950: #060b1d;
+}
+
 html:not(.dark) .themed {
-  --color-slate-50: oklch(12.9% 0.042 264.695);
-  --color-slate-100: oklch(20.8% 0.042 265.755);
-  --color-slate-200: oklch(27.9% 0.041 260.031);
-  --color-slate-300: oklch(37.2% 0.044 257.287);
-  --color-slate-400: oklch(44.6% 0.043 257.281);
-  /* slate-500 is the middle of the scale, so it stays the same */
-  --color-slate-600: oklch(70.4% 0.04 256.788);
-  --color-slate-700: oklch(86.9% 0.022 252.894);
-  --color-slate-800: oklch(92.9% 0.013 255.508);
-  --color-slate-900: oklch(96.8% 0.007 247.896);
-  --color-slate-950: oklch(98.4% 0.003 247.858);
-  --color-white: oklch(12.9% 0.042 264.695);
+  --color-slate-50: #0b1229;
+  --color-slate-100: #141d38;
+  --color-slate-200: #1f2b4b;
+  --color-slate-300: #334263;
+  --color-slate-400: #4f5f80;
+  --color-slate-500: #6b7c9e;
+  --color-slate-600: #a2b2cf;
+  --color-slate-700: #cfd9ea;
+  --color-slate-800: #e2e9f4;
+  --color-slate-900: #f6f9fd;
+  --color-slate-950: #e8eef7;
+  /* white text becomes the navy of the headings */
+  --color-white: #0b1229;
 
   /* pale blue and red text is hard to read on a light background,
      so use the darker shades of the same colours */
@@ -72,7 +105,105 @@ html:not(.dark) .themed .bg-blue-500 {
   color: #fff;
 }
 html:not(.dark) .themed .bg-amber-500 {
-  color: oklch(12.9% 0.042 264.695);
+  color: #0b1229;
+}
+
+/* The backdrop of the editor's work area, behind both the 2D plan (which is
+   see-through, see drawPlan) and the 3D view, and of the My Projects page:
+   a soft glow from the top, like the landing page's cards. It replaced the
+   moving aurora of the old light theme. */
+.app-backdrop {
+  background: radial-gradient(120% 80% at 50% -10%, #12204a 0%, #0a1230 45%, #060b1d 100%);
+}
+
+html:not(.dark) .app-backdrop {
+  /* the landing page's mist blue, a touch paler at the top */
+  background: radial-gradient(120% 80% at 50% -10%, #f1f5fb 0%, #ecf1f9 40%, #e8eef7 100%);
+}
+
+/* A keyboard key, for shortcuts in the hints and the shortcuts panel. */
+.kbd {
+  display: inline-flex;
+  min-width: 1.45em;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-slate-700);
+  border-bottom-width: 2px;
+  border-radius: 0.3rem;
+  background: var(--color-slate-800);
+  padding: 0 0.35em;
+  font-family: inherit;
+  font-size: 0.85em;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--color-slate-200);
+}
+
+/* A grey stand-in with a light sweeping across it, for content that is
+   still loading (the project cards on My Projects). */
+.skeleton {
+  background: linear-gradient(
+      100deg,
+      transparent 30%,
+      color-mix(in srgb, var(--color-slate-700) 60%, transparent) 50%,
+      transparent 70%
+    )
+    var(--color-slate-800);
+  background-size: 200% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: skeleton-sweep 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes skeleton-sweep {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+/* Small entrances in the editor: the help line fades down when the tool
+   changes, the start card and the shortcuts panel rise in. */
+@media (prefers-reduced-motion: no-preference) {
+  .editor-hint {
+    animation: editor-hint-in 0.35s ease-out both;
+  }
+
+  .start-card,
+  .shortcuts-card {
+    animation: editor-rise 0.4s cubic-bezier(0.215, 0.61, 0.355, 1) both;
+  }
+
+  .shortcuts-backdrop {
+    animation: editor-fade 0.2s ease-out both;
+  }
+}
+
+@keyframes editor-hint-in {
+  from {
+    opacity: 0;
+    /* transform, not translate: Tailwind's -translate-x-1/2 that centres
+       the line uses the translate property, which this must not replace */
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes editor-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+}
+
+@keyframes editor-fade {
+  from {
+    opacity: 0;
+  }
 }
 
 /* The theme switch animation (AnimatedThemeToggler.jsx). Turning off the

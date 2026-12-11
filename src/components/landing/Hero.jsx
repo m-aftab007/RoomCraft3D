@@ -38,7 +38,7 @@ const Hero = () => {
 
             {/* items-center keeps the two buttons lined up, they differ in height */}
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3 md:justify-start">
-              <GlowButton to="/login">Start Designing Free</GlowButton>
+              <GlowButton to="/signup">Start Designing Free</GlowButton>
               <FillButton href="#">
                 <Icon name="play" className="h-4 w-4" />
                 Watch Demo

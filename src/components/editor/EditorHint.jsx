@@ -1,0 +1,64 @@
+// The line of help at the top of the work area, for the tool in use (or the
+// 3D camera). Keys are shown as small key caps. It fades in again when the
+// tool changes, and the x hides all hints for good (remembered for the next
+// visit; the shortcuts panel can bring them back).
+
+import Icon from '../Icon.jsx'
+import useEditorStore from '../../store/useEditorStore.jsx'
+
+const Key = ({ children }) => <kbd className="kbd">{children}</kbd>
+
+const hints = {
+  select: (
+    <>
+      Click to select, drag to move. <Key>Del</Key> deletes, <Key>R</Key> rotates furniture.
+    </>
+  ),
+  hand: <>Drag to move around the plan. The mouse wheel and the middle button work with every tool.</>,
+  wall: (
+    <>
+      Click corner to corner, or drag. <Key>Esc</Key>, right-click or double-click to finish.
+    </>
+  ),
+  door: <>Click on a wall to place a door. It opens to the side your mouse is on.</>,
+  window: <>Click on a wall to place a window.</>,
+  furniture: (
+    <>
+      Click on the plan to place the piece. <Key>Esc</Key> or right-click to stop.
+    </>
+  ),
+  orbit: <>Click furniture to select it, drag it to move. Drag elsewhere to look around.</>,
+  walk: (
+    <>
+      <Key>↑</Key> <Key>↓</Key> to walk, <Key>←</Key> <Key>→</Key> to turn. Hold the left button and move the mouse to look
+      around.
+    </>
+  ),
+}
+
+const EditorHint = ({ name }) => {
+  const hidden = useEditorStore((state) => state.hintsHidden)
+  const setHintsHidden = useEditorStore((state) => state.setHintsHidden)
+  if (hidden) return null
+
+  return (
+    // keyed by the hint, so a new one fades in (editor-hint in index.css)
+    <div
+      key={name}
+      className="editor-hint absolute top-3 left-1/2 flex max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/85 py-1.5 pr-1.5 pl-3.5 text-xs text-slate-400 shadow-lg backdrop-blur"
+    >
+      <span className="truncate">{hints[name]}</span>
+      <button
+        type="button"
+        title="Hide hints (bring them back from the shortcuts panel)"
+        aria-label="Hide hints"
+        onClick={() => setHintsHidden(true)}
+        className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-slate-500 transition-colors hover:bg-slate-800 hover:text-slate-200"
+      >
+        <Icon name="close" className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  )
+}
+
+export default EditorHint

@@ -22,7 +22,15 @@ import {
   placeOpening,
   slideOpening,
   canMoveCorner,
+  getBounds,
 } from '../../canvas/geometry.jsx'
+
+// space kept around the room when it is fitted on screen: some pixels, and
+// a metre on every side for door swings, which reach outside the walls
+const FIT_MARGIN = 60
+const FIT_EXTRA = 1
+// the furthest a fit zooms in, so a single small piece does not fill the screen
+const FIT_MAX_ZOOM = 2
 
 const cursors = { select: 'cursor-default', hand: 'cursor-grab' }
 
@@ -61,6 +69,8 @@ const PlanCanvas = () => {
   const setDragging = useEditorStore((state) => state.setDragging)
   const panBy = useEditorStore((state) => state.panBy)
   const cancel = useEditorStore((state) => state.cancel)
+  const fitPending = useEditorStore((state) => state.fitPending)
+  const showArea = useEditorStore((state) => state.showArea)
 
   const scale = PIXELS_PER_METRE * zoom // pixels per metre right now
 
@@ -79,6 +89,51 @@ const PlanCanvas = () => {
     })
     observer.observe(canvas)
     return () => observer.disconnect()
+  }, [])
+
+  // Zoom to show the whole room when asked to (see fitPending in the editor
+  // store). It waits until the canvas has its size.
+  useEffect(() => {
+    if (!fitPending || !size.width) return
+    const { walls, furniture } = useRoomStore.getState()
+    if (walls.length === 0 && furniture.length === 0) {
+      showArea(1, { x: 0, y: 0 })
+      return
+    }
+
+    const bounds = getBounds({ walls, furniture })
+    const box = {
+      minX: bounds.minX - FIT_EXTRA,
+      maxX: bounds.maxX + FIT_EXTRA,
+      minY: bounds.minY - FIT_EXTRA,
+      maxY: bounds.maxY + FIT_EXTRA,
+    }
+    const fitX = (size.width - FIT_MARGIN * 2) / ((box.maxX - box.minX || 1) * PIXELS_PER_METRE)
+    const fitY = (size.height - FIT_MARGIN * 2) / ((box.maxY - box.minY || 1) * PIXELS_PER_METRE)
+    showArea(Math.min(fitX, fitY, FIT_MAX_ZOOM), { x: (box.minX + box.maxX) / 2, y: (box.minY + box.maxY) / 2 })
+  }, [fitPending, size, showArea])
+
+  // The mouse wheel (or two fingers on a touchpad) moves the view; with Ctrl
+  // held (or a touchpad pinch, which the browser sends the same way) it
+  // zooms in on the point under the mouse. This listener is added by hand
+  // because React's onWheel cannot stop the browser from zooming the whole
+  // page on Ctrl + wheel.
+  useEffect(() => {
+    const canvas = canvasRef.current
+    const onWheel = (e) => {
+      e.preventDefault()
+      const editor = useEditorStore.getState()
+      if (e.ctrlKey) {
+        const box = canvas.getBoundingClientRect()
+        const offset = { x: e.clientX - box.left - box.width / 2, y: e.clientY - box.top - box.height / 2 }
+        editor.zoomAt(Math.exp(-e.deltaY * 0.0025), offset, PIXELS_PER_METRE)
+      } else {
+        const scale = PIXELS_PER_METRE * editor.zoom
+        editor.panBy(e.deltaX / scale, e.deltaY / scale)
+      }
+    }
+    canvas.addEventListener('wheel', onWheel, { passive: false })
+    return () => canvas.removeEventListener('wheel', onWheel)
   }, [])
 
   // Repaint after every render. There is no dependency list on purpose: the
@@ -253,8 +308,6 @@ const PlanCanvas = () => {
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
         onMouseLeave={() => setDragging(null)}
-        // the mouse wheel (or two fingers on a touchpad) also moves the view
-        onWheel={(e) => panBy(e.deltaX / scale, e.deltaY / scale)}
         // a double click ends the chain of walls
         onDoubleClick={() => setDraftStart(null)}
         // the right button cancels, like Esc, instead of opening the browser menu

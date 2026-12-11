@@ -1,6 +1,7 @@
 // The full "Project Explorer" panel: a header, the two groups (The Structure
 // with the drawing tools, The Furniture with the catalogue, see
-// FurnitureList), the zoom buttons and the user's avatar at the bottom.
+// FurnitureList) and the user's avatar at the bottom. (The zoom buttons
+// float over the plan, see ZoomDock.)
 //
 // The same panel is used in both sidebar modes, so the button in the header
 // is passed in by Sidebar.jsx: it collapses a pinned panel, or pins one that
@@ -9,7 +10,6 @@
 import Icon3D from '../Icon3D.jsx'
 import SidebarGroup from './SidebarGroup.jsx'
 import FurnitureList from './FurnitureList.jsx'
-import ZoomControl from './ZoomControl.jsx'
 import UserCard from '../projects/UserCard.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
 import useAuthStore from '../../store/useAuthStore.jsx'
@@ -46,13 +46,14 @@ const SidebarPanel = ({ headerButton }) => {
         </button>
       </div>
 
-      {/* flex-1 fills the space above the zoom buttons, and scrolls if the lists get long */}
+      {/* flex-1 fills the space above the user card, and scrolls if the lists get long */}
       <div className="flex-1 overflow-y-auto p-2">
         <SidebarGroup icon="structure" title="The Structure">
           {tools.map((item) => (
             <button
               key={item.id}
               type="button"
+              title={`${item.label} (${item.key})`}
               onClick={() => setTool(item.id)}
               className={
                 // "group" lets the icon lift when the row is hovered; the
@@ -65,6 +66,8 @@ const SidebarPanel = ({ headerButton }) => {
             >
               <Icon3D name={item.id} on={tool === item.id} />
               {item.label}
+              {/* its keyboard shortcut */}
+              <kbd className="kbd ml-auto">{item.key}</kbd>
             </button>
           ))}
         </SidebarGroup>
@@ -73,8 +76,6 @@ const SidebarPanel = ({ headerButton }) => {
           <FurnitureList />
         </SidebarGroup>
       </div>
-
-      <ZoomControl />
 
       {/* the logged-in user at the very bottom; its card opens to the right, over the canvas */}
       <div className="border-t border-slate-800 px-2.5 py-3">

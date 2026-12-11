@@ -7,12 +7,18 @@
    The CSS is the original's, written out without nesting, with the class
    names starting with "pop-button" so they cannot clash. The font is the
    site's own (Inter) instead of the original's Rubik, so it matches the
-   rest of the page. */
+   rest of the page.
+
+   Colours: the original's yellow face is now the site's blue to indigo
+   gradient with white text, sitting on a deep navy edge, so it matches the
+   editor's buttons. The rim follows the theme (the slate variables, see
+   index.css) instead of being plain white. pop-button--quiet is a calmer
+   copy for second buttons like Import: a dark (or mist) face. */
 
 .pop-button {
-  --stone-50: #fafaf9;
-  --stone-800: #292524;
-  --yellow-400: #facc15;
+  --stone-50: var(--color-slate-600);
+  --stone-800: #0b1a4a;
+  --yellow-400: #60a5fa;
 
   font-size: 1rem;
   cursor: pointer;
@@ -26,7 +32,7 @@
   outline-offset: 5px;
   border-radius: 9999px;
   background-color: var(--stone-800);
-  color: var(--stone-800);
+  color: #fff;
   transition:
     transform 150ms ease,
     box-shadow 150ms ease;
@@ -67,7 +73,7 @@
 .pop-button__face {
   position: relative;
   pointer-events: none;
-  background-color: var(--yellow-400);
+  background: linear-gradient(90deg, #2563eb, #4f46e5);
   border: 2px solid rgba(255, 255, 255, 0.3);
   border-radius: 9999px;
 }
@@ -78,7 +84,7 @@
   position: absolute;
   inset: 0;
   border-radius: 9999px;
-  opacity: 0.5;
+  opacity: 0.25;
   background-image:
     radial-gradient(rgb(255 255 255 / 80%) 20%, transparent 20%),
     radial-gradient(rgb(255 255 255 / 100%) 20%, transparent 20%);
@@ -102,6 +108,20 @@
 
 .pop-button__label:active {
   transform: translateY(2px);
+}
+
+/* the quiet copy (Import): a face in the theme's raised colour */
+.pop-button--quiet {
+  color: var(--color-slate-100);
+}
+
+.pop-button--quiet .pop-button__face {
+  background: var(--color-slate-800);
+  border-color: var(--color-slate-700);
+}
+
+.pop-button--quiet .pop-button__face::before {
+  opacity: 0.08;
 }
 
 /* the small copy (Import): smaller text and less padding, same look */

@@ -5,18 +5,30 @@
     <!-- the RoomCraft3D room icon in the browser tab (public/brand) -->
     <link rel="icon" type="image/svg+xml" href="/brand/roomcraft3d-favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Inter is the font of the whole site, the same as on HomeByMe: bold
-         (700) for headings, regular (400) for text, medium (500) for links
-         and semibold (600) in between; light (300) is for small print.
-         preconnect opens the
-         connection to Google Fonts early so the text does not flash as much. -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
-      rel="stylesheet"
+    <!-- Inter, the site's font, is served from the site itself (main.jsx) -->
+    <title>RoomCraft3D: design your room in 3D, right in your browser</title>
+    <!-- the text under the link in Google results -->
+    <meta
+      name="description"
+      content="Draw your floor plan, drag in furniture, and switch between 2D and 3D instantly, right in your browser with nothing to install."
     />
-    <title>RoomCraft3D</title>
+    <meta name="theme-color" content="#060b1d" />
+    <!-- The preview card when the link is shared on WhatsApp, LinkedIn,
+         Facebook or X. Those apps need full addresses, so VITE_SITE_URL
+         (.env) is put in front: the site's real address once it is online. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="RoomCraft3D" />
+    <meta property="og:title" content="RoomCraft3D: design your room in 3D" />
+    <meta
+      property="og:description"
+      content="Draw your floor plan, drag in furniture, and switch between 2D and 3D instantly. Right in your browser."
+    />
+    <meta property="og:url" content="%VITE_SITE_URL%/" />
+    <meta property="og:image" content="%VITE_SITE_URL%/brand/preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The RoomCraft3D landing page with its room editor" />
+    <meta name="twitter:card" content="summary_large_image" />
     <!-- The app is dark by default. If the user picked the light theme last
          time (AnimatedThemeToggler saves it), remove the class before the
          page is drawn, so it does not flash dark first. -->
