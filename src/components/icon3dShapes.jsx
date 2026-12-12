@@ -1,6 +1,6 @@
 // The drawings behind Icon3D: seven glossy isometric icons for the
 // sidebar, in the brand's colours (blue for the building, amber for
-// furniture and the hand, pale blue for the pointer).
+// furniture, pale blue for the pointer). The hand is a picture.
 //
 // Idea and first designs from a "3D navbar icons" sketch. They are
 // redrawn here so they all share one viewpoint, the same isometric angle
@@ -8,13 +8,14 @@
 //
 // The 3D icons are made of boxes in a little 3D world (x, y on the floor,
 // z up), projected the same way as the landing animation and then scaled
-// to fit the 48 x 48 icon. The pointer and the hand are flat shapes with
-// a darker copy behind them, which makes them look thick. The door and
+// to fit the 48 x 48 icon. The pointer is a flat shape with
+// a darker copy behind it, which makes it look thick. The door and
 // the window are drawn from the front (the design that was liked best),
 // in the same colours.
 //
 // Each shape:  points  "x,y x,y ..." in the 48 x 48 box, or
-//              path / rect / circle, drawn directly in the box
+//              path / rect / circle, drawn directly in the box, or
+//              image   a picture file, placed in the box (the hand)
 //              fill    its colour
 //              detail  true for fine lines that are left out at small
 //                      sizes, where they would only blur
@@ -141,23 +142,10 @@ shapes.select = [
   { path: 'M15.5 11v17l5-4.5z', fill: '#ffffff', opacity: 0.7, detail: true },
 ]
 
-// The hand is drawn in pieces, back to front: the four fingers, the thumb
-// (a finger turned 35 degrees), then the palm over the fingers' roots.
-const FINGERS = [
-  'M12.5 11.5a2.5 2.5 0 0 1 5 0v17h-5z',
-  'M18.5 7.5a2.5 2.5 0 0 1 5 0v21h-5z',
-  'M24.5 8.5a2.5 2.5 0 0 1 5 0v20h-5z',
-  'M30.5 12.5a2.5 2.5 0 0 1 5 0v16h-5z',
-]
-const THUMB = { path: 'M7.25 24h8.5a2.75 2.75 0 0 1 0 5.5h-8.5a2.75 2.75 0 0 1 0-5.5z', turn: 'rotate(35 11 27)' }
-const PALM = 'M12 26a10 10 0 0 1 10-10h6a10 10 0 0 1 10 10v6a10 10 0 0 1-10 10h-6a10 10 0 0 1-10-10z'
-const HAND_PARTS = [...FINGERS.map((path) => ({ path })), THUMB, { path: PALM }]
-shapes.hand = [
-  // the thickness: every part in a darker colour, moved down-right
-  ...HAND_PARTS.map((part) => ({ ...part, fill: '#92400e', shift: true })),
-  ...HAND_PARTS.map((part) => ({ ...part, fill: '#fbbf24', stroke: '#b45309' })),
-  { path: 'M16 31c0 5 4 8 9 8', line: '#fff7d6', opacity: 0.8, detail: true },
-]
+// The hand is a picture (public/icons/hand.png, an open hand in soft skin
+// tones), not a drawing. It is placed a little inside the box so it looks
+// the same size as the other icons.
+shapes.hand = [{ image: { href: '/icons/hand.png', x: 3, y: 3, width: 42, height: 42 } }]
 
 // Undo: a thick glossy arrow that points left and curves back down on
 // the right. It is built from a wide line (the curve) and a triangle (the

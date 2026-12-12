@@ -47,7 +47,7 @@ const SidebarPanel = ({ headerButton }) => {
       </div>
 
       {/* flex-1 fills the space above the user card, and scrolls if the lists get long */}
-      <div className="flex-1 overflow-y-auto p-2">
+      <div className="thin-scroll flex-1 overflow-y-auto p-2">
         <SidebarGroup icon="structure" title="The Structure">
           {tools.map((item) => (
             <button

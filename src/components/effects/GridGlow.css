@@ -1,0 +1,47 @@
+/* The page grid that lights up around the mouse (GridGlow.jsx). The same
+   idea and numbers as the footer's grid in Footer.css: 40 px squares, a
+   very faint grid everywhere, and a brighter copy shown only in a circle
+   around the mouse. */
+
+.grid-glow {
+  --mx: 50%;
+  --my: -300px; /* off screen until the mouse moves */
+  --line: rgb(59 130 246 / 0.06);
+  --lit-line: rgb(96 165 250 / 0.35);
+  --lit-glow: rgb(59 130 246 / 0.14);
+  position: fixed;
+  inset: 0;
+  z-index: -1; /* above the page background, below its content */
+  pointer-events: none;
+}
+
+/* on the light theme the lines are a deeper blue, a little softer */
+html:not(.dark) .grid-glow {
+  --line: rgb(37 99 235 / 0.07);
+  --lit-line: rgb(37 99 235 / 0.22);
+  --lit-glow: rgb(59 130 246 / 0.1);
+}
+
+.grid-glow__grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 40px 40px;
+  /* fades out towards the bottom, so the grid does not compete with the cards */
+  mask-image: linear-gradient(to bottom, black, transparent 90%);
+}
+
+/* the same grid brighter, shown only in a soft circle around the mouse */
+.grid-glow__grid--lit {
+  background-image:
+    radial-gradient(circle at var(--mx) var(--my), var(--lit-glow), transparent 260px),
+    linear-gradient(var(--lit-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--lit-line) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    40px 40px,
+    40px 40px;
+  mask-image: radial-gradient(circle at var(--mx) var(--my), black, transparent 220px);
+}

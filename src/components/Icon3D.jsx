@@ -34,6 +34,7 @@ const Icon3D = ({ name, small = false, on = false, className = 'h-7 w-7' }) => {
           stroke: shape.stroke,
           strokeWidth: shape.stroke ? 1 : undefined,
         }
+        if (shape.image) return <image key={i} {...shape.image} />
         if (shape.rect) return <rect key={i} {...shape.rect} {...paint} />
         if (shape.circle) return <circle key={i} {...shape.circle} {...paint} />
 

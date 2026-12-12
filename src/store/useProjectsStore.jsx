@@ -10,10 +10,11 @@ import {
   createProject,
   renameProject,
   duplicateProject,
+  copyName,
   deleteProject,
 } from '../lib/projects.jsx'
 
-const useProjectsStore = create((set) => {
+const useProjectsStore = create((set, get) => {
   // Runs a database action. A failure becomes a message for the page, so
   // every action does not need its own try and catch.
   const run = async (action) => {
@@ -69,17 +70,35 @@ const useProjectsStore = create((set) => {
         }))
       }),
 
+    // Returns the copy's id, or null if it failed (the error is set).
     duplicate: (id) =>
       run(async () => {
-        const copy = await duplicateProject(id)
+        const { projects } = get()
+        const original = projects.find((p) => p.id === id)
+        const names = projects.map((p) => p.name)
+        const copy = await duplicateProject(id, copyName(original.name, names))
         set((state) => ({ projects: [copy, ...state.projects] }))
+        return copy.id
       }),
 
-    remove: (id) =>
-      run(async () => {
+    // The project leaves the list at once, so deleting feels instant, and
+    // the database is told after. If the database refuses, the project is
+    // put back in its place (newest first) and the error is set.
+    // Returns true when it is gone for good.
+    remove: async (id) => {
+      const project = get().projects.find((p) => p.id === id)
+      set((state) => ({ projects: state.projects.filter((p) => p.id !== id) }))
+      const done = await run(async () => {
         await deleteProject(id)
-        set((state) => ({ projects: state.projects.filter((p) => p.id !== id) }))
-      }),
+        return true
+      })
+      if (!done && project) {
+        set((state) => ({
+          projects: [...state.projects, project].sort((a, b) => b.updated_at.localeCompare(a.updated_at)),
+        }))
+      }
+      return Boolean(done)
+    },
   }
 })
 

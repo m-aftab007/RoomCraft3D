@@ -4,7 +4,8 @@
 //
 // Above the grid: a welcome line, and once there are more than a few
 // projects, a search box and the sort switch. The grid starts with the
-// "New project" tile. Deleting asks first in a ConfirmDialog.
+// "New project" tile. Deleting asks first in a ConfirmDialog, whose button
+// has to be held down.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -17,6 +18,8 @@ import UserCard from '../components/projects/UserCard.jsx'
 import ProjectCard, { ProjectCardSkeleton } from '../components/projects/ProjectCard.jsx'
 import NewProjectTile from '../components/projects/NewProjectTile.jsx'
 import ConfirmDialog from '../components/projects/ConfirmDialog.jsx'
+import GridGlow from '../components/effects/GridGlow.jsx'
+import SmoothCursor from '../components/effects/SmoothCursor.jsx'
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription, EmptyContent } from '../components/ui/Empty.jsx'
 import NameDialog from '../components/projects/NameDialog.jsx'
 import useAuthStore from '../store/useAuthStore.jsx'
@@ -55,6 +58,8 @@ const ProjectsPage = () => {
   // project. Only this page cares, so it is local state. The last project
   // is kept apart, so a closing popup keeps its text while it animates out.
   const [dialog, setDialog] = useState(null)
+  // ids of the projects being copied right now; their cards show a spinner
+  const [duplicating, setDuplicating] = useState([])
   const [target, setTarget] = useState(null)
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState('recent')
@@ -64,12 +69,16 @@ const ProjectsPage = () => {
     setDialog(kind)
   }
 
-  // the projects that match the search, in the chosen order (the list from
-  // the database is already newest first)
+  // The projects that match the search, in the chosen order:
+  //   Last edited  newest change first, the order the database sends them in
+  //   Name         A to Z, ignoring capitals. numeric sorts the numbers in
+  //                names as numbers, so "copy (2)" comes before "copy (10)".
   const shown = useMemo(() => {
     const words = search.trim().toLowerCase()
     const found = projects.filter((p) => `${p.name} ${p.room_name}`.toLowerCase().includes(words))
-    return sort === 'name' ? [...found].sort((a, b) => a.name.localeCompare(b.name)) : found
+    return sort === 'name'
+      ? [...found].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }))
+      : found
   }, [projects, search, sort])
 
   // fetch the list each time the page opens, so it is never out of date
@@ -102,10 +111,32 @@ const ProjectsPage = () => {
     setDialog(null)
   }
 
+  // Copying takes a moment (the room and its picture are sent again), so the
+  // card shows "Duplicating…" until the copy is in, then a toast says so.
+  const handleDuplicate = async (project) => {
+    setDuplicating((ids) => [...ids, project.id])
+    const copyId = await duplicate(project.id)
+    setDuplicating((ids) => ids.filter((id) => id !== project.id))
+    if (copyId) {
+      toast.add({ type: 'success', title: 'Project duplicated', description: `A copy of "${project.name}" was added.` })
+    }
+  }
+
+  // Runs the moment the hold-to-delete bar is full: the popup closes and the
+  // card is gone straight away (see remove in useProjectsStore). Only if the
+  // database refuses does the project come back, with an error toast.
   const handleDelete = async () => {
-    await remove(target.id)
+    const project = target
     setDialog(null)
-    toast.add({ type: 'success', title: 'Project deleted', description: `"${target.name}" is gone.` })
+    toast.add({ type: 'success', title: 'Project deleted', description: `"${project.name}" is gone.` })
+    const gone = await remove(project.id)
+    if (!gone) {
+      toast.add({
+        type: 'error',
+        title: 'Could not delete',
+        description: `"${project.name}" is back in your list. Please try again.`,
+      })
+    }
   }
 
   // Import: the user picks an SVG made by Export. Its design becomes a new
@@ -147,7 +178,12 @@ const ProjectsPage = () => {
   return (
     // "themed" lets the light theme in index.css recolour this page, and
     // app-backdrop gives it the same soft glow as the editor's work area.
-    <div className="themed app-backdrop min-h-screen text-white">
+    // isolate keeps the GridGlow (the footer's mouse-lit grid) behind the content.
+    <div className="themed app-backdrop relative isolate min-h-screen text-white">
+      <GridGlow />
+      {/* the gliding pointer of the landing page: an arrow that turns into a
+          hand over cards and buttons, and hides when the mouse leaves */}
+      <SmoothCursor />
       <header className="flex h-14 items-center justify-between border-b border-slate-800 bg-slate-900/80 px-6 backdrop-blur">
         <Link to="/" className="flex items-center">
           <BrandLogo className="h-10" />
@@ -253,7 +289,8 @@ const ProjectsPage = () => {
                 key={project.id}
                 project={project}
                 onRename={openFor('rename')}
-                onDuplicate={(p) => duplicate(p.id)}
+                duplicating={duplicating.includes(project.id)}
+                onDuplicate={handleDuplicate}
                 onDelete={openFor('remove')}
               />
             ))}
@@ -279,7 +316,8 @@ const ProjectsPage = () => {
       <ConfirmDialog
         open={dialog === 'remove'}
         title={`Delete "${target?.name}"?`}
-        confirm="Delete project"
+        confirm="Delete"
+        holdLabel="Hold to delete"
         onConfirm={handleDelete}
         onClose={() => setDialog(null)}
       >

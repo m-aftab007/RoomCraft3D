@@ -1,27 +1,25 @@
-// A yes-or-no popup in the app's own style, instead of the browser's grey
+// A delete popup in the app's own style, instead of the browser's grey
 // confirm box. Used on My Projects before deleting a project.
+//
+// The red button has to be held down (HoldButton), so a project is never
+// deleted by one quick or accidental click.
 //
 //   open       shown or not (kept rendered so it can animate out)
 //   title      the question, e.g. Delete "Demo 1"?
 //   children   a line explaining what will happen
-//   confirm    the label of the red button
-//   onConfirm  may be async; the button spins until it is done
+//   confirm    the label of the red button, e.g. "Delete"
+//   holdLabel  what the red button says on hover, e.g. "Hold to delete"
+//   onConfirm  runs the moment the button has been held long enough
 //   onClose    closes the popup without doing anything
 
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import Modal from '../ui/Modal.jsx'
+import HoldButton from '../ui/HoldButton.jsx'
 import Icon from '../Icon.jsx'
 
-const ConfirmDialog = ({ open, title, children, confirm, onConfirm, onClose }) => {
-  const [busy, setBusy] = useState(false)
+const ConfirmDialog = ({ open, title, children, confirm, holdLabel, onConfirm, onClose }) => {
   // Cancel gets the focus, so pressing Enter by mistake deletes nothing
   const cancelRef = useRef(null)
-
-  const yes = async () => {
-    setBusy(true)
-    await onConfirm()
-    setBusy(false)
-  }
 
   return (
     <Modal open={open} onClose={onClose} title={title} initialFocus={cancelRef}>
@@ -35,10 +33,7 @@ const ConfirmDialog = ({ open, title, children, confirm, onConfirm, onClose }) =
         <button ref={cancelRef} type="button" onClick={onClose} className="modal-button modal-button--ghost">
           Cancel
         </button>
-        <button type="button" onClick={yes} disabled={busy} className="modal-button modal-button--danger">
-          {busy && <span className="modal-spinner" aria-hidden="true" />}
-          {confirm}
-        </button>
+        <HoldButton label={confirm} holdLabel={holdLabel} onDone={onConfirm} />
       </div>
     </Modal>
   )

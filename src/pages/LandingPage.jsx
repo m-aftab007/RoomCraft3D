@@ -34,7 +34,7 @@ const LandingPage = () => {
       <BackToTop />
       {/* log in / sign up, over the page */}
       {tab && <AuthModal tab={tab} />}
-      {/* the gliding mouse pointer, only on this page */}
+      {/* the gliding mouse pointer (also on My Projects) */}
       <SmoothCursor />
     </div>
   )

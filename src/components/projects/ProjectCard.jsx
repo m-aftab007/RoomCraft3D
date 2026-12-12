@@ -21,9 +21,21 @@ const menuItem =
 const card =
   'group relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-blue-500/40 hover:shadow-[0_18px_40px_-18px_rgba(59,130,246,0.45)]'
 
-const ProjectCard = ({ project, onRename, onDuplicate, onDelete }) => {
+// duplicating: true while a copy of this project is being made. A dark
+// layer with a spinner covers the picture, and the menu waits.
+const ProjectCard = ({ project, duplicating, onRename, onDuplicate, onDelete }) => {
   return (
     <div className={card}>
+      {duplicating && (
+        // the spinner is .modal-spinner from Modal.css (loaded with the page's popups)
+        <div
+          role="status"
+          className="absolute inset-x-0 top-0 z-10 flex aspect-8/5 flex-col items-center justify-center gap-2 bg-[rgb(6_11_29/0.6)] text-sm font-medium text-[#fff] backdrop-blur-[2px]"
+        >
+          <span className="modal-spinner h-6! w-6!" aria-hidden="true" />
+          Duplicating…
+        </div>
+      )}
       <Link
         to={`/editor/${project.id}`}
         className="block outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
@@ -68,6 +80,7 @@ const ProjectCard = ({ project, onRename, onDuplicate, onDelete }) => {
       <Menu.Root>
         <Menu.Trigger
           aria-label="Project actions"
+          disabled={duplicating}
           className="absolute right-2.5 bottom-3.5 grid h-8 w-8 place-items-center rounded-lg text-lg leading-none text-slate-400 transition-colors hover:bg-slate-800 hover:text-slate-100 data-popup-open:bg-slate-800"
         >
           ⋮

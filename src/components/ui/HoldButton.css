@@ -1,0 +1,101 @@
+/* The hold-to-delete button (HoldButton.jsx). It builds on .modal-button
+   from Modal.css for its size and shape.
+
+   At rest it is a soft red button: a pale red background, a red border and
+   red text. Holding it grows a solid red fill from the left, with white
+   text on it, so the button turns fully red just as the delete happens. */
+
+.hold-button {
+  --hold-time: 1.2s; /* keep in step with HOLD_MS in HoldButton.jsx */
+  --hold-red: #e11d48;
+  position: relative;
+  overflow: hidden;
+  min-width: 9.5rem;
+  border: 1px solid rgb(225 29 72 / 0.45);
+  background: rgb(225 29 72 / 0.1);
+  color: var(--hold-red);
+  user-select: none;
+  touch-action: none; /* a long press on a phone holds, it does not open a menu */
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s,
+    transform 0.15s;
+}
+
+/* on the dark theme a lighter red reads better */
+html.dark .hold-button {
+  --hold-red: #fb7185;
+}
+
+.hold-button:hover,
+.hold-button:focus-visible {
+  border-color: rgb(225 29 72 / 0.7);
+  background: rgb(225 29 72 / 0.16);
+}
+
+/* The red fill. It covers the whole button, and clip-path shows only its
+   left part: none of it at rest, all of it once held. Letting go drains
+   it quickly; holding fills it evenly over the hold time. */
+.hold-button__fill {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(90deg, #e11d48, #dc2626);
+  color: #fff;
+  clip-path: inset(0 100% 0 0 round 0.75rem);
+  transition: clip-path 0.3s ease-out;
+}
+
+.hold-button--holding .hold-button__fill {
+  clip-path: inset(0 0 0 0 round 0.75rem);
+  transition: clip-path var(--hold-time) cubic-bezier(0.4, 0, 0.6, 1);
+}
+
+.hold-button--holding {
+  box-shadow: 0 8px 22px -8px rgb(225 29 72 / 0.65);
+  transform: scale(0.98);
+}
+
+/* the two texts share one grid cell, so the button keeps the width of the
+   longer one and does not jump when they swap */
+.hold-button__labels {
+  display: inline-grid;
+  align-items: center;
+}
+
+.hold-button__label {
+  grid-area: 1 / 1;
+  transition:
+    opacity 0.15s,
+    transform 0.15s;
+}
+
+.hold-button__label--hold {
+  opacity: 0;
+  transform: translateY(0.4rem);
+}
+
+/* on hover, keyboard focus or while held: "Delete" slides up and away,
+   "Hold to delete" slides in */
+.hold-button:hover .hold-button__label:not(.hold-button__label--hold),
+.hold-button:focus-visible .hold-button__label:not(.hold-button__label--hold),
+.hold-button--holding .hold-button__label:not(.hold-button__label--hold) {
+  opacity: 0;
+  transform: translateY(-0.4rem);
+}
+
+.hold-button:hover .hold-button__label--hold,
+.hold-button:focus-visible .hold-button__label--hold,
+.hold-button--holding .hold-button__label--hold {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hold-button__label {
+    transform: none !important;
+  }
+}

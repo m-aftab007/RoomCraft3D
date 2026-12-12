@@ -30,12 +30,13 @@ const FurnitureItem = ({ item }) => {
       // a drag starting hides the picture, so it does not follow onto the plan
       onDragStart={() => setHoverRow(null)}
       className={
-        'flex cursor-pointer items-center justify-between rounded px-3 py-1.5 text-sm ' +
+        'flex cursor-pointer items-center justify-between gap-3 rounded px-3 py-1.5 text-sm ' +
         (active ? 'bg-blue-500/15 text-blue-300' : 'text-slate-300 hover:bg-slate-800')
       }
     >
       {item.name}
-      <span className="text-xs text-slate-500 tabular-nums">
+      {/* the size stays on one line; a long name wraps instead */}
+      <span className="shrink-0 text-xs whitespace-nowrap text-slate-500 tabular-nums">
         {item.width} × {item.depth} m
       </span>
       {hoverRow && <FurniturePreview item={item} row={hoverRow} />}

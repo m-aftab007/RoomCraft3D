@@ -7,10 +7,16 @@
 // the springs itself (the spring() helper below), so the app needs no extra
 // package for one effect. The arrow drawing is theirs.
 //
+// Over something clickable (a link, a button) the arrow turns into a
+// pointing hand, which stands upright instead of turning. When the mouse
+// leaves the browser window (to the tabs or the taskbar) the arrow hides,
+// so there are never two pointers on screen, and it comes back on return.
+//
 // It switches itself off on touch screens (no mouse to follow) and for users
 // who asked their system for less motion; they keep the normal pointer.
 
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 const DESKTOP_POINTER = '(any-hover: hover) and (any-pointer: fine)'
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
@@ -52,8 +58,36 @@ const CursorArrow = () => (
   </svg>
 )
 
+// What counts as clickable: the hand shows over these
+const CLICKABLE =
+  'a[href], button:not(:disabled), [role="button"], [role="tab"], [role="menuitem"], select, summary, label'
+
+// The pointing hand, drawn for this project in the arrow's style: black
+// with a white outline and the same soft shadow. Back to front: the three
+// folded fingers, the raised index finger, then the palm and thumb over
+// their roots, whose white edge marks where the fingers start.
+// The tip of the index finger is the point that clicks; see HAND_OFFSET.
+const CursorHand = () => (
+  <svg width={26} height={28} viewBox="0 0 32 34" fill="black" stroke="white" strokeWidth={1.6} strokeLinejoin="round">
+    <g filter="url(#smooth-cursor-shadow)">
+      <rect x="22.5" y="13.5" width="4" height="8" rx="2" />
+      <rect x="18.5" y="12" width="4" height="9" rx="2" />
+      <rect x="14.5" y="10.5" width="4" height="10" rx="2" />
+      <rect x="10.5" y="3" width="4.5" height="16" rx="2.25" />
+      <path d="M10.5 15.5h16v6.5a8.5 8.5 0 0 1-8.5 8.5h-2.4a7.5 7.5 0 0 1-6-3l-5-6.4a2.2 2.2 0 0 1 3.3-2.9l2.6 2.8z" />
+    </g>
+  </svg>
+)
+
+// Where the hand sits in the 25 x 27 box that is centred on the mouse, so
+// that its finger tip (12.75, 3 in the drawing, scaled to 26 px) lands on
+// the mouse point: the box centre (12.5, 13.5) minus the tip (10.4, 2.5).
+const HAND_OFFSET = { left: 2.1, top: 11 }
+
 const SmoothCursor = () => {
   const arrowRef = useRef(null)
+  const pointerRef = useRef(null) // the arrow drawing alone, which turns
+  const handRef = useRef(null)
   const [enabled, setEnabled] = useState(false)
 
   // only for a real mouse, and only if the user is fine with motion
@@ -73,6 +107,8 @@ const SmoothCursor = () => {
   useEffect(() => {
     if (!enabled) return
     const arrow = arrowRef.current
+    const pointer = pointerRef.current
+    const hand = handRef.current
 
     // The arrow is moved by writing its transform directly, many times a
     // second. Going through React state would render the component on every
@@ -86,11 +122,22 @@ const SmoothCursor = () => {
     let frame = 0
     let previousTime = 0
     let shrinkTimer = 0
+    let overClickable = false
 
+    // the box moves and shrinks; only the arrow inside it turns, so the hand
+    // always stands upright
     const draw = () => {
-      arrow.style.transform =
-        `translate(${x.value}px, ${y.value}px) translate(-50%, -50%) ` +
-        `rotate(${angle.value}deg) scale(${size.value})`
+      arrow.style.transform = `translate(${x.value}px, ${y.value}px) translate(-50%, -50%) scale(${size.value})`
+      pointer.style.transform = `rotate(${angle.value}deg)`
+    }
+
+    // swaps the arrow for the hand and back, with a quick fade (the CSS
+    // transition on both drawings)
+    const showHand = (on) => {
+      if (on === overClickable) return
+      overClickable = on
+      pointer.style.opacity = on ? '0' : '1'
+      hand.style.opacity = on ? '1' : '0'
     }
 
     const tick = (time) => {
@@ -123,6 +170,8 @@ const SmoothCursor = () => {
         // letting it fly in from the corner
         x.value = e.clientX
         y.value = e.clientY
+        x.velocity = 0
+        y.velocity = 0
         arrow.style.opacity = '1'
         started = true
       }
@@ -136,7 +185,7 @@ const SmoothCursor = () => {
       if (speed > 0.1) {
         const heading = (Math.atan2(dy, dx) * 180) / Math.PI + 90
         let turn = heading - (angle.target % 360)
-        turn = ((turn % 360) + 540) % 360 - 180 // the short way round, -180 to 180
+        turn = (((turn % 360) + 540) % 360) - 180 // the short way round, -180 to 180
         angle.target += turn
 
         // shrink a little while moving, and grow back once the mouse rests
@@ -148,6 +197,10 @@ const SmoothCursor = () => {
         }, 150)
       }
 
+      // back from outside the window: show the pointer again
+      arrow.style.opacity = '1'
+      showHand(Boolean(e.target.closest?.(CLICKABLE)))
+
       last = { x: e.clientX, y: e.clientY, time: now }
       x.target = e.clientX
       y.target = e.clientY
@@ -158,9 +211,26 @@ const SmoothCursor = () => {
     document.documentElement.classList.add('smooth-cursor-on')
     window.addEventListener('pointermove', onMove, { passive: true })
 
+    // The mouse left the window (relatedTarget is null when the pointer goes
+    // to nothing inside the page) or the window lost focus: hide the arrow,
+    // because the system's own pointer takes over out there.
+    // started = false makes the next move put the arrow straight under the
+    // mouse, instead of gliding over from where it left the window
+    const hide = () => {
+      arrow.style.opacity = '0'
+      started = false
+    }
+    const onOut = (e) => {
+      if (!e.relatedTarget) hide()
+    }
+    document.addEventListener('pointerout', onOut)
+    window.addEventListener('blur', hide)
+
     return () => {
       document.documentElement.classList.remove('smooth-cursor-on')
       window.removeEventListener('pointermove', onMove)
+      document.removeEventListener('pointerout', onOut)
+      window.removeEventListener('blur', hide)
       cancelAnimationFrame(frame)
       clearTimeout(shrinkTimer)
     }
@@ -170,14 +240,23 @@ const SmoothCursor = () => {
 
   // fixed at the top left corner and moved by its transform. It starts hidden
   // until the mouse first moves, and never catches clicks.
-  return (
+  // createPortal puts the arrow straight into <body>, outside the page.
+  // Otherwise a page with its own layer (My Projects uses "isolate") would
+  // keep it below the popups, which are added to <body> on top of the page.
+  return createPortal(
     <div
       ref={arrowRef}
       aria-hidden="true"
       className="pointer-events-none fixed top-0 left-0 z-100 opacity-0 will-change-transform"
     >
-      <CursorArrow />
-    </div>
+      <div ref={pointerRef} className="transition-opacity duration-100">
+        <CursorArrow />
+      </div>
+      <div ref={handRef} className="absolute opacity-0 transition-opacity duration-100" style={HAND_OFFSET}>
+        <CursorHand />
+      </div>
+    </div>,
+    document.body,
   )
 }
 

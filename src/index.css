@@ -34,6 +34,13 @@ html::-webkit-scrollbar {
   display: none;
 }
 
+/* A thin scrollbar for panels such as the editor sidebar: a slim slate
+   thumb on no track, so it does not stand out against the dark panel. */
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(100 116 139 / 0.45) transparent;
+}
+
 /* Faint blue grid behind the "Editor preview" box, like blueprint paper.
    Two gradients each draw a 1px line, one horizontal and one vertical, and
    background-size repeats them every 24px. This is plain CSS because the

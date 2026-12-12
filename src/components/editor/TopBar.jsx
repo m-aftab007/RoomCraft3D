@@ -6,10 +6,11 @@ import Icon from '../Icon.jsx'
 import BrandLogo from '../BrandLogo.jsx'
 import Icon3D from '../Icon3D.jsx'
 import ViewToggle from './ViewToggle.jsx'
+import LeaveDialog from './LeaveDialog.jsx'
 import AnimatedThemeToggler from '../AnimatedThemeToggler.jsx'
 import ShareButton from '../ui/ShareButton.jsx'
 import SaveButton from '../ui/SaveButton.jsx'
-import useRoomStore from '../../store/useRoomStore.jsx'
+import useRoomStore, { hasUnsavedChanges } from '../../store/useRoomStore.jsx'
 import { saveToCloud, makeShareLink, getDesign } from '../../store/roomFile.jsx'
 import toast from '../../lib/toast.jsx'
 
@@ -31,6 +32,8 @@ const TopBar = () => {
   const [saving, setSaving] = useState(false)
   // true while the export zip is being made, so it is not started twice
   const [exporting, setExporting] = useState(false)
+  // true while the "Save changes?" popup is open
+  const [leaveOpen, setLeaveOpen] = useState(false)
   const projectName = useRoomStore((state) => state.projectName)
   const roomName = useRoomStore((state) => state.roomName)
   const setProjectName = useRoomStore((state) => state.setProjectName)
@@ -82,6 +85,35 @@ const TopBar = () => {
     setExporting(false)
   }
 
+  // Going back to My Projects throws away changes that were not saved, so
+  // the back arrow and the logo first ask (LeaveDialog). Without unsaved
+  // changes the link just goes. A design from a share link is not asked
+  // about, the same as when the tab is closed (see EditorPage).
+  const confirmLeave = (e) => {
+    const room = useRoomStore.getState()
+    if (room.projectId && hasUnsavedChanges(room)) {
+      e.preventDefault()
+      setLeaveOpen(true)
+    }
+  }
+
+  // "Save & leave": only goes once the save worked. If it fails, the popup
+  // stays open and a toast says why, so nothing is lost.
+  const saveAndLeave = async () => {
+    try {
+      await saveToCloud()
+      useRoomStore.getState().markSaved()
+      toast.add({ type: 'success', title: 'Project saved', description: 'Your changes are stored in My Projects.' })
+      navigate('/projects')
+    } catch {
+      toast.add({
+        type: 'error',
+        title: 'Could not save',
+        description: 'Check your internet connection and try again.',
+      })
+    }
+  }
+
   const handleSave = async () => {
     const hadProject = useRoomStore.getState().projectId !== null
     setSaving(true)
@@ -95,7 +127,11 @@ const TopBar = () => {
       // tells the editor the room is already loaded.
       if (!hadProject) navigate(`/editor/${id}`, { replace: true, state: { alreadyLoaded: true } })
     } catch {
-      toast.add({ type: 'error', title: 'Could not save', description: 'Check your internet connection and try again.' })
+      toast.add({
+        type: 'error',
+        title: 'Could not save',
+        description: 'Check your internet connection and try again.',
+      })
     }
     setSaving(false)
   }
@@ -103,9 +139,27 @@ const TopBar = () => {
   return (
     <header className="flex h-13 shrink-0 items-center justify-between border-b border-slate-700 bg-slate-900 px-4">
       {/* the three parts each take flex-1, which keeps the view switch in the exact centre */}
-      <div className="flex flex-1 items-center gap-4">
-        {/* the logo is also the way back to My Projects */}
-        <Link to="/projects" title="Back to My Projects" className="flex shrink-0 items-center">
+      <div className="flex flex-1 items-center gap-2">
+        {/* The back button to My Projects: only an arrow, to keep the bar
+            tidy. The arrow slides left on hover, and a small label below
+            says where it goes (the same style as the sidebar's tooltips). */}
+        <Link
+          to="/projects"
+          onClick={confirmLeave}
+          aria-label="Back to My Projects"
+          className="group relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-800 hover:text-white active:scale-90"
+        >
+          <Icon
+            name="arrow"
+            className="h-5 w-5 rotate-180 transition-transform duration-200 group-hover:-translate-x-1 motion-reduce:transition-none"
+          />
+          <span className="pointer-events-none absolute top-full left-0 z-30 mt-1.5 rounded-md bg-slate-950 px-2 py-1 text-xs whitespace-nowrap text-slate-200 opacity-0 shadow-lg ring-1 ring-slate-700 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+            Back to My Projects
+          </span>
+        </Link>
+
+        {/* the logo is also a way back to My Projects */}
+        <Link to="/projects" onClick={confirmLeave} title="Back to My Projects" className="flex shrink-0 items-center">
           <BrandLogo className="h-10" />
         </Link>
 
@@ -150,6 +204,14 @@ const TopBar = () => {
         </button>
         <SaveButton title="Save to your projects" onClick={handleSave} saving={saving} className="ml-2" />
       </div>
+
+      <LeaveDialog
+        open={leaveOpen}
+        name={projectName}
+        onSave={saveAndLeave}
+        onDiscard={() => navigate('/projects')}
+        onClose={() => setLeaveOpen(false)}
+      />
     </header>
   )
 }
