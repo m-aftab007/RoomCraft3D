@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { useDrag } from 'react-dnd'
 import FurniturePreview from './FurniturePreview.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
+import { formatLength } from '../../lib/units.jsx'
 
 // One row of the list. useDrag makes react-dnd carry `item` along with the
 // mouse. The plan accepts the same type ('furniture') and receives the item
@@ -37,7 +38,7 @@ const FurnitureItem = ({ item }) => {
       {item.name}
       {/* the size stays on one line; a long name wraps instead */}
       <span className="shrink-0 text-xs whitespace-nowrap text-slate-500 tabular-nums">
-        {item.width} × {item.depth} m
+        {formatLength(item.width)} × {formatLength(item.depth)}
       </span>
       {hoverRow && <FurniturePreview item={item} row={hoverRow} />}
     </div>

@@ -49,10 +49,10 @@ const Room = () => (
     <path d="M250 182 A38 38 0 0 1 288 220" fill="none" stroke={OPENING} strokeWidth="1" strokeDasharray="3 3" />
     {/* wall lengths */}
     <text x="190" y="20" textAnchor="middle" fontSize="9" fill={LABEL}>
-      6.0 m
+      20 ft
     </text>
     <text x="38" y="125" textAnchor="middle" fontSize="9" fill={LABEL} transform="rotate(-90 38 125)">
-      4.0 m
+      13 ft
     </text>
   </g>
 )
@@ -124,7 +124,7 @@ export const HomeScene = () => (
       <line x1="97" y1="133" x2="97" y2="141" stroke="#4ade80" strokeWidth="1" />
       <line x1="149" y1="133" x2="149" y2="141" stroke="#4ade80" strokeWidth="1" />
       <text x="123" y="131" textAnchor="middle" fontSize="8" fill="#4ade80">
-        1.1 m
+        3' 7"
       </text>
     </g>
     <g className="ps-pop">
@@ -145,7 +145,7 @@ export const DesignScene = () => (
   <svg viewBox="0 0 440 250" className="h-full w-full" fontFamily="inherit" aria-hidden="true">
     <Room />
     <text x="190" y="196" textAnchor="middle" fontSize="13" fontWeight="600" fill="#334155">
-      24.0 m²
+      260 sq ft
     </text>
     <Piece x="150" y="120" width="60" height="34" />
     <Piece x="306" y="95" width="18" height="70" />

@@ -25,6 +25,7 @@ import sprites from './roomDrawingSprites.jsx'
 import { iso, toPoints, wallsOf, progress, easeOut, easeInOut, easeOutBack } from './roomDrawingMath.jsx'
 import { Box, Piece, Wall } from './roomDrawingParts.jsx'
 import { GRID, depthOf, openingFace, pictureUrl } from './roomDrawingHelpers.jsx'
+import { toFeet } from '../../lib/units.jsx'
 
 // when each step starts and how long it takes, in seconds
 const TIME = {
@@ -227,7 +228,7 @@ const RoomDrawing = () => {
             const p = progress(t, TIME.labels + i * 0.12, 0.3)
             if (p === 0 || labelsOut === 1) return null
             const [sx, sy] = iso(wall.mid[0] + wall.nx * 0.55, wall.mid[1] + wall.ny * 0.55)
-            const text = wall.length.toFixed(1) + ' m'
+            const text = toFeet(wall.length, 0) + ' ft'
             const width = text.length * 7 + 14
             return (
               <g

@@ -12,6 +12,7 @@ import * as THREE from 'three'
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js'
 import { wallLength } from '../canvas/geometry.jsx'
 import { WALL_HEIGHT } from './buildWalls.jsx'
+import { formatLength } from '../lib/units.jsx'
 
 const ABOVE_WALL = 0.25 // metres between the top of a wall and its label
 
@@ -28,7 +29,7 @@ const makeLabel = (text) => {
 const buildLabels = (group, walls) => {
   group.clear()
   for (const wall of walls) {
-    const label = makeLabel(`${wallLength(wall).toFixed(2)} m`)
+    const label = makeLabel(formatLength(wallLength(wall)))
     label.position.set(
       (wall.start.x + wall.end.x) / 2,
       WALL_HEIGHT + ABOVE_WALL,

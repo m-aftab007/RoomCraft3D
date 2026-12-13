@@ -4,7 +4,7 @@
 // opens in any browser and in drawing programs (Illustrator, Inkscape,
 // Figma). The drawing follows the 2D plan: walls at their real thickness,
 // doors with their swing, windows, furniture with its name, and the length
-// of every wall, plus a title and a 1 metre scale bar.
+// of every wall, plus a title and a 5 ft scale bar.
 //
 // The complete design is also stored inside the file, in a <metadata>
 // element that drawing programs ignore. Import on My Projects reads it back
@@ -12,11 +12,13 @@
 
 import { getBounds, pointOnWall, wallLength } from '../canvas/geometry.jsx'
 import { DESIGN_TAG, wrapDesign } from './designFile.jsx'
+import { FOOT, feet, formatLength } from '../lib/units.jsx'
+import wallSides, { acrossRange, wallBand } from '../canvas/wallSides.jsx'
 
 const S = 100 // drawing units per metre
-const MARGIN = 1 // metres of space around the room
+const MARGIN = feet(3) // space around the room
 const TITLE = 1.1 // metres of space below the room for the title
-const WALL = 0.15 // the walls' real thickness, as in the 3D view
+const BAR = 5 // feet, the length of the scale bar
 
 const COLOURS = {
   paper: '#ffffff',
@@ -35,21 +37,26 @@ const escape = (text) =>
 const n = (value) => +value.toFixed(2) // short numbers keep the file small
 const pt = (p) => `${n(p.x * S)} ${n(p.y * S)}`
 
-const wallLine = (wall) =>
-  `<line x1="${n(wall.start.x * S)}" y1="${n(wall.start.y * S)}" x2="${n(wall.end.x * S)}" y2="${n(wall.end.y * S)}"/>`
+// a wall as its solid strip, outside the drawn line (see wallSides.jsx)
+const wallSvg = (wall, side) => `<polygon points="${wallBand(wall, side).map(pt).join(' ')}"/>`
 
-const openingSvg = (wall, opening) => {
+const openingSvg = (wall, side, opening) => {
   const from = pointOnWall(wall, opening.offset - opening.width / 2)
   const to = pointOnWall(wall, opening.offset + opening.width / 2)
   const angle = Math.atan2(wall.end.y - wall.start.y, wall.end.x - wall.start.x)
-  // the gap in the wall, painted in the paper colour
-  const gap = `<line x1="${n(from.x * S)}" y1="${n(from.y * S)}" x2="${n(to.x * S)}" y2="${n(to.y * S)}" stroke="${COLOURS.paper}" stroke-width="${WALL * S + 2}"/>`
+  const w = n(opening.width * S)
+  const deg = n((angle * 180) / Math.PI)
+  // the wall's thickness, measured across its line
+  const [a0, a1] = acrossRange(side.side).map((a) => n(a * S))
+  // turned to the wall: x runs along it from the opening's start, y across it
+  const turned = `transform="translate(${pt(from)}) rotate(${deg})"`
+  // the gap through the whole wall, painted in the paper colour
+  const gap = `<rect ${turned} x="0" y="${a0 - 1}" width="${w}" height="${n(a1 - a0 + 2)}" fill="${COLOURS.paper}"/>`
 
   if (opening.type === 'window') {
-    // a narrow frame with a line through the middle, turned to the wall
-    const w = n(opening.width * S)
-    const deg = n((angle * 180) / Math.PI)
-    return `${gap}<g transform="translate(${pt(from)}) rotate(${deg})" stroke="${COLOURS.opening}" stroke-width="2" fill="none"><rect x="0" y="${-WALL * S * 0.5}" width="${w}" height="${WALL * S}"/><line x1="0" y1="0" x2="${w}" y2="0"/></g>`
+    // a frame as thick as the wall, with a line through the middle
+    const mid = n((a0 + a1) / 2)
+    return `${gap}<g ${turned} stroke="${COLOURS.opening}" stroke-width="2" fill="none"><rect x="0" y="${a0}" width="${w}" height="${n(a1 - a0)}"/><line x1="0" y1="${mid}" x2="${w}" y2="${mid}"/></g>`
   }
 
   // a door: the open leaf at a right angle to the wall, and the quarter
@@ -58,7 +65,8 @@ const openingSvg = (wall, opening) => {
   const leaf = { x: from.x + Math.cos(open) * opening.width, y: from.y + Math.sin(open) * opening.width }
   const r = n(opening.width * S)
   const sweep = opening.side > 0 ? 1 : 0
-  return `${gap}<g stroke="${COLOURS.opening}" fill="none"><line x1="${n(from.x * S)}" y1="${n(from.y * S)}" x2="${n(leaf.x * S)}" y2="${n(leaf.y * S)}" stroke-width="2.5"/><path d="M${pt(to)} A${r} ${r} 0 0 ${sweep} ${pt(leaf)}" stroke-width="1.5" stroke-dasharray="6 4"/></g>`
+  const frame = `<g ${turned} stroke="${COLOURS.opening}" stroke-width="2"><line x1="0" y1="${a0}" x2="0" y2="${a1}"/><line x1="${w}" y1="${a0}" x2="${w}" y2="${a1}"/></g>`
+  return `${gap}${frame}<g stroke="${COLOURS.opening}" fill="none"><line x1="${n(from.x * S)}" y1="${n(from.y * S)}" x2="${n(leaf.x * S)}" y2="${n(leaf.y * S)}" stroke-width="2.5"/><path d="M${pt(to)} A${r} ${r} 0 0 ${sweep} ${pt(leaf)}" stroke-width="1.5" stroke-dasharray="6 4"/></g>`
 }
 
 const furnitureSvg = (piece) => {
@@ -79,15 +87,21 @@ const nameSvg = (piece) => {
   return `<text x="${n(piece.x * S)}" y="${n(piece.y * S + 5)}"${squeeze}>${escape(piece.name)}</text>`
 }
 
-// the wall's length, written along the wall on the outer side of its middle
-const lengthSvg = (wall) => {
+// the wall's length, written along the wall next to its middle, outside the
+// wall's thickness so it never covers the wall or a window
+const lengthSvg = (wall, side) => {
   const length = wallLength(wall)
   if (length === 0) return ''
   let deg = (Math.atan2(wall.end.y - wall.start.y, wall.end.x - wall.start.x) * 180) / Math.PI
   // keep the text the right way up
   if (deg > 90 || deg <= -90) deg += 180
-  const mid = { x: (wall.start.x + wall.end.x) / 2, y: (wall.start.y + wall.end.y) / 2 }
-  return `<text transform="translate(${pt(mid)}) rotate(${n(deg)})" y="-14">${length.toFixed(2)} m</text>`
+  // n points across the wall; the outside is the side the thickness grows to
+  const nx = -(wall.end.y - wall.start.y) / length
+  const ny = (wall.end.x - wall.start.x) / length
+  const [a0, a1] = acrossRange(side)
+  const out = side < 0 ? a0 - 0.2 : a1 + 0.2 // metres from the line
+  const at = { x: (wall.start.x + wall.end.x) / 2 + nx * out, y: (wall.start.y + wall.end.y) / 2 + ny * out }
+  return `<text transform="translate(${pt(at)}) rotate(${n(deg)})" dominant-baseline="middle">${formatLength(length)}</text>`
 }
 
 // design: the whole design (names, colours, walls, openings, furniture)
@@ -99,24 +113,28 @@ const planSvg = (design) => {
   const width = (box.maxX - box.minX + MARGIN * 2) * S
   const height = (box.maxY - box.minY + MARGIN * 2 + TITLE) * S
   const wallOf = (opening) => walls.find((wall) => wall.id === opening.wallId)
+  const sides = wallSides(walls)
 
-  // a light grid line every metre
+  // a light grid line every foot (i counts feet)
   const grid = []
-  for (let x = Math.ceil(box.minX - MARGIN); x <= box.maxX + MARGIN; x++) {
-    grid.push(`<line x1="${x * S}" y1="${n(top)}" x2="${x * S}" y2="${n(top + (box.maxY - box.minY + MARGIN * 2) * S)}"/>`)
+  for (let i = Math.ceil((box.minX - MARGIN) / FOOT); i * FOOT <= box.maxX + MARGIN; i++) {
+    const x = n(i * FOOT * S)
+    grid.push(`<line x1="${x}" y1="${n(top)}" x2="${x}" y2="${n(top + (box.maxY - box.minY + MARGIN * 2) * S)}"/>`)
   }
-  for (let y = Math.ceil(box.minY - MARGIN); y <= box.maxY + MARGIN; y++) {
-    grid.push(`<line x1="${n(left)}" y1="${y * S}" x2="${n(left + width)}" y2="${y * S}"/>`)
+  for (let i = Math.ceil((box.minY - MARGIN) / FOOT); i * FOOT <= box.maxY + MARGIN; i++) {
+    const y = n(i * FOOT * S)
+    grid.push(`<line x1="${n(left)}" y1="${y}" x2="${n(left + width)}" y2="${y}"/>`)
   }
 
-  // the title and a 1 metre scale bar, below the room
+  // the title and a 5 ft scale bar, below the room
+  const bar = feet(BAR) * S
   const base = (box.maxY + MARGIN) * S + 45
   const date = new Date().toLocaleDateString()
   const title = [
     `<text x="${n(left + 40)}" y="${n(base)}" font-size="30" font-weight="700" fill="${COLOURS.wall}">${escape(projectName || 'Untitled Project')}</text>`,
     `<text x="${n(left + 40)}" y="${n(base + 30)}" font-size="18" fill="${COLOURS.text}">${escape(roomName || '')} · Exported from RoomCraft3D · ${escape(date)}</text>`,
-    `<g transform="translate(${n(left + width - 40 - S)} ${n(base - 10)})" stroke="${COLOURS.wall}" stroke-width="2"><line x1="0" y1="0" x2="${S}" y2="0"/><line x1="0" y1="-6" x2="0" y2="6"/><line x1="${S}" y1="-6" x2="${S}" y2="6"/></g>`,
-    `<text x="${n(left + width - 40 - S / 2)}" y="${n(base + 18)}" font-size="16" text-anchor="middle" fill="${COLOURS.text}">1 m</text>`,
+    `<g transform="translate(${n(left + width - 40 - bar)} ${n(base - 10)})" stroke="${COLOURS.wall}" stroke-width="2"><line x1="0" y1="0" x2="${n(bar)}" y2="0"/><line x1="0" y1="-6" x2="0" y2="6"/><line x1="${n(bar)}" y1="-6" x2="${n(bar)}" y2="6"/></g>`,
+    `<text x="${n(left + width - 40 - bar / 2)}" y="${n(base + 18)}" font-size="16" text-anchor="middle" fill="${COLOURS.text}">${BAR} ft</text>`,
   ]
 
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -126,9 +144,9 @@ const planSvg = (design) => {
 <rect x="${n(left)}" y="${n(top)}" width="${n(width)}" height="${n(height)}" fill="${COLOURS.paper}"/>
 <g stroke="${COLOURS.grid}" stroke-width="1">${grid.join('')}</g>
 <g fill="${COLOURS.furnitureFill}" stroke="${COLOURS.furniture}" stroke-width="2">${furniture.map(furnitureSvg).join('')}</g>
-<g stroke="${COLOURS.wall}" stroke-width="${WALL * S}" stroke-linecap="square">${walls.map(wallLine).join('')}</g>
-${openings.map((opening) => (wallOf(opening) ? openingSvg(wallOf(opening), opening) : '')).join('')}
-<g font-size="16" fill="${COLOURS.text}" text-anchor="middle">${walls.map(lengthSvg).join('')}</g>
+<g fill="${COLOURS.wall}">${walls.map((wall) => wallSvg(wall, sides.get(wall.id))).join('')}</g>
+${openings.map((opening) => (wallOf(opening) ? openingSvg(wallOf(opening), sides.get(opening.wallId), opening) : '')).join('')}
+<g font-size="16" fill="${COLOURS.text}" text-anchor="middle">${walls.map((wall) => lengthSvg(wall, sides.get(wall.id)?.side ?? 0)).join('')}</g>
 <g font-size="14" fill="${COLOURS.furniture}" text-anchor="middle">${furniture.map(nameSvg).join('')}</g>
 ${title.join('\n')}
 </svg>

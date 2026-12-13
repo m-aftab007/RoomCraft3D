@@ -3,8 +3,8 @@
 // The image is not a copy of what is on screen. It is painted on a second,
 // hidden canvas that is sized to fit the whole room, so the export always
 // shows the complete plan whatever the zoom is, and without the selection
-// colour or tool previews. It is always painted at twice the normal size
-// (160 pixels per metre), so it is sharp for printing on any screen.
+// colour or tool previews. It is always painted at twice the editor's 100%
+// size, so it is sharp for printing on any screen.
 //
 // It uses the theme that is on when Export is clicked, so a light editor
 // gives a light picture and a dark editor a dark one.
@@ -12,8 +12,9 @@
 import drawPlan, { paperColor } from './drawPlan.jsx'
 import { PIXELS_PER_METRE, getBounds } from './geometry.jsx'
 import useThemeStore from '../store/useThemeStore.jsx'
+import { feet } from '../lib/units.jsx'
 
-const MARGIN = 1 // metres of empty space around the room
+const MARGIN = feet(3) // empty space around the room
 const SHARPNESS = 2
 
 // design: { walls, openings, furniture }. Returns a promise of a PNG Blob.

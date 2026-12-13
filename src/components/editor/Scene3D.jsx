@@ -24,7 +24,7 @@ import useThemeStore from '../../store/useThemeStore.jsx'
 import startWalking from '../../three/walkControls.jsx'
 import startSelecting from '../../three/selectControls.jsx'
 import showSelection from '../../three/selectionBox.jsx'
-import buildRoom, { disposeRoom } from '../../three/buildRoom.jsx'
+import buildRoom, { disposeRoom, wallTop } from '../../three/buildRoom.jsx'
 import buildLabels, { createLabelGroup } from '../../three/buildLabels.jsx'
 import { measure, addLighting, aimSun, placeCamera } from '../../three/stage.jsx'
 
@@ -170,6 +170,7 @@ const Scene3D = () => {
   useEffect(() => {
     const { room, render } = three.current
     room.userData.wallMaterial.color.set(wallColor)
+    room.userData.topMaterial.color.set(wallTop(wallColor))
     room.userData.floorMaterial.color.set(floorColor)
     render()
   }, [wallColor, floorColor])

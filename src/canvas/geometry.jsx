@@ -3,10 +3,20 @@
 // Nothing in this file touches React or the canvas. The functions take plain
 // points, walls and furniture and return plain values, so they are easy to
 // test and the 3D view can reuse them later.
+//
+// Everything here is in metres. The user sees feet: the grid and the
+// snapping are set in feet below, and lib/units.jsx does the converting.
 
-export const PIXELS_PER_METRE = 80 // at 100% zoom
-export const GRID = 0.25 // one grid cell is 25 cm
-export const OPENING_WIDTH = { door: 0.9, window: 1.2 }
+import { feet, inches } from '../lib/units.jsx'
+
+// At 100% zoom one foot is about 49 pixels, so a usual 12 x 10 ft room
+// fills the screen comfortably.
+export const PIXELS_PER_METRE = 160
+export const GRID = inches(1) // corners snap to every inch: 12' 1", 12' 2" ...
+export const WALL_THICKNESS = inches(4.5) // grows outward from the drawn line, see wallSides.jsx
+export const GRID_LINE = feet(1) // a grid line every foot...
+export const MAJOR_EVERY = 5 // ...and a brighter one every 5 feet
+export const OPENING_WIDTH = { door: feet(3), window: feet(4) }
 
 // Decimal numbers are not stored exactly (0.1 + 0.2 is 0.30000000000000004),
 // so "does it fit" checks allow this tiny amount of slack.
@@ -79,6 +89,25 @@ const openingFits = (wall, offset, width, openings, ignoreId) => {
 // the offset nearest to `along` that keeps the whole opening on the wall
 const clampOffset = (wall, along, width) =>
   Math.min(Math.max(snap(along), width / 2), wallLength(wall) - width / 2)
+
+// smallest and largest door or window a user can make with the width buttons
+export const OPENING_LIMITS = {
+  door: { min: feet(2), max: feet(6) },
+  window: { min: feet(1), max: feet(12) },
+}
+
+// The same door or window made `width` wide, keeping its middle where it is
+// when there is room, or moved along the wall just enough to stay on it.
+// Returns { offset, width }, or null when it does not fit (the wall is too
+// short, another opening is in the way, or the size is outside the limits).
+export const resizedOpening = (opening, width, walls, openings) => {
+  const { min, max } = OPENING_LIMITS[opening.type]
+  if (width < min - SLACK || width > max + SLACK) return null
+  const wall = walls.find((w) => w.id === opening.wallId)
+  if (!wall || width > wallLength(wall) + SLACK) return null
+  const offset = Math.min(Math.max(opening.offset, width / 2), wallLength(wall) - width / 2)
+  return openingFits(wall, offset, width, openings, opening.id) ? { offset, width } : null
+}
 
 // Works out where a door or window would go for a mouse position.
 // Returns the opening (without an id) or null when there is no wall nearby,

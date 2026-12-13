@@ -2,25 +2,29 @@
 //
 // The plan's x and y become x and z in 3D, because in Three.js the y axis
 // points up. Sizes stay in metres, so no numbers have to be converted.
+// The heights below are written in feet, the way rooms are built in
+// Pakistan: 10 ft ceilings. A wall stands on the outer side of the line the
+// user drew, so the room keeps the size it was drawn (see wallSides.jsx).
 
 import * as THREE from 'three'
-import { wallLength } from '../canvas/geometry.jsx'
+import { WALL_THICKNESS, wallLength } from '../canvas/geometry.jsx'
+import wallSides, { acrossRange } from '../canvas/wallSides.jsx'
+import { feet } from '../lib/units.jsx'
 
-export const WALL_HEIGHT = 2.7
-const WALL_THICKNESS = 0.15
-const DOOR_HEIGHT = 2.1
-const WINDOW_BOTTOM = 0.9
-const WINDOW_TOP = 2.1
+export const WALL_HEIGHT = feet(10)
+const DOOR_HEIGHT = feet(7)
+const WINDOW_BOTTOM = feet(3)
+const WINDOW_TOP = feet(7)
 
 // A wall with a door or window in it is not one box. It is cut into solid
 // blocks around the openings: the wall before each opening, the piece above
 // a door, the pieces below and above a window, and the wall after the last
 // opening. Each block is { from, to, bottom, top }, with from and to
 // measured along the wall and bottom and top measured from the floor.
-const wallBlocks = (wall, openings) => {
+// side says how far the wall reaches past its corners (wallSides.jsx).
+const wallBlocks = (wall, openings, side) => {
   const blocks = []
-  // the wall is made half a thickness longer at both ends to fill the corners
-  let from = -WALL_THICKNESS / 2
+  let from = -side.extendStart
 
   const onThisWall = openings
     .filter((o) => o.wallId === wall.id)
@@ -40,13 +44,15 @@ const wallBlocks = (wall, openings) => {
     from = right
   }
 
-  blocks.push({ from, to: wallLength(wall) + WALL_THICKNESS / 2, bottom: 0, top: WALL_HEIGHT })
+  blocks.push({ from, to: wallLength(wall) + side.extendEnd, bottom: 0, top: WALL_HEIGHT })
   // an opening right at the wall's end would leave a block with no length
   return blocks.filter((block) => block.to > block.from)
 }
 
-// Makes a box for one block and stands it on the wall's line.
-const boxOnWall = (wall, block, thickness, material) => {
+// Makes a box for one block and stands it along the wall's line. across
+// moves its middle sideways off the line (to the wall's n side, see
+// wallSides.jsx), which puts the thickness outside the room.
+const boxOnWall = (wall, block, thickness, material, across = 0) => {
   const length = wallLength(wall)
   const ux = (wall.end.x - wall.start.x) / length
   const uy = (wall.end.y - wall.start.y) / length
@@ -58,9 +64,9 @@ const boxOnWall = (wall, block, thickness, material) => {
   )
   // a box is placed by its centre
   mesh.position.set(
-    wall.start.x + ux * middle,
+    wall.start.x + ux * middle - uy * across,
     (block.bottom + block.top) / 2,
-    wall.start.y + uy * middle
+    wall.start.y + uy * middle + ux * across
   )
   // The box is made lying along x, then turned to the wall's direction. The
   // minus is there because the plan's y axis points down the screen.
@@ -69,15 +75,20 @@ const boxOnWall = (wall, block, thickness, material) => {
 }
 
 // wallMaterial is made by buildRoom, so the wall colour can later be changed
-// in one place without building the walls again.
-const buildWalls = (walls, openings, wallMaterial) => {
+// in one place without building the walls again. topMaterial is for the
+// top of the walls: a little darker than the walls, so the outline of every
+// room is easy to read from above.
+const buildWalls = (walls, openings, wallMaterial, topMaterial) => {
   const group = new THREE.Group()
+  const sides = wallSides(walls)
+  // the middle of a wall's thickness, measured from its line
+  const middleOf = (wall) => {
+    const [a0, a1] = acrossRange(sides.get(wall.id).side)
+    return (a0 + a1) / 2
+  }
 
-  // The top of a wall is painted dark, the way plans draw walls in black.
-  // Seen from above, the dark lines make every room's outline easy to read.
-  const topMaterial = new THREE.MeshStandardMaterial({ color: '#334155' })
   // A box can have one material per side, in the order +x, -x, +y (top),
-  // -y (bottom), +z, -z. Only the top gets the dark one.
+  // -y (bottom), +z, -z. Only the top gets the darker one.
   const fullHeight = [wallMaterial, wallMaterial, topMaterial, wallMaterial, wallMaterial, wallMaterial]
 
   const glassMaterial = new THREE.MeshStandardMaterial({
@@ -87,10 +98,11 @@ const buildWalls = (walls, openings, wallMaterial) => {
   })
 
   for (const wall of walls) {
-    for (const block of wallBlocks(wall, openings)) {
+    if (wallLength(wall) === 0) continue
+    for (const block of wallBlocks(wall, openings, sides.get(wall.id))) {
       // the low block under a window keeps the wall colour on top, it is a sill
       const material = block.top === WALL_HEIGHT ? fullHeight : wallMaterial
-      const mesh = boxOnWall(wall, block, WALL_THICKNESS, material)
+      const mesh = boxOnWall(wall, block, WALL_THICKNESS, material, middleOf(wall))
       mesh.castShadow = true
       mesh.receiveShadow = true
       // remembered so the export photo can cut the near walls down (cutaway)
@@ -109,7 +121,7 @@ const buildWalls = (walls, openings, wallMaterial) => {
       bottom: WINDOW_BOTTOM,
       top: WINDOW_TOP,
     }
-    const glass = boxOnWall(wall, pane, 0.02, glassMaterial)
+    const glass = boxOnWall(wall, pane, 0.02, glassMaterial, middleOf(wall))
     glass.userData.wallBlock = { wallId: wall.id, bottom: WINDOW_BOTTOM, top: WINDOW_TOP }
     group.add(glass)
   }

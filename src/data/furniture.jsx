@@ -8,7 +8,9 @@
 // .glb). The model is scaled to exactly the size given here, so the
 // rectangle in 2D is the space it takes up in 3D. Where a model file was in
 // the wrong units (some came in centimetres or larger), the size here is a
-// real-world one with the model's proportions kept. An item with no model is
+// real-world one with the model's proportions kept. A few models that came
+// oversized (long sofas, big tables) are scaled down the same way to a
+// normal shop size. An item with no model is
 // shown in 3D as a simple shape (see furnitureShapes).
 //
 // turn is for models that were made facing sideways or backwards: how many
@@ -24,10 +26,10 @@ const furniture = [
       { id: 'sink-unit', name: 'Sink Unit', width: 1.0, depth: 0.6, height: 0.9 },
       { id: 'counter', name: 'Counter', width: 1.2, depth: 0.6, height: 0.9 },
       { id: 'dining-table-white', name: 'White Dining Table', width: 2.0, depth: 0.88, height: 0.76, model: 'realistic-dining-table' },
-      { id: 'dining-table-industrial', name: 'Industrial Dining Table', width: 2.31, depth: 1.16, height: 0.76, model: 'industiral-wooden-table-with-metal-legs' },
+      { id: 'dining-table-industrial', name: 'Industrial Dining Table', width: 1.8, depth: 0.9, height: 0.76, model: 'industiral-wooden-table-with-metal-legs' },
       { id: 'pedestal-table', name: 'Pedestal Table', width: 1.12, depth: 1.12, height: 0.75, model: 'rounded-dining-table' },
       { id: 'tulip-table', name: 'Tulip Table', width: 0.71, depth: 0.71, height: 0.75, model: 'dinning-table-01' },
-      { id: 'round-table', name: 'Round Table', width: 1.4, depth: 1.4, height: 1.0, model: 'round-wooden-table-01' },
+      { id: 'round-table', name: 'Round Table', width: 1.2, depth: 1.2, height: 0.75, model: 'round-wooden-table-01' },
       { id: 'dining-chair', name: 'Dining Chair', width: 0.43, depth: 0.58, height: 0.97, model: 'dining-chair-02' },
       { id: 'upholstered-chair', name: 'Upholstered Chair', width: 0.64, depth: 0.58, height: 0.8, model: 'modern-upholstered-dining-chair' },
       { id: 'wooden-chair', name: 'Wooden Chair', width: 0.57, depth: 0.54, height: 0.9, model: 'modern-chair' },
@@ -48,10 +50,10 @@ const furniture = [
   {
     name: 'Living Room',
     items: [
-      { id: 'sofa', name: 'Sofa', width: 2.73, depth: 0.93, height: 1.12, model: 'sofa-03' },
-      { id: 'grey-couch', name: 'Grey Couch', width: 2.81, depth: 1.14, height: 1.0, model: 'luxury-modern-couch-grey' },
-      { id: 'black-leather-couch', name: 'Black Leather Couch', width: 2.75, depth: 0.89, height: 0.82, model: 'modern-couch' },
-      { id: 'brown-leather-sofa', name: 'Brown Leather Sofa', width: 3.28, depth: 1.28, height: 0.92, model: 'sofa-model' },
+      { id: 'sofa', name: 'Sofa', width: 2.3, depth: 0.78, height: 0.94, model: 'sofa-03' },
+      { id: 'grey-couch', name: 'Grey Couch', width: 2.3, depth: 0.93, height: 0.82, model: 'luxury-modern-couch-grey' },
+      { id: 'black-leather-couch', name: 'Black Leather Couch', width: 2.3, depth: 0.74, height: 0.69, model: 'modern-couch' },
+      { id: 'brown-leather-sofa', name: 'Brown Leather Sofa', width: 2.4, depth: 0.94, height: 0.67, model: 'sofa-model' },
       { id: 'blue-sofa', name: 'Blue Sofa', width: 2.21, depth: 0.98, height: 1.12, model: 'modern-sofa' },
       { id: 'black-sofa', name: 'Black Sofa', width: 1.87, depth: 0.92, height: 0.85, model: 'sofa-1' },
       // this model was saved a little crooked, the small turn straightens it
@@ -60,11 +62,11 @@ const furniture = [
       { id: 'outdoor-sofa-set', name: 'Outdoor Sofa Set', width: 1.73, depth: 2.72, height: 0.85, model: 'modern-industrial-outdoor-sofa-set' },
       { id: 'armchair', name: 'Armchair', width: 0.85, depth: 0.77, height: 1.06, model: 'armchair-01' },
       { id: 'wingback-chair', name: 'Wingback Chair', width: 0.87, depth: 0.78, height: 1.1, model: 'living-room-sofa-furniture' },
-      { id: 'tub-chair', name: 'White Tub Chair', width: 1.05, depth: 0.86, height: 0.8, model: 'muwanga-snow-white-soft-sofa' },
+      { id: 'tub-chair', name: 'White Tub Chair', width: 0.9, depth: 0.74, height: 0.69, model: 'muwanga-snow-white-soft-sofa' },
       { id: 'modern-chair', name: 'Modern Chair', width: 0.58, depth: 0.63, height: 0.85, model: 'generic-modern-chair' },
       { id: 'rocking-chair', name: 'Rocking Chair', width: 0.71, depth: 0.83, height: 1.0, model: 'rockingchair-01' },
       { id: 'coffee-table', name: 'Coffee Table', width: 0.6, depth: 1.2, height: 0.39, model: 'modern-coffee-table-01' },
-      { id: 'tv-unit', name: 'TV Unit', width: 2.44, depth: 0.52, height: 0.68, model: 'modern-wooden-cabinet' },
+      { id: 'tv-unit', name: 'TV Unit', width: 1.8, depth: 0.38, height: 0.5, model: 'modern-wooden-cabinet' },
     ],
   },
   {
@@ -77,7 +79,7 @@ const furniture = [
       { id: 'classic-wardrobe', name: 'Classic Wardrobe', width: 1.5, depth: 0.56, height: 2.35, model: 'low-poly-classic-wooden-wardrobe' },
       { id: 'red-door-wardrobe', name: 'Red Door Wardrobe', width: 1.55, depth: 0.97, height: 2.0, model: 'wardrobe' },
       { id: 'glass-panel-wardrobe', name: 'Glass Panel Wardrobe', width: 1.34, depth: 0.72, height: 2.1, model: 'wardrobe-with-glass-panel-and-open-shelf' },
-      { id: 'luxury-wardrobe', name: 'Luxury Wardrobe', width: 2.01, depth: 0.95, height: 2.2, model: 'luxury-wardrobe-closet-for-modern-interiors', turn: 180 },
+      { id: 'luxury-wardrobe', name: 'Luxury Wardrobe', width: 1.9, depth: 0.9, height: 2.1, model: 'luxury-wardrobe-closet-for-modern-interiors', turn: 180 },
       { id: 'hanger-wardrobe', name: 'Wardrobe with Hangers', width: 2.02, depth: 0.55, height: 1.9, model: 'wooden-wardrobe-with-hangers-inside-free', turn: -90 },
       { id: 'grey-closet', name: 'Grey Closet', width: 1.11, depth: 0.67, height: 1.89, model: 'wardrobecloset-in-low-poly', turn: 180 },
       { id: 'kids-wardrobe', name: 'Kids Wardrobe', width: 1.25, depth: 0.38, height: 2.0, model: 'girls-wardrobe-kids-closet' },

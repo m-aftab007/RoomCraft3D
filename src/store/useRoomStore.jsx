@@ -175,6 +175,13 @@ const useRoomStore = create((set) => ({
       furniture: state.furniture.map((piece) => (piece.id === id ? { ...piece, x, y } : piece)),
     })),
 
+  // a door or window made wider or narrower (see resizedOpening in geometry)
+  resizeOpening: (id, offset, width) =>
+    set((state) => ({
+      ...remember(state),
+      openings: state.openings.map((o) => (o.id === id ? { ...o, offset, width } : o)),
+    })),
+
   // turns a piece a quarter turn
   rotateFurniture: (id) =>
     set((state) => ({

@@ -7,15 +7,17 @@
 
 import { PIXELS_PER_METRE } from '../../canvas/geometry.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
+import { feet } from '../../lib/units.jsx'
 
-const LENGTHS = [0.25, 0.5, 1, 2, 5, 10, 20, 50] // metres
+const LENGTHS = [0.5, 1, 2, 5, 10, 20, 50, 100] // feet
 const MIN_PIXELS = 60
 
 const ScaleBar = () => {
   const zoom = useEditorStore((state) => state.zoom)
   const scale = PIXELS_PER_METRE * zoom
-  const metres = LENGTHS.find((length) => length * scale >= MIN_PIXELS) ?? LENGTHS.at(-1)
-  const label = metres < 1 ? `${metres * 100} cm` : `${metres} m`
+  const length = LENGTHS.find((ft) => feet(ft) * scale >= MIN_PIXELS) ?? LENGTHS.at(-1)
+  const metres = feet(length)
+  const label = length < 1 ? `${length * 12} in` : `${length} ft`
 
   return (
     <div className="pointer-events-none absolute bottom-5 left-5 flex items-end gap-2 text-xs font-semibold text-slate-400">

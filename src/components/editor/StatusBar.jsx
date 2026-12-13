@@ -13,7 +13,7 @@ import Icon from '../Icon.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
 import useRoomStore, { hasUnsavedChanges } from '../../store/useRoomStore.jsx'
 import { floorArea } from '../../canvas/roomStats.jsx'
-import { GRID } from '../../canvas/geometry.jsx'
+import { formatArea, toFeet } from '../../lib/units.jsx'
 
 const Divider = () => <span className="h-3.5 w-px bg-slate-700" />
 
@@ -54,7 +54,7 @@ const StatusBar = () => {
       <div className="flex min-w-0 items-center gap-3">
         {rooms > 0 ? (
           <span>
-            Floor area <strong className="font-semibold text-slate-200">{area.toFixed(1)} m²</strong>
+            Floor area <strong className="font-semibold text-slate-200">{formatArea(area)}</strong>
           </span>
         ) : (
           // walls drawn, but they do not close a room yet
@@ -69,11 +69,11 @@ const StatusBar = () => {
       <div className="flex items-center gap-3">
         <SaveState />
         <Divider />
-        <span className="hidden md:inline">Grid {GRID * 100} cm</span>
+        <span className="hidden md:inline">Grid 1 ft · snap 1 in</span>
         <Divider />
-        {/* toFixed(2) always shows two decimals, so the text does not change width */}
+        {/* always one decimal, so the text does not change width */}
         <span className="hidden sm:inline">
-          X {cursor.x.toFixed(2)} · Y {cursor.y.toFixed(2)} m
+          X {toFeet(cursor.x)} · Y {toFeet(cursor.y)} ft
         </span>
         <Divider />
         <span>{Math.round(zoom * 100)}%</span>

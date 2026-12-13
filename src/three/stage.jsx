@@ -7,14 +7,17 @@
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { getBounds } from '../canvas/geometry.jsx'
+import { WALL_HEIGHT } from './buildWalls.jsx'
 
-// the middle of the room and the length of its longer side
+// The middle of the room and the length of its longer side. A small room
+// counts as at least twice the wall height, so the camera stays far enough
+// back to see over the walls into it.
 export const measure = (room) => {
   const box = getBounds(room)
   return {
     x: (box.minX + box.maxX) / 2,
     z: (box.minY + box.maxY) / 2,
-    size: Math.max(box.maxX - box.minX, box.maxY - box.minY, 4),
+    size: Math.max(box.maxX - box.minX, box.maxY - box.minY, WALL_HEIGHT * 2),
   }
 }
 

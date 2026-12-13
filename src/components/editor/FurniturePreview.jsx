@@ -9,6 +9,7 @@
 // would cut off anything that sticks out past its right edge.
 
 import { useState } from 'react'
+import { formatLength } from '../../lib/units.jsx'
 
 const CARD_HEIGHT = 240 // about the card's real height, to keep it on screen
 
@@ -42,7 +43,7 @@ const FurniturePreview = ({ item, row }) => {
       </div>
       <p className="mt-2 truncate text-sm text-slate-200">{item.name}</p>
       <p className="text-xs text-slate-500 tabular-nums">
-        {item.width} × {item.depth} × {item.height} m
+        {formatLength(item.width)} × {formatLength(item.depth)} × {formatLength(item.height)}
       </p>
     </div>
   )

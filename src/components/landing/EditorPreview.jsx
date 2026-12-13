@@ -78,8 +78,8 @@ const EditorPreview = ({ scene, playing = true }) => {
 
         {/* the status bar */}
         <div className="flex justify-between border-t border-slate-700/80 px-3 py-1.5 text-[11px] tabular-nums text-slate-500">
-          <span>Living room · 6.0 × 4.0 m</span>
-          <span>Area 24.0 m² · 100%</span>
+          <span>Living room · 20 × 13 ft</span>
+          <span>Area 260 sq ft · 100%</span>
         </div>
       </div>
     </div>

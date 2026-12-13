@@ -18,6 +18,7 @@ import rooms from './roomDrawingRooms.jsx'
 import { iso, toPoints, wallsOf, progress, easeOut, easeInOut, easeOutBack } from './roomDrawingMath.jsx'
 import { Box, Piece, Wall } from './roomDrawingParts.jsx'
 import { GRID, depthOf, openingFace } from './roomDrawingHelpers.jsx'
+import { toFeet } from '../../lib/units.jsx'
 
 const WALL_HEIGHT = 2.4
 const LOW_WALL = 0.35 // front walls stay low so they do not hide the room
@@ -167,7 +168,7 @@ const StepScene = ({ stage, p }) => {
         const shown = progress(labels, 0.82 + i * 0.04, 0.1)
         if (shown === 0) return null
         const [sx, sy] = iso(wall.mid[0] + wall.nx * 0.55, wall.mid[1] + wall.ny * 0.55)
-        const text = wall.length.toFixed(1) + ' m'
+        const text = toFeet(wall.length, 0) + ' ft'
         const width = text.length * 7 + 14
         return (
           <g key={i} opacity={shown} transform={`translate(${sx} ${sy}) scale(${0.6 + 0.4 * easeOutBack(shown)})`}>

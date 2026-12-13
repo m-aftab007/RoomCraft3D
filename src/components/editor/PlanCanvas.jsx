@@ -13,6 +13,7 @@ import useRoomStore from '../../store/useRoomStore.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
 import drawPlan from '../../canvas/drawPlan.jsx'
 import useThemeStore from '../../store/useThemeStore.jsx'
+import { feet } from '../../lib/units.jsx'
 import {
   PIXELS_PER_METRE,
   snap,
@@ -26,9 +27,9 @@ import {
 } from '../../canvas/geometry.jsx'
 
 // space kept around the room when it is fitted on screen: some pixels, and
-// a metre on every side for door swings, which reach outside the walls
-const FIT_MARGIN = 60
-const FIT_EXTRA = 1
+// two feet on every side for door swings, which reach outside the walls
+const FIT_MARGIN = 40
+const FIT_EXTRA = feet(2)
 // the furthest a fit zooms in, so a single small piece does not fill the screen
 const FIT_MAX_ZOOM = 2
 
@@ -74,8 +75,17 @@ const PlanCanvas = () => {
 
   const scale = PIXELS_PER_METRE * zoom // pixels per metre right now
 
+  // Where a wall corner lands for a mouse position: on an existing corner
+  // when the mouse is within ten pixels of one, so new walls join old ones
+  // exactly (also corners of projects drawn before the grid was in feet),
+  // otherwise on the nearest grid point.
+  const cornerAt = (point) => {
+    const corner = findCornerAt(point, walls, 10 / scale)
+    return corner ? { ...corner } : { x: snap(point.x), y: snap(point.y) }
+  }
+
   // previews of what the next click would add
-  const snapPoint = tool === 'wall' ? { x: snap(cursor.x), y: snap(cursor.y) } : null
+  const snapPoint = tool === 'wall' ? cornerAt(cursor) : null
   const draft = snapPoint && draftStart ? { start: draftStart, end: snapPoint } : null
   const ghost =
     tool === 'door' || tool === 'window' ? placeOpening(tool, cursor, walls, openings) : null
@@ -192,7 +202,7 @@ const PlanCanvas = () => {
     const point = toPlan(e.clientX, e.clientY)
 
     if (tool === 'wall') {
-      const corner = { x: snap(point.x), y: snap(point.y) }
+      const corner = cornerAt(point)
       if (draftStart && !samePoint(corner, draftStart)) addWall(draftStart, corner)
       // the next wall starts at this corner, so a room is drawn in one go
       setDraftStart(corner)
@@ -279,8 +289,7 @@ const PlanCanvas = () => {
     // The button came up on a different corner than it went down on, so the
     // wall was drawn by dragging. That wall is finished and the chain ends.
     if (tool === 'wall' && draftStart) {
-      const point = toPlan(e.clientX, e.clientY)
-      const corner = { x: snap(point.x), y: snap(point.y) }
+      const corner = cornerAt(toPlan(e.clientX, e.clientY))
       if (!samePoint(corner, draftStart)) {
         addWall(draftStart, corner)
         setDraftStart(null)
