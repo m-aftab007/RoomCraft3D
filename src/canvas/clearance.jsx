@@ -26,7 +26,7 @@ export const pieceCorners = (piece) => {
 // separates them. It is enough to try the directions square to each side
 // (the "separating axis" test): if both shapes' shadows on one of those
 // directions do not meet, they do not overlap.
-const overlap = (a, b, slack) => {
+export const overlap = (a, b, slack) => {
   for (const shape of [a, b]) {
     for (let i = 0; i < shape.length; i++) {
       const p = shape[i]

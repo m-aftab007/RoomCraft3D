@@ -9,6 +9,7 @@
 // (Messages like "Link copied" are toasts, see lib/toast.)
 
 import { useMemo } from 'react'
+import LayoutReview from './LayoutReview.jsx'
 import Icon from '../Icon.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
 import useRoomStore, { hasUnsavedChanges } from '../../store/useRoomStore.jsx'
@@ -67,6 +68,7 @@ const StatusBar = () => {
       </div>
 
       <div className="flex items-center gap-3">
+        <LayoutReview />
         <SaveState />
         <Divider />
         <span className="hidden md:inline">Grid 1 ft · snap 1 in</span>
