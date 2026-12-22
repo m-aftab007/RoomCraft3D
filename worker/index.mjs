@@ -1,11 +1,3 @@
-// Avoid a JS callback per byte on the Workers Free CPU budget.
-function decodeImage(base64) {
-  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(base64)
-  const raw = atob(base64)
-  const bytes = new Uint8Array(raw.length)
-  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i)
-  return bytes
-}
 function timeout(ms) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), ms)
@@ -33,10 +25,16 @@ export default {
     if (request.method !== 'POST') return reply(405,{error:'POST required'})
     const authorization = request.headers.get('Authorization')
     if (!/^Bearer [\w.-]+$/.test(authorization)) return reply(401,{error:'Sign in first'})
-    if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') return reply(415,{error:'Expected JSON'})
+    const editing = imageRequest && request.headers.get('content-type')?.startsWith('multipart/form-data;')
+    if (!editing && request.headers.get('content-type')?.split(';')[0] !== 'application/json') return reply(415,{error:'Expected JSON'})
     const size = Number(request.headers.get('content-length'))
-    if (!size || size > 12000) return reply(413,{error:'Use a smaller room summary'})
-    const data = await request.json().catch(()=>null)
+    if (!size || size > (editing ? 350000 : 12000)) return reply(413,{error:'Request too large'})
+    const form = editing ? await request.formData().catch(()=>null) : null
+    const reference = form?.get('reference')
+    if (editing && (!(reference instanceof Blob) || reference.type !== 'image/jpeg' || !reference.size))
+      return reply(400,{error:'Expected a JPEG reference.'})
+    const data = editing ? {mode:form.get('mode'),prompt:form.get('prompt')} : await request.json().catch(()=>null)
+
     if (imageRequest) {
       if (!['room','furniture'].includes(data?.mode) || typeof data.prompt !== 'string' ||
         !data.prompt.trim() || data.prompt.length > 400) return reply(400,{error:'Choose a mode and describe your design in 400 characters or fewer.'})
@@ -59,12 +57,24 @@ export default {
           : 'Photorealistic interior design photograph: ' + data.prompt.trim() +
             '. Natural proportions, realistic materials and lighting, no people, no lettering.'
         try {
-          const result = await env.AI.run('@cf/black-forest-labs/flux-1-schnell',{prompt,steps:4})
+          let result
+          if (editing) {
+            const fields = new FormData()
+            fields.append('prompt','Edit image 0. Preserve subject identity, materials, proportions and styling unless requested. ' + data.prompt.trim())
+            fields.append('input_image_0',reference,'reference.jpg')
+            fields.append('width','1024')
+            fields.append('height','1024')
+            const encoded = new Response(fields)
+            result = await env.AI.run('@cf/black-forest-labs/flux-2-klein-4b',{
+              multipart:{body:encoded.body,contentType:encoded.headers.get('content-type')}
+            })
+          } else {
+            result = await env.AI.run('@cf/black-forest-labs/flux-1-schnell',{prompt,steps:4})
+          }
           if (!result?.image) return reply(502,{error:'No image returned. Try another description.'})
-          const bytes = decodeImage(result.image)
-          const type = bytes[0] === 137 ? 'image/png' : bytes[0] === 255 ? 'image/jpeg' : null
-          if (!type) return reply(502,{error:'Unsupported image format.'})
-          return new Response(bytes,{headers:{...headers,'Content-Type':type,'X-Content-Type-Options':'nosniff'}})
+          // Let the browser decode FLUX output. Avoid copying pixels in a CPU-limited Worker.
+          return new Response(result.image,{headers:{...headers,'Content-Type':'text/plain','X-Content-Type-Options':'nosniff'}})
+
         } catch (error) {
           if (error.status === 429 || /quota|neuron|limit exceeded/i.test(error.message))
             return reply(429,{error:'Free image quota reached. Try again after it resets.'})
