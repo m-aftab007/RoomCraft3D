@@ -141,7 +141,9 @@ export default function ImageStudio({ visible }) {
     </div>}
     {editing && mode==='furniture' && <div className="flex gap-3 text-xs text-blue-300">
       {['Rear','Left','Right'].map(side=><button type="button" disabled={busy || reading} key={side}
-        onClick={()=>setChange('Move the camera to the '+side.toLowerCase()+' of this single object. Keep its color, shape and materials. Show one view only.')}>{side} view</button>)}
+        onClick={()=>setChange(side === 'Rear'
+          ? 'Show this same item directly from behind. Rotate the object 180 degrees so its back faces us. Only the exterior back is visible, with the front hidden. Keep its colors, shape and materials. One centered object on white.'
+          : 'Show a strict '+side.toLowerCase()+' side profile of this object at eye level. Preserve its colors, shape and materials. One centered object on white.')}>{side} view</button>)}
     </div>}
     <div className="flex justify-between">
       <label htmlFor="image-prompt">{editing ? 'Describe the change' : mode === 'furniture' ? 'Describe one piece of furniture' : 'Describe your room'}</label>
@@ -155,7 +157,7 @@ export default function ImageStudio({ visible }) {
       active.current?.abort()
       active.current = null
       setBusy(false)
-    }}>{retry ? 'Connection dropped. Retrying once…' : 'Generating…'} Cancel</button> :
+    }}>{retry ? 'Retrying once (uses another request)…' : 'Generating…'} Cancel</button> :
       <button disabled={reading || !prompt.trim()} className="w-full rounded-lg bg-blue-600 p-2 font-medium text-white hover:bg-blue-500 disabled:opacity-40">
         {editing ? 'Apply change' : image?.prompt === prompt && image.mode === mode ? 'Regenerate' : 'Generate image'}
       </button>}
