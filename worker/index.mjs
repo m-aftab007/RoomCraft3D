@@ -51,8 +51,12 @@ export default {
         if (!env.AI || !env.IMAGE_LIMITER) return reply(503,{error:'Image generation is unavailable.'})
         if (!(await env.IMAGE_LIMITER.limit({key:user.id})).success)
           return reply(429,{error:'Two images per minute. Try again in a minute.'})
+        const description = data.prompt.trim()
+        const detail = /\b(charpai|charpoy|charpayee)\b/i.test(description)
+          ? ' A traditional Pakistani sleeping cot, long rectangular wooden frame on four short legs with a taut interwoven rope sleeping surface.'
+          : ''
         const prompt = data.mode === 'furniture'
-          ? 'Studio product photograph of one piece of furniture: ' + data.prompt.trim() +
+          ? 'Studio product photograph of one piece of furniture: ' + description + detail +
             '. Three-quarter view, full object including all legs, centered with wide margins, pure white seamless background. No people, props, text or watermark.'
           : 'Photorealistic interior design photograph: ' + data.prompt.trim() +
             '. Natural proportions, realistic materials and lighting, no people, no lettering.'
@@ -60,7 +64,8 @@ export default {
           let result
           if (editing) {
             const fields = new FormData()
-            fields.append('prompt','Edit image 0. Preserve subject identity, materials, proportions and styling unless requested. ' + data.prompt.trim())
+            fields.append('prompt','Edit image 0. Preserve its colors, materials, proportions and identity except where explicitly changed. ' +
+              (data.mode === 'furniture' ? 'Exactly one furniture item, one camera angle, one photograph. ' : '') + description + detail)
             fields.append('input_image_0',reference,'reference.jpg')
             fields.append('width','1024')
             fields.append('height','1024')
