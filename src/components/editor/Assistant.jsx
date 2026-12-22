@@ -1,8 +1,9 @@
 import ImageStudio from './ImageStudio.jsx'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ask, payload, roomContext } from '../../lib/assistant.jsx'
 import useRoomStore from '../../store/useRoomStore.jsx'
 
+const ImportModel = lazy(() => import('./ImportModel.jsx'))
 const prompts = ['What should I fix first?', 'Improve walking space', 'Suggest a colour palette']
 
 export default function Assistant({ review }) {
@@ -79,10 +80,11 @@ export default function Assistant({ review }) {
           </div>
         </header>
         <nav aria-label="Assistant tools" className="flex gap-5 border-b border-slate-700 px-4">
-          {['Chat', 'Images'].map(name => <button key={name} aria-pressed={tool === name}
+          {['Chat', 'Images', 'Import GLB'].map(name => <button key={name} aria-pressed={tool === name}
             className="border-b-2 border-transparent py-2 font-medium text-slate-400 aria-pressed:border-blue-400 aria-pressed:text-blue-300"
             onClick={() => setTool(name)}>{name}</button>)}
         </nav>
+        {tool === 'Import GLB' && <Suspense fallback={<p>Loading preview…</p>}><ImportModel close={() => dialog.current.close()} /></Suspense>}
         <ImageStudio visible={tool === 'Images'} />
         {tool === 'Chat' && <>
         <section ref={log} aria-live="polite" className="min-h-24 space-y-3 overflow-y-auto p-4 [overflow-wrap:anywhere]">
