@@ -37,14 +37,35 @@ export function payload(context, question, history) {
   }
 }
 
-export async function ask(body, signal) {
+export function localReview({issues,note,score}) {
+  const findings = issues.slice(0,3).map(title=>'• '+title)
+  if (note) findings.push(note)
+  if (!findings.length) findings.push(score == null ? 'Complete the room outline for a full review.' : 'No layout issues detected.')
+  return ['Local layout review',...findings].join('\n')
+}
+
+export async function chatRequest(send,signal,onRetry) {
+  for (let attempt=0; ; attempt++) {
+    signal.throwIfAborted()
+    try {
+      const response = await send()
+      const result = await response.json().catch(()=>null)
+      if (response.ok && result?.answer) return result.answer
+      if (attempt || ![502,503,504].includes(response.status))
+        throw Error(result?.error || 'Chat service unavailable.')
+    } catch (err) {
+      if (attempt || !(err instanceof TypeError) || signal.aborted) throw err
+    }
+    onRetry()
+    await new Promise(resolve=>setTimeout(resolve,1500))
+  }
+}
+
+export async function ask(body, signal, onRetry) {
   const session = (await supabase?.auth.getSession())?.data.session
   if (!session) throw new Error('Sign in again to use the assistant.')
-  const response = await fetch(endpoint, {
+  return chatRequest(()=>fetch(endpoint, {
     method:'POST', redirect:'error', signal, body,
     headers:{'Content-Type':'application/json', Authorization:'Bearer ' + session.access_token}
-  })
-  const result = await response.json()
-  if (!response.ok || !result.answer) throw new Error(result.error || 'No answer available. Try Check layout.')
-  return result.answer
+  }),signal,onRetry)
 }

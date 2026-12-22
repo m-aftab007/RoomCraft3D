@@ -1,6 +1,6 @@
 import ImageStudio from './ImageStudio.jsx'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ask, payload, roomContext } from '../../lib/assistant.jsx'
+import { ask, localReview, payload, roomContext } from '../../lib/assistant.jsx'
 import useRoomStore from '../../store/useRoomStore.jsx'
 
 const ImportModel = lazy(() => import('./ImportModel.jsx'))
@@ -14,6 +14,7 @@ export default function Assistant({ review }) {
   const [context,setContext] = useState(null)
   const [history,setHistory] = useState([])
   const [draft,setDraft] = useState('')
+  const [retry,setRetry] = useState(false)
   const [pending,setPending] = useState('')
   const [error,setError] = useState('')
 
@@ -41,16 +42,18 @@ export default function Assistant({ review }) {
     active.current = controller
     const timer = setTimeout(() => controller.abort(), 38000)
     setError('')
+    setRetry(false)
     setPending(question)
     try {
-      const answer = await ask(payload(context,question,history),controller.signal)
+      const answer = await ask(payload(context,question,history),controller.signal,()=>setRetry(true))
       if (!controller.signal.aborted) {
         setHistory(old => [...old,{question,answer}])
         setDraft('')
       }
     } catch (err) {
-      if (active.current === controller) setError(controller.signal.aborted ? 'Request timed out. Try again.' :
-        err instanceof TypeError ? 'Connection unavailable. Try Check layout.' : err.message)
+      if (active.current === controller) setError(
+        (controller.signal.aborted ? 'Chat timed out.' : err instanceof TypeError ? 'Chat connection unavailable.' : err.message)
+        + '\n\n' + localReview(context.review))
     } finally {
       clearTimeout(timer)
       if (active.current === controller) {
@@ -95,8 +98,8 @@ export default function Assistant({ review }) {
             <p className="ml-auto w-fit max-w-[90%] rounded-xl bg-blue-600 px-3 py-2 text-white">{question}</p>
             <p className="leading-6">{answer}</p>
           </div>)}
-          {pending && <p>Reviewing your room… <button onClick={stop} className="text-blue-300">Cancel</button></p>}
-          {error && <p role="alert" className="text-amber-300">{error}</p>}
+          {pending && <p>{retry ? 'Chat interrupted. Retrying once…' : 'Reviewing your room…'} <button onClick={stop} className="text-blue-300">Cancel</button></p>}
+          {error && <p role="alert" className="whitespace-pre-wrap text-amber-300">{error}</p>}
         </section>
         <form onSubmit={send} className="space-y-3 border-t border-slate-700 p-4">
           <p className="text-xs leading-4 text-slate-400">18+ only. Send shares your question, room geometry, layout review and up to two prior exchanges with Google Gemini. Free-tier data may be reviewed or used for training. Leave out private details.</p>
