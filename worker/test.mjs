@@ -24,3 +24,30 @@ assert.equal((await send()).status,429)
 quota=false
 env.LIMITER.limit=async()=>({success:false})
 assert.equal((await send()).status,429)
+
+const image = async (prompt,mode='furniture')=>{
+  const body=JSON.stringify({prompt,mode})
+  return worker.fetch(new Request('https://example.invalid/generate-image',{
+    method:'POST',headers:{...headers,'Content-Length':String(body.length)},body
+  }),env)
+}
+env.IMAGE_LIMITER={limit:async()=>({success:true})}
+let call
+env.AI={run:async(model,args)=>{call={model,...args};return {image:'/9j/2Q=='}}}
+assert.equal((await image('  ')).status,400)
+assert.equal((await image('chair','other')).status,400)
+auth=false
+assert.equal((await image('chair')).status,401)
+assert.equal(call,undefined)
+auth=true
+const result=await image('velvet chair')
+assert.equal(result.headers.get('content-type'),'image/jpeg')
+assert.match(call.prompt,/velvet chair.*white seamless/)
+assert.equal(call.model,'@cf/black-forest-labs/flux-1-schnell')
+assert.equal(call.steps,4)
+await image('sunny kitchen','room')
+assert.match(call.prompt,/interior design/)
+env.AI.run=async()=>{throw Error('quota exceeded')}
+assert.equal((await image('chair')).status,429)
+env.IMAGE_LIMITER.limit=async()=>({success:false})
+assert.match((await (await image('chair')).json()).error,/Two images/)

@@ -17,7 +17,8 @@ export default {
       const ready = Boolean(env.GEMINI_API_KEY && env.SUPABASE_URL && env.SUPABASE_KEY && env.LIMITER)
       return reply(ready ? 200 : 503,{ready})
     }
-    if (path !== '/assist') return reply(404,{error:'Unknown endpoint'})
+    const imageRequest = path === '/generate-image'
+    if (!imageRequest && path !== '/assist') return reply(404,{error:'Unknown endpoint'})
     if (request.method === 'OPTIONS') return new Response(null,{status:204,headers:{
       ...headers,'Access-Control-Allow-Methods':'POST','Access-Control-Allow-Headers':'Content-Type, Authorization'
     }})
@@ -28,7 +29,10 @@ export default {
     const size = Number(request.headers.get('content-length'))
     if (!size || size > 12000) return reply(413,{error:'Use a smaller room summary'})
     const data = await request.json().catch(()=>null)
-    if (typeof data?.question !== 'string' || !data.question.trim() || data.question.length > 600 ||
+    if (imageRequest) {
+      if (!['room','furniture'].includes(data?.mode) || typeof data.prompt !== 'string' ||
+        !data.prompt.trim() || data.prompt.length > 400) return reply(400,{error:'Choose a mode and describe your design in 400 characters or fewer.'})
+    } else if (typeof data?.question !== 'string' || !data.question.trim() || data.question.length > 600 ||
       !data.room || typeof data.room !== 'object' || Array.isArray(data.room)) return reply(400,{error:'Provide a room and question'})
     try {
       const auth = await fetch(env.SUPABASE_URL + '/auth/v1/user',{
@@ -37,6 +41,28 @@ export default {
       if (!auth.ok) return reply(auth.status >= 500 ? 503 : 401,{error:'Could not verify session'})
       const user = await auth.json()
       if (!user.id || user.is_anonymous || !user.email_confirmed_at) return reply(403,{error:'Verified account required'})
+      if (imageRequest) {
+        if (!env.AI || !env.IMAGE_LIMITER) return reply(503,{error:'Image generation is unavailable.'})
+        if (!(await env.IMAGE_LIMITER.limit({key:user.id})).success)
+          return reply(429,{error:'Two images per minute. Try again in a minute.'})
+        const prompt = data.mode === 'furniture'
+          ? 'Studio product photograph of one piece of furniture: ' + data.prompt.trim() +
+            '. Three-quarter view, full object including all legs, centered with wide margins, pure white seamless background. No people, props, text or watermark.'
+          : 'Photorealistic interior design photograph: ' + data.prompt.trim() +
+            '. Natural proportions, realistic materials and lighting, no people, no lettering.'
+        try {
+          const result = await env.AI.run('@cf/black-forest-labs/flux-1-schnell',{prompt,steps:4})
+          if (!result?.image) return reply(502,{error:'No image returned. Try another description.'})
+          const bytes = Uint8Array.from(atob(result.image), c => c.charCodeAt(0))
+          const type = bytes[0] === 137 ? 'image/png' : bytes[0] === 255 ? 'image/jpeg' : null
+          if (!type) return reply(502,{error:'Unsupported image format.'})
+          return new Response(bytes,{headers:{...headers,'Content-Type':type,'X-Content-Type-Options':'nosniff'}})
+        } catch (error) {
+          if (error.status === 429 || /quota|neuron|limit exceeded/i.test(error.message))
+            return reply(429,{error:'Free image quota reached. Try again after it resets.'})
+          return reply(503,{error:'Image service unavailable. Please try again later.'})
+        }
+      }
       if (!env.GEMINI_API_KEY) return reply(503,{error:'Assistant not configured'})
       if (!(await env.LIMITER.limit({key:user.id})).success) return reply(429,{error:'Wait a minute before asking again'})
       const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',{
