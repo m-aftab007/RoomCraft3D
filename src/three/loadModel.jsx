@@ -1,3 +1,4 @@
+import { inspectGlb, readAsset, saveAsset } from './localGlb.mjs'
 // Loads the GLTF furniture models from public/models.
 //
 // The models are Draco compressed, which makes the files much smaller but
@@ -17,13 +18,45 @@ loader.setDRACOLoader(draco)
 // Every model is downloaded only once. The cache holds the promise, not the
 // finished model, so two sofas asked for at the same moment share a single
 // download instead of starting two.
-const cache = {}
+const cache = new Map()
+
+async function parse(bytes) {
+  inspectGlb(bytes)
+  const local = new GLTFLoader(new THREE.LoadingManager().setURLModifier(url => {
+    if (!url.startsWith('blob:')) throw Error('External resources are disabled.')
+    return url
+  }))
+  local.setDRACOLoader(draco)
+  const {scene} = await local.parseAsync(bytes,'')
+  let triangles = 0
+  scene.traverse(node => {
+    if (node.isMesh) triangles += (node.geometry.index || node.geometry.attributes.position).count / 3 * (node.count || 1)
+  })
+  if (!triangles || triangles > 500000) throw Error('Use a model with 1 to 500,000 triangles.')
+  return scene
+}
+
+export async function importModel(file) {
+  if (!/\.glb$/i.test(file.name) || file.size > 12*1024*1024) throw Error('Choose a .glb file up to 12 MB.')
+  const bytes = await file.arrayBuffer()
+  const scene = await parse(bytes)
+  const size = new THREE.Box3().setFromObject(scene,true).getSize(new THREE.Vector3())
+  if (![size.x,size.y,size.z].every(n=>Number.isFinite(n) && n>0)) throw Error('Model needs three measurable dimensions.')
+  const model = await saveAsset(bytes)
+  cache.set(model,Promise.resolve(scene))
+  const scale = Math.max(...size.toArray()) > 10 ? 1/Math.max(...size.toArray()) : 1
+  return {id:'custom-glb',name:file.name.slice(0,-4).slice(0,45) || 'Imported model',model,
+    width:size.x*scale,depth:size.z*scale,height:size.y*scale}
+}
 
 const loadModel = (name) => {
-  if (!cache[name]) {
-    cache[name] = loader.loadAsync(`/models/${name}.glb`).then((gltf) => gltf.scene)
+  if (!cache.has(name)) {
+    const pending = /^local-[a-f0-9]{64}$/.test(name)
+      ? readAsset(name).then(parse)
+      : loader.loadAsync('/models/' + name + '.glb').then(gltf => gltf.scene)
+    cache.set(name,pending.catch(error => { cache.delete(name); throw error }))
   }
-  return cache[name]
+  return cache.get(name)
 }
 
 // Makes a copy of a loaded model that is exactly as large as the piece.
