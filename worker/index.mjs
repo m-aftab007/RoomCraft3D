@@ -1,3 +1,11 @@
+// Avoid a JS callback per byte on the Workers Free CPU budget.
+function decodeImage(base64) {
+  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(base64)
+  const raw = atob(base64)
+  const bytes = new Uint8Array(raw.length)
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i)
+  return bytes
+}
 function timeout(ms) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), ms)
@@ -53,7 +61,7 @@ export default {
         try {
           const result = await env.AI.run('@cf/black-forest-labs/flux-1-schnell',{prompt,steps:4})
           if (!result?.image) return reply(502,{error:'No image returned. Try another description.'})
-          const bytes = Uint8Array.from(atob(result.image), c => c.charCodeAt(0))
+          const bytes = decodeImage(result.image)
           const type = bytes[0] === 137 ? 'image/png' : bytes[0] === 255 ? 'image/jpeg' : null
           if (!type) return reply(502,{error:'Unsupported image format.'})
           return new Response(bytes,{headers:{...headers,'Content-Type':type,'X-Content-Type-Options':'nosniff'}})
