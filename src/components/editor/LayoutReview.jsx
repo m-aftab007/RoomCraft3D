@@ -1,3 +1,4 @@
+import Assistant from './Assistant.jsx'
 import { useRef, useState } from 'react'
 import useRoomStore from '../../store/useRoomStore.jsx'
 import { analyze } from '../../canvas/review.jsx'
@@ -50,6 +51,7 @@ export default function LayoutReview() {
   }
   return (
     <>
+      <Assistant review={check} />
       <button type="button" onClick={check} className="rounded px-2 py-1 text-blue-300 hover:bg-slate-800">
         Check layout
       </button>

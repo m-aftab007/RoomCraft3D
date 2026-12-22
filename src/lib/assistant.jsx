@@ -1,0 +1,50 @@
+import catalog from '../data/furniture.jsx'
+import { analyze } from '../canvas/review.jsx'
+import supabase from './supabase.jsx'
+
+const names = new Map(catalog.flatMap(group => group.items.map(item => [item.id, item.name])))
+const endpoint = 'https://roomcraft3d-assistant.haadi42234.workers.dev/assist'
+const round = number => Math.round(number * 1000) / 1000
+
+// Build an allowlist instead of sending the store, project IDs or custom labels.
+export function roomContext({ walls, openings, furniture }) {
+  const pieces = furniture.map(p => ({ ...p, name: names.get(p.itemId) || 'Item' }))
+  const { score, occupied, reachable, note, issues, move } = analyze({ walls, openings, furniture: pieces })
+  return {
+    units: 'metres, clockwise degrees, x right, y down. Give advice in feet and inches.',
+    walls: walls.map(w => [w.start.x,w.start.y,w.end.x,w.end.y].map(round)),
+    openings: openings.map(o => ({
+      type: o.type === 'door' ? 'door' : 'window',
+      wallIndex: walls.findIndex(w => w.id === o.wallId),
+      offsetFromStart: round(o.offset), width: round(o.width), side: Number(o.side)
+    })),
+    furniture: pieces.map((p,i) => ({
+      number: i+1, type:p.name, x:round(p.x), y:round(p.y), width:round(p.width),
+      depth:round(p.depth), rotation:round(p.rotation), lift:round(p.lift || 0)
+    })),
+    review: { score, occupiedPercent:occupied, reachablePercent:reachable, note,
+      issues:issues.slice(0,8).map(i => i.title), totalIssues:issues.length, suggestedMove:move }
+  }
+}
+
+export function payload(context, question, history) {
+  const previous = history.slice(-2).map(({question,answer}) => ({question,answer}))
+  while (true) {
+    const body = JSON.stringify({ question, room:{ ...context, previous } })
+    if (new TextEncoder().encode(body).length <= 12000) return body
+    if (!previous.length) throw new Error('This plan is too large for chat. Try Check layout instead.')
+    previous.shift()
+  }
+}
+
+export async function ask(body, signal) {
+  const session = (await supabase?.auth.getSession())?.data.session
+  if (!session) throw new Error('Sign in again to use the assistant.')
+  const response = await fetch(endpoint, {
+    method:'POST', redirect:'error', signal, body,
+    headers:{'Content-Type':'application/json', Authorization:'Bearer ' + session.access_token}
+  })
+  const result = await response.json()
+  if (!response.ok || !result.answer) throw new Error(result.error || 'No answer available. Try Check layout.')
+  return result.answer
+}
