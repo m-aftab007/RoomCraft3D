@@ -1,3 +1,4 @@
+import ImageStudio from './ImageStudio.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { ask, payload, roomContext } from '../../lib/assistant.jsx'
 import useRoomStore from '../../store/useRoomStore.jsx'
@@ -5,6 +6,7 @@ import useRoomStore from '../../store/useRoomStore.jsx'
 const prompts = ['What should I fix first?', 'Improve walking space', 'Suggest a colour palette']
 
 export default function Assistant({ review }) {
+  const [tool, setTool] = useState('Chat')
   const dialog = useRef(null)
   const log = useRef(null)
   const active = useRef(null)
@@ -70,12 +72,19 @@ export default function Assistant({ review }) {
       <div className="flex max-h-[90dvh] flex-col">
         <header className="flex items-center justify-between border-b border-slate-700 p-4">
           <div><h2 id="assistant-title" className="text-lg font-semibold">RoomCraft AI</h2>
-            <p className="text-xs text-slate-400">{context?.furniture.length} items · {context?.review.score == null ? 'Partial review' : 'Layout ' + context.review.score + '/100'}</p></div>
+            <p className="text-xs text-slate-400">{context?.furniture.length} {context?.furniture.length === 1 ? 'item' : 'items'} · {context?.review.score == null ? 'Partial review' : 'Layout ' + context.review.score + '/100'}</p></div>
           <div className="flex gap-3 text-xs">
-            <button disabled={!!pending} onClick={()=>{setHistory([]);setError('');setDraft('')}}>Clear chat</button>
+            <button hidden={tool !== 'Chat'} disabled={!!pending} onClick={()=>{setHistory([]);setError('');setDraft('')}}>Clear chat</button>
             <button onClick={()=>dialog.current.close()} className="rounded-md bg-slate-700 px-3 py-2">Close</button>
           </div>
         </header>
+        <nav aria-label="Assistant tools" className="flex gap-5 border-b border-slate-700 px-4">
+          {['Chat', 'Images'].map(name => <button key={name} aria-pressed={tool === name}
+            className="border-b-2 border-transparent py-2 font-medium text-slate-400 aria-pressed:border-blue-400 aria-pressed:text-blue-300"
+            onClick={() => setTool(name)}>{name}</button>)}
+        </nav>
+        <ImageStudio visible={tool === 'Images'} />
+        {tool === 'Chat' && <>
         <section ref={log} aria-live="polite" className="min-h-24 space-y-3 overflow-y-auto p-4 [overflow-wrap:anywhere]">
           {!history.length && !pending && <><p>What would you like to change about this room?</p>
             <div className="flex flex-wrap gap-2">{prompts.map(p=><button key={p} onClick={()=>setDraft(p)}
@@ -101,6 +110,7 @@ export default function Assistant({ review }) {
             <button disabled={!!pending || !draft.trim()} className="rounded-lg bg-blue-600 px-5 py-2 font-medium text-white disabled:opacity-40">Send</button>
           </div>
         </form>
+        </>}
       </div>
     </dialog>
   </>
