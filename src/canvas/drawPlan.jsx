@@ -11,7 +11,7 @@
 import { GRID_LINE, MAJOR_EVERY, PIXELS_PER_METRE, pointOnWall, wallLength } from './geometry.jsx'
 import { formatLength } from '../lib/units.jsx'
 import wallSides, { acrossRange, wallBand, wallBands } from './wallSides.jsx'
-import { gaps, hitsWall } from './clearance.jsx'
+import { gaps, hitsAny, obstacles } from './clearance.jsx'
 
 // One set of colours for each theme (see useThemeStore), matching the rest
 // of the site: navy blueprint paper in the dark theme, soft mist in the
@@ -333,9 +333,9 @@ const drawPlan = (ctx, size, scene) => {
   const sideOf = (wall) => sides.get(wall.id)
 
   // furniture first, so walls are drawn over it where they touch; a piece
-  // standing in a wall is red (clearance.jsx)
+  // standing in a wall or in another piece is red (clearance.jsx)
   for (const piece of furniture) {
-    drawFurniture(ctx, piece, colorOf(piece, colors.furniture), px, colors, hitsWall(piece, bands))
+    drawFurniture(ctx, piece, colorOf(piece, colors.furniture), px, colors, hitsAny(piece, obstacles(piece, bands, furniture)))
   }
   for (const wall of walls) drawWall(ctx, wall, sideOf(wall), colorOf(wall, colors.wall), px)
   if (draft) drawDraft(ctx, draft, colors.preview, px)
@@ -346,7 +346,7 @@ const drawPlan = (ctx, size, scene) => {
     drawOpening(ctx, wall, sideOf(wall), opening, colorOf(opening, colors.opening), px, colors)
   }
   if (ghost) drawOpening(ctx, wallOf(ghost), sideOf(wallOf(ghost)), ghost, colors.preview, px, colors)
-  if (ghostPiece) drawFurniture(ctx, ghostPiece, colors.preview, px, colors, hitsWall(ghostPiece, bands))
+  if (ghostPiece) drawFurniture(ctx, ghostPiece, colors.preview, px, colors, hitsAny(ghostPiece, obstacles(ghostPiece, bands, furniture)))
 
   // the free space around the selected piece, to the nearest wall or piece
   const selectedPiece = furniture.find((piece) => piece.id === selectedId)

@@ -1,20 +1,22 @@
-// The Export button: one zip file with three things in it
+// The Export button: one zip file with four things in it
 //   floor-plan-2d.png   the 2D plan as a picture (canvas/planPng)
 //   room-3d.png         a large 3D picture from the "perfect angle"
 //                       (three/photoCamera), with models, colours, shadows
 //   floor-plan.svg      the plan as a vector drawing that also carries the
 //                       whole design, so it can be imported again
+//   design.json         the whole design as plain data, also for Import
 //
 // This file is loaded only when Export is clicked (see TopBar), because it
 // brings Three.js and the zip library with it.
 //
 // The zip is made with fflate, a small zip library. PNG pictures are
 // already compressed, so they are stored as they are (level 0); only the
-// SVG, which is text, is compressed.
+// SVG and the JSON, which are text, are compressed.
 
 import { zipSync, strToU8 } from 'fflate'
 import planPng from '../canvas/planPng.jsx'
 import planSvg from './planSvg.jsx'
+import { designJson } from './designFile.jsx'
 import renderRoom from '../three/renderRoom.jsx'
 import aimPhotoCamera from '../three/photoCamera.jsx'
 
@@ -47,6 +49,7 @@ const exportZip = async (design) => {
   const files = {
     'floor-plan-2d.png': [await bytesOf(plan), { level: 0 }],
     'floor-plan.svg': strToU8(planSvg(design)),
+    'design.json': strToU8(designJson(design)),
   }
   if (photo) files['room-3d.png'] = [await bytesOf(photo), { level: 0 }]
 

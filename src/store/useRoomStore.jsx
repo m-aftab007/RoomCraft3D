@@ -164,6 +164,50 @@ const useRoomStore = create((set) => ({
       })),
     })),
 
+  // Gives a wall a new length by moving its end corner along the wall. The
+  // corner stays shared with the next wall. When that next wall turns off
+  // at an angle, the whole of it moves over instead of only its end, so a
+  // rectangular room stays rectangular: making the top wall of a 12 x 10 ft
+  // room 13 ft also makes the bottom wall 13 ft, and the side walls keep
+  // their 10 ft. Doors and windows are kept on their walls.
+  setWallLength: (id, length) =>
+    set((state) => {
+      const wall = state.walls.find((w) => w.id === id)
+      if (!wall || length < 0.1) return {}
+      const old = Math.hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y)
+      if (old === 0) return {}
+      const shift = { x: ((wall.end.x - wall.start.x) / old) * (length - old), y: ((wall.end.y - wall.start.y) / old) * (length - old) }
+      const moved = (p) => ({ x: p.x + shift.x, y: p.y + shift.y })
+
+      // the corners that move: the end, and the far end of a next wall that turns off
+      const next = state.walls.filter((w) => w.id !== id && (samePoint(w.start, wall.end) || samePoint(w.end, wall.end)))
+      const corners = [wall.end]
+      if (next.length === 1) {
+        const far = samePoint(next[0].start, wall.end) ? next[0].end : next[0].start
+        const nx = far.x - wall.end.x
+        const ny = far.y - wall.end.y
+        // parallel to the wall (it just carries on) means only the end moves
+        const across = Math.abs(nx * shift.y - ny * shift.x) > 1e-9
+        if (across && !samePoint(far, wall.start)) corners.push(far)
+      }
+      const moves = (p) => corners.some((c) => samePoint(c, p))
+      const walls = state.walls.map((w) => ({
+        ...w,
+        start: moves(w.start) ? moved(w.start) : w.start,
+        end: moves(w.end) ? moved(w.end) : w.end,
+      }))
+
+      // a door or window on a wall that got shorter is pulled back onto it
+      const lengthOf = (w) => Math.hypot(w.end.x - w.start.x, w.end.y - w.start.y)
+      const openings = state.openings.map((o) => {
+        const w = walls.find((x) => x.id === o.wallId)
+        if (!w) return o
+        const offset = Math.min(Math.max(o.offset, o.width / 2), Math.max(o.width / 2, lengthOf(w) - o.width / 2))
+        return offset === o.offset ? o : { ...o, offset }
+      })
+      return { ...remember(state), walls, openings }
+    }),
+
   // slides a door or window to a new place on its wall
   moveOpening: (id, offset) =>
     set((state) => ({

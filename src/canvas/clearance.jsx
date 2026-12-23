@@ -1,5 +1,7 @@
-// Does furniture fit? Two checks for the 2D plan:
-//   hitsWall  is a piece standing inside a wall (it is then drawn red)
+// Does furniture fit? Checks for the 2D plan and the 3D drag:
+//   hitsWall  is a piece standing inside a wall
+//   obstacles / hitsAny  the walls and the other pieces a piece must keep
+//             out of, and whether it is in one (it is then drawn red)
 //   gaps      the free space from the selected piece to the nearest wall or
 //             piece on each of its four sides (drawn as measuring lines)
 //
@@ -48,6 +50,21 @@ const overlap = (a, b, slack) => {
 export const hitsWall = (piece, bands) => {
   const corners = pieceCorners(piece)
   return bands.some((band) => overlap(corners, band, 0.005))
+}
+
+// A rug lies under other things, and things hung on a wall (lift) are above
+// what stands below them, so neither takes up floor space.
+const solid = (piece) => piece.height >= 0.05 && !(piece.lift > 0)
+
+// The shapes a piece must keep out of: every wall strip, and for a piece
+// that stands on the floor, every other piece that does too.
+export const obstacles = (piece, bands, furniture) =>
+  solid(piece) ? [...bands, ...furniture.filter((p) => p.id !== piece.id && solid(p)).map(pieceCorners)] : bands
+
+// is the piece inside any of the shapes (from obstacles)
+export const hitsAny = (piece, shapes) => {
+  const corners = pieceCorners(piece)
+  return shapes.some((shape) => overlap(corners, shape, 0.005))
 }
 
 // Where a ray from `origin` going `dir` (length 1) first crosses the side

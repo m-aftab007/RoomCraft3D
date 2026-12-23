@@ -1,7 +1,8 @@
 // Selecting and moving furniture in the 3D view with the mouse.
 //
 //   click a piece          select it (the same selection as in the 2D plan)
-//   drag a piece           slide it across the floor
+//   drag a piece           slide it across the floor; it stops at walls and
+//                          other pieces, and slides along one it is pushed against
 //   click empty space      clear the selection
 //   drag empty space       turn the camera, as before (OrbitControls)
 //
@@ -17,8 +18,46 @@
 import * as THREE from 'three'
 import useRoomStore from '../store/useRoomStore.jsx'
 import useEditorStore from '../store/useEditorStore.jsx'
+import { wallBands } from '../canvas/wallSides.jsx'
+import { hitsAny, obstacles } from '../canvas/clearance.jsx'
 
 const CLICK_DISTANCE = 4 // pixels the mouse may move and still count as a click
+
+const STEP = 0.02 // metres: a move is checked every 2 cm along its way
+
+// Where a dragged piece may go when the mouse asks for (x, z), or null when
+// it cannot move at all. The way there is checked in small steps, not only
+// the end, so a piece never jumps over a wall or another piece to the free
+// space behind it. A piece that is stopped first tries to go the rest of the
+// way sideways or forwards only, so pushed against a wall at an angle it
+// slides along it instead of sticking. A piece that already stands in
+// something (put there in the 2D plan, where it shows red) moves freely, so
+// it can be pulled out. The plan's y is the 3D view's z.
+const allowedMove = (drag, x, z) => {
+  const { piece, shapes, holder } = drag
+  if (!piece) return { x, z }
+  const clear = (px, pz) => !hitsAny({ ...piece, x: px, y: pz }, shapes)
+  const from = { x: holder.position.x, z: holder.position.z }
+  if (!clear(from.x, from.z)) return { x, z }
+
+  // the furthest clear point on the straight way from `a` to `b`
+  const reach = (a, b) => {
+    const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / STEP))
+    let last = a
+    for (let i = 1; i <= steps; i++) {
+      const p = { x: a.x + ((b.x - a.x) * i) / steps, z: a.z + ((b.z - a.z) * i) / steps }
+      if (!clear(p.x, p.z)) break
+      last = p
+    }
+    return last
+  }
+
+  let at = reach(from, { x, z })
+  // stopped on the way: go on along one axis, then the other
+  at = reach(at, { x, z: at.z })
+  at = reach(at, { x: at.x, z })
+  return at.x === from.x && at.z === from.z ? null : at
+}
 
 // Starts listening to the mouse and returns a function that stops it.
 // getRoom returns the room group being shown, which changes on every rebuild.
@@ -78,11 +117,17 @@ const startSelecting = ({ camera, canvas, getRoom, render }) => {
     // dx and dz remember where on the piece it was grabbed, so it does not
     // jump to put its centre under the mouse
     raycaster.ray.intersectPlane(floor, floorPoint)
+    // the piece's size and turn, and the walls and other pieces it must keep
+    // out of (the same test that makes a piece red in 2D)
+    const { furniture, walls } = useRoomStore.getState()
+    const piece = furniture.find((p) => p.id === holder.userData.pieceId)
     drag = {
       holder,
       dx: holder.position.x - floorPoint.x,
       dz: holder.position.z - floorPoint.z,
       moved: false,
+      piece,
+      shapes: piece ? obstacles(piece, wallBands(walls), furniture) : [],
     }
     canvas.style.cursor = 'grabbing'
   }
@@ -92,8 +137,10 @@ const startSelecting = ({ camera, canvas, getRoom, render }) => {
 
     if (drag) {
       if (!raycaster.ray.intersectPlane(floor, floorPoint)) return // pointing at the sky
-      drag.holder.position.x = floorPoint.x + drag.dx
-      drag.holder.position.z = floorPoint.z + drag.dz
+      const at = allowedMove(drag, floorPoint.x + drag.dx, floorPoint.z + drag.dz)
+      if (!at) return // every way forward is into a wall: stay put
+      drag.holder.position.x = at.x
+      drag.holder.position.z = at.z
       drag.moved = true
       render()
       return

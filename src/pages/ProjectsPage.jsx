@@ -139,7 +139,7 @@ const ProjectsPage = () => {
     }
   }
 
-  // Import: the user picks an SVG made by Export. Its design becomes a new
+  // Import: the user picks the SVG or the JSON made by Export. Its design becomes a new
   // project, with a 3D picture for its card, and opens in the editor.
   const handleImport = async (e) => {
     const file = e.target.files[0]
@@ -207,11 +207,11 @@ const ProjectsPage = () => {
           </div>
           <div className="flex items-center gap-4">
             {/* the file picker is hidden; the button opens it */}
-            <input ref={fileInput} type="file" accept=".svg,image/svg+xml" onChange={handleImport} className="hidden" />
+            <input ref={fileInput} type="file" accept=".svg,.json,image/svg+xml,application/json" onChange={handleImport} className="hidden" />
             <PopButton
               small
               quiet
-              title="Open an SVG exported from RoomCraft3D as a new project"
+              title="Open an SVG or JSON file exported from RoomCraft3D as a new project"
               onClick={() => fileInput.current.click()}
             >
               <Icon name="share" className="h-3.5 w-3.5" />

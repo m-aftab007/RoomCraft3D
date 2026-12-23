@@ -12,17 +12,41 @@
 
 import * as THREE from 'three'
 import { WALL_THICKNESS, getBounds } from '../canvas/geometry.jsx'
+import { roomOutlines } from '../canvas/wallSides.jsx'
 import buildWalls from './buildWalls.jsx'
 import buildFurniture from './buildFurniture.jsx'
 import dispose from './dispose.jsx'
 
 // onChange is called when a furniture model has finished loading and has
 // been put in the room, so the caller knows the picture needs to be made again.
-// tightFloor is for the export photo: the floor then ends where the walls
-// end, so no ground shows around the room. The editor leaves it off and
-// gets a floor a metre wider on every side.
+// tightFloor is for the export photo: a plan with no closed room then gets a
+// floor that ends at the walls. (The grass around the house in the 3D view
+// is not part of the room, see outdoors.jsx.)
 // the colour for the top of the walls: the wall colour, 20% darker
 export const wallTop = (wallColor) => new THREE.Color(wallColor).multiplyScalar(0.8)
+
+const FLOOR_LIFT = 0.005 // floors sit 5 mm above the grass, so the two never flicker into each other
+
+// A flat rectangle lying on the ground, around a box from getBounds, with
+// `margin` added to its width and its depth.
+const sheet = (box, margin, material, lift) => {
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(box.maxX - box.minX + margin, box.maxY - box.minY + margin), material)
+  mesh.rotation.x = -Math.PI / 2 // a plane is made standing up, this lays it down
+  mesh.position.set((box.minX + box.maxX) / 2, lift, (box.minY + box.maxY) / 2)
+  mesh.receiveShadow = true
+  return mesh
+}
+
+// One room's floor, cut to the room's outline. A Shape is drawn flat (x and
+// y); laying it down turns its y into -z, so the plan's y goes in as -y.
+const roomFloor = (corners, material) => {
+  const shape = new THREE.Shape(corners.map((p) => new THREE.Vector2(p.x, -p.y)))
+  const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), material)
+  mesh.rotation.x = -Math.PI / 2
+  mesh.position.y = FLOOR_LIFT
+  mesh.receiveShadow = true
+  return mesh
+}
 
 const buildRoom = ({ walls, openings, furniture, wallColor, floorColor, tightFloor = false }, onChange) => {
   const room = new THREE.Group()
@@ -39,18 +63,18 @@ const buildRoom = ({ walls, openings, furniture, wallColor, floorColor, tightFlo
   room.userData.topMaterial = topMaterial
   room.userData.floorMaterial = floorMaterial
 
-  // the floor is a flat sheet a little larger than the room
-  const tight = tightFloor && walls.length > 0
-  const box = getBounds({ walls, furniture: tight ? [] : furniture })
-  const margin = tight ? WALL_THICKNESS * 2 : 2 // walls stand outside the lines: one thickness on each side
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(box.maxX - box.minX + margin, box.maxY - box.minY + margin),
-    floorMaterial
-  )
-  floor.rotation.x = -Math.PI / 2 // a plane is made standing up, this lays it down
-  floor.position.set((box.minX + box.maxX) / 2, 0, (box.minY + box.maxY) / 2)
-  floor.receiveShadow = true
-  room.add(floor)
+  // Every closed room gets a floor of its own shape, inside its walls. A
+  // plan with no closed room yet (a few loose walls, or only furniture)
+  // gets one flat sheet a little larger than everything instead.
+  const outlines = roomOutlines(walls)
+  if (outlines.length > 0) {
+    for (const corners of outlines) room.add(roomFloor(corners, floorMaterial))
+  } else {
+    const tight = tightFloor && walls.length > 0
+    const box = getBounds({ walls, furniture: tight ? [] : furniture })
+    const margin = tight ? WALL_THICKNESS * 2 : 2 // walls stand outside the lines: one thickness on each side
+    room.add(sheet(box, margin, floorMaterial, FLOOR_LIFT))
+  }
 
   room.add(buildWalls(walls, openings, wallMaterial, topMaterial))
   for (const piece of furniture) room.add(buildFurniture(piece, room, onChange))

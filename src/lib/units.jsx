@@ -30,4 +30,23 @@ export const formatLength = (metres) => {
 export const toFeet = (metres, decimals = 1) => (+(metres / FOOT).toFixed(decimals) || 0).toFixed(decimals)
 
 // 11.15 square metres -> 120 sq ft
+// Reads a length the user typed, in feet and inches, and returns metres, or
+// null when it cannot be read. Accepted: 13' 2"   13'2   13 2   13.5   13ft 2in
+// 13'   158"   158in. A plain number is feet.
+export const parseLength = (text) => {
+  const t = String(text)
+    .trim()
+    .toLowerCase()
+    .replace(/feet|foot|ft|[\u2032\u2019]/g, "'")
+    .replace(/inches|inch|in|[\u2033\u201d]/g, '"')
+  const num = '(\\d+(?:\\.\\d+)?)'
+  let m = t.match(new RegExp(`^${num}\\s*'\\s*(?:${num}\\s*"?)?$`))
+  if (m) return feet(+m[1]) + inches(+(m[2] || 0))
+  m = t.match(new RegExp(`^${num}\\s*"$`))
+  if (m) return inches(+m[1])
+  m = t.match(new RegExp(`^${num}(?:\\s+${num})?$`))
+  if (m) return feet(+m[1]) + inches(+(m[2] || 0))
+  return null
+}
+
 export const formatArea = (squareMetres) => `${Math.round(squareMetres / (FOOT * FOOT))} sq ft`

@@ -61,20 +61,24 @@ const findFaces = (walls) => {
   }
 
   const areas = []
+  const outlines = [] // the corners of each face, in walking order
   for (const start of halves) {
     if (start.face !== -1) continue
     const id = areas.length
+    const corners = []
     let twice = 0
     let half = start
     // a guard against a loop that never closes (should not happen)
     for (let steps = 0; half.face === -1 && steps <= halves.length; steps++) {
       half.face = id
+      corners.push(half.from)
       twice += half.from.x * half.to.y - half.to.x * half.from.y
       half = next(half)
     }
     areas.push(twice / 2)
+    outlines.push(corners)
   }
-  return { halves, areas }
+  return { halves, areas, outlines }
 }
 
 // Works out every wall's side. Returns a Map: wall id -> { side, extendStart, extendEnd }
@@ -84,9 +88,10 @@ const findFaces = (walls) => {
 //   extendEnd    past its end corner, so that outside corners are filled in
 const compute = (walls) => {
   const { halves, areas } = findFaces(walls)
-  // With this way of walking, rooms come out with a negative area and the
-  // space around each group of walls with a positive one (y points down).
-  const isOutside = (face) => areas[face] >= -1e-9
+  // With this way of walking, rooms come out with a positive area and the
+  // space around each group of walls with a negative one (or zero, for loose
+  // walls that close nothing).
+  const isOutside = (face) => areas[face] <= 1e-9
 
   const info = new Map()
   for (const wall of walls) {
@@ -96,11 +101,11 @@ const compute = (walls) => {
       continue
     }
     const backward = halves.find((h) => h.wall === wall && !h.forward)
-    // the forward half-edge's face lies on the wall's right (the -n side)
-    const right = forward.face
-    const left = backward.face
+    // the forward half-edge's face lies on the wall's n side, the backward one's on the other
+    const onN = forward.face
+    const offN = backward.face
     let side = 0
-    if (right !== left && isOutside(right) !== isOutside(left)) side = isOutside(left) ? 1 : -1
+    if (onN !== offN && isOutside(onN) !== isOutside(offN)) side = isOutside(onN) ? 1 : -1
     info.set(wall.id, { side, extendStart: 0, extendEnd: 0 })
   }
 
@@ -165,6 +170,14 @@ export const wallBand = (wall, sideInfo) => {
   const from = -sideInfo.extendStart
   const to = length + sideInfo.extendEnd
   return [at(from, a0), at(to, a0), at(to, a1), at(from, a1)]
+}
+
+// The closed rooms of the plan, each as the corners of its inside outline
+// (the drawn lines). The 3D view lays a floor in each one. Walls that do
+// not close a room give no outline.
+export const roomOutlines = (walls) => {
+  const { areas, outlines } = findFaces(walls)
+  return outlines.filter((corners, face) => areas[face] > 1e-9 && corners.length >= 3)
 }
 
 // every wall as its four corners, for the overlap and distance checks

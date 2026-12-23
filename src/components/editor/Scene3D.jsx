@@ -6,13 +6,13 @@
 // store. That is the sync between the views.
 //
 // The work is split in six effects:
+// (around the house: grass, sky and haze, see three/outdoors.jsx)
 //   1. set up Three.js once (renderer, camera, lights, mouse controls)
 //   2. rebuild the room and its wall labels when walls, openings or furniture change
 //   3. repaint walls and floor when their colour changes
 //   4. switch between the orbit camera and walk mode
 //   5. draw the box around the selected piece
 //   6. show or hide the wall measurements
-//   7. follow the colour theme: the canvas stays see-through over the backdrop
 
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
@@ -20,13 +20,13 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js'
 import useRoomStore from '../../store/useRoomStore.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
-import useThemeStore from '../../store/useThemeStore.jsx'
 import startWalking from '../../three/walkControls.jsx'
 import startSelecting from '../../three/selectControls.jsx'
 import showSelection from '../../three/selectionBox.jsx'
 import buildRoom, { disposeRoom, wallTop } from '../../three/buildRoom.jsx'
 import buildLabels, { createLabelGroup } from '../../three/buildLabels.jsx'
 import { measure, addLighting, aimSun, placeCamera } from '../../three/stage.jsx'
+import addOutdoors from '../../three/outdoors.jsx'
 
 const Scene3D = () => {
   const boxRef = useRef(null)
@@ -42,13 +42,11 @@ const Scene3D = () => {
   const floorColor = useRoomStore((state) => state.floorColor)
   const selectedId = useEditorStore((state) => state.selectedId)
   const showMeasurements = useEditorStore((state) => state.showMeasurements)
-  const theme = useThemeStore((state) => state.theme)
 
   // 1. set up, once
   useEffect(() => {
     const box = boxRef.current
 
-    // the background colour is set by effect 7, which knows the theme
     const scene = new THREE.Scene()
 
     // alpha lets the canvas be see-through where there is no background,
@@ -74,15 +72,19 @@ const Scene3D = () => {
 
     // lights, shared with the project card pictures (see three/stage.jsx)
     const sun = addLighting(scene, renderer)
+    // grass, sky and haze around the house; effect 2 fits them to the room
+    const outdoors = addOutdoors(scene, renderer)
 
     // start by looking at the room steeply from above and in front
-    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200)
+    // it sees 1 km far, so the grass reaches the haze at the horizon
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 1000)
     const target = placeCamera(camera, measure(useRoomStore.getState()))
 
     // OrbitControls: drag to turn around the room, wheel to zoom, right drag to move
     const controls = new OrbitControls(camera, renderer.domElement)
     controls.target.copy(target)
     controls.maxPolarAngle = Math.PI / 2 - 0.05 // do not let the camera go under the floor
+    controls.maxDistance = 150 // nor so far away that the house is lost in the haze
     controls.update()
 
     // Nothing moves by itself in the scene, so there is no animation loop.
@@ -108,7 +110,7 @@ const Scene3D = () => {
     })
     observer.observe(box)
 
-    three.current = { scene, sun, camera, controls, render, labels, canvas: renderer.domElement, room: null }
+    three.current = { scene, sun, outdoors, camera, controls, render, labels, canvas: renderer.domElement, room: null }
 
     // clicking and dragging furniture. getRoom is a function because the
     // room is replaced on every rebuild.
@@ -125,6 +127,7 @@ const Scene3D = () => {
       observer.disconnect()
       controls.dispose()
       if (three.current.room) disposeRoom(three.current.room)
+      outdoors.remove()
       renderer.dispose()
       renderer.domElement.remove()
       labelRenderer.domElement.remove() // takes all the label elements with it
@@ -134,7 +137,7 @@ const Scene3D = () => {
 
   // 2. rebuild the room whenever the store changes
   useEffect(() => {
-    const { scene, sun, render } = three.current
+    const { scene, sun, outdoors, render } = three.current
 
     // Throw the old room away and build a new one. Rebuilding everything is
     // simpler than finding out what changed, and fast enough for one room.
@@ -159,8 +162,9 @@ const Scene3D = () => {
     // the label itself is removed (see buildLabels).
     buildLabels(three.current.labels, walls)
 
-    // the sun follows the room's new size, see three/stage.jsx
+    // the sun, the grass and the haze follow the room's new size, see three/stage.jsx
     aimSun(sun, measure({ walls, furniture }))
+    outdoors.fit(measure({ walls, furniture }))
 
     render()
   }, [walls, openings, furniture])
@@ -212,16 +216,6 @@ const Scene3D = () => {
     labels.visible = showMeasurements && cameraMode === 'orbit'
     render()
   }, [showMeasurements, cameraMode])
-
-  // 7. no sky colour in either theme: the canvas is see-through, so the
-  //    editor's backdrop (.app-backdrop in index.css, navy or mist) shows
-  //    around the room, the same as on the 2D plan. Only a repaint is
-  //    needed when the theme changes.
-  useEffect(() => {
-    const { scene, render } = three.current
-    scene.background = null
-    render()
-  }, [theme])
 
   return <div ref={boxRef} className="absolute inset-0" />
 }
