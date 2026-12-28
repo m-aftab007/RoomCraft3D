@@ -71,6 +71,7 @@ const ModelStage = ({ object, size, onPick, nameOf, arriving = false, turning = 
     // turntable, or the hand on the mouse. After that the soft light starts.
     let frame = 0
     let rest = 0
+    let onScreen = true
     const draw = (now) => {
       const t = Math.min(1, (now - state.started) / ARRIVE)
       for (const { mesh, from, home, delay } of state.movers) {
@@ -99,8 +100,16 @@ const ModelStage = ({ object, size, onPick, nameOf, arriving = false, turning = 
     const wake = () => {
       fine.stop()
       clearTimeout(rest)
-      if (!frame) frame = requestAnimationFrame(draw)
+      if (!frame && onScreen) frame = requestAnimationFrame(draw)
     }
+    // nothing is drawn while the page is scrolled to somewhere else
+    const watcher = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting
+      if (onScreen) return wake()
+      cancelAnimationFrame(frame)
+      frame = 0
+    })
+    watcher.observe(box)
     controls.addEventListener('change', wake)
     controls.addEventListener('start', () => {
       controls.autoRotate = false
@@ -152,6 +161,7 @@ const ModelStage = ({ object, size, onPick, nameOf, arriving = false, turning = 
       cancelAnimationFrame(frame)
       clearTimeout(rest)
       observer.disconnect()
+      watcher.disconnect()
       controls.dispose()
       fine.dispose()
       plinth.geometry.dispose()
@@ -184,7 +194,7 @@ const ModelStage = ({ object, size, onPick, nameOf, arriving = false, turning = 
     // above the middle.
     const target = new THREE.Vector3(0, height * 0.46 - reach * 0.08, 0)
     const direction = stage.current.reach ? camera.position.clone().sub(controls.target).normalize() : new THREE.Vector3(0.62, 0.42, 1).normalize()
-    const zoom = stage.current.reach ? camera.position.distanceTo(controls.target) / stage.current.reach : 4.6 * Math.max(1, 1 / camera.aspect)
+    const zoom = stage.current.reach ? camera.position.distanceTo(controls.target) / stage.current.reach : 5 * Math.max(1, 1 / camera.aspect)
     camera.position.copy(target).addScaledVector(direction, reach * zoom)
     controls.target.copy(target)
     controls.minDistance = reach * 1.6

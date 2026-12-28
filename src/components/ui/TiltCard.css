@@ -1,0 +1,67 @@
+/* --x and --y are where the mouse is on the card, from -1 to 1 */
+.tilt {
+  --x: 0;
+  --y: 0;
+  display: block;
+  border-radius: 1.5rem;
+  perspective: 1000px;
+}
+
+.tilt:focus-visible {
+  outline: 2px solid var(--color-brand-400);
+  outline-offset: 4px;
+}
+
+.tilt__card {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  border: 1px solid color-mix(in srgb, var(--color-slate-600) 45%, transparent);
+  border-radius: inherit;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--color-slate-800) 92%, transparent), var(--color-slate-900));
+  box-shadow: 0 24px 50px -30px rgb(0 0 0 / 0.7);
+  transform-style: preserve-3d;
+  transition:
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s;
+}
+
+/* the light on it moves with the mouse */
+.tilt__card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(22rem circle at calc(50% + var(--x) * 50%) calc(50% + var(--y) * 50%), rgb(255 205 122 / 0.2), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.4s;
+  pointer-events: none;
+}
+
+.tilt:hover .tilt__card,
+.tilt:focus-visible .tilt__card {
+  border-color: color-mix(in srgb, var(--color-brand-500) 65%, transparent);
+}
+
+.tilt:hover .tilt__card::before {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tilt__card {
+    transform: rotateX(calc(var(--y) * -6deg)) rotateY(calc(var(--x) * 8deg));
+  }
+
+  .tilt.is-held .tilt__card {
+    transition-duration: 0.14s, 0.3s;
+  }
+
+  .tilt__lift {
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .tilt:hover .tilt__lift {
+    transform: translateZ(46px) scale(1.04);
+  }
+}

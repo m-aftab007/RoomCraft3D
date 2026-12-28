@@ -3,6 +3,9 @@
 // updated), React would leave a blank white screen. This catches the error
 // and shows a short message with a way out instead.
 //
+// fallback is shown instead of that message, for a part of a page that the
+// rest can do without.
+//
 // It has to be a class: catching errors while drawing (getDerivedStateFromError)
 // is the one thing React only offers to class components, not to hooks.
 
@@ -23,6 +26,7 @@ class ErrorBoundary extends Component {
 
   render() {
     if (!this.state.failed) return this.props.children
+    if (this.props.fallback !== undefined) return this.props.fallback
 
     // plain links (not React Router) on purpose: a full page load starts the
     // app fresh, without whatever broke it

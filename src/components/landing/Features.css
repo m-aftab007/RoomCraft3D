@@ -33,47 +33,76 @@
   will-change: transform;
 }
 
-/* Bigger cards than the card's own size (FeatureCard.css), with more room
-   inside and larger text. */
+/* Bigger cards than the card's own size (FeatureCard.css): the words at the
+   top, the picture below them. A pair has to fit on a low laptop screen too,
+   with the heading above it and the dots below. */
 .features-stage .feature-card {
-  min-height: 330px;
-  padding: 28px 32px;
+  display: flex;
+  flex-direction: column;
+  height: clamp(320px, calc(100vh - 18.5rem), 540px);
+  padding: 26px 30px 14px;
 }
 
 /* the card's hover circle waits just below the card; the card is taller
    here, so it waits lower (hover still lifts it to the top) */
 .features-stage .feature-card__bubble {
-  top: 22rem;
+  top: 37rem;
+}
+
+.features-stage .feature-card__words {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 16px;
 }
 
 .features-stage .feature-card__icon {
-  width: 72px;
-  height: 72px;
+  width: 52px;
+  height: 52px;
 }
 
 .features-stage .feature-card__title {
-  font-size: 1.6rem;
-  margin-top: 22px;
+  margin: 0;
+  font-size: 1.5rem;
 }
 
 .features-stage .feature-card__text {
-  font-size: 17px;
-  line-height: 1.6;
+  grid-column: 1 / -1;
+  max-width: 34rem;
+  margin: 14px 0 6px;
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+/* a card grows less than the original, or the picture leaves the screen */
+.features-stage .feature-card:hover {
+  transform: scale(1.03);
 }
 
 /* On a phone the two cards of a pair stand one under the other and must
-   both fit on the screen, so they stay closer to the normal size. */
+   both fit on the screen. */
 @media (max-width: 639px) {
+  .features-pin {
+    padding: 1.25rem 0;
+  }
+  .features-pair {
+    gap: 1.25rem;
+  }
   .features-stage .feature-card {
-    min-height: 0;
-    padding: 20px 22px;
+    height: clamp(215px, calc(50vh - 7rem), 330px);
+    padding: 16px 18px 8px;
+  }
+  .features-stage .feature-card__icon {
+    display: none;
   }
   .features-stage .feature-card__title {
-    font-size: 1.3rem;
-    margin-top: 12px;
+    grid-column: 1 / -1;
+    font-size: 1.2rem;
   }
   .features-stage .feature-card__text {
-    font-size: 15px;
+    margin: 6px 0 4px;
+    font-size: 14px;
+    line-height: 1.45;
   }
 }
 

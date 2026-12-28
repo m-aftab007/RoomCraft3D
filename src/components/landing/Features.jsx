@@ -1,6 +1,7 @@
 // Grid of the six main features.
 // Every card describes something the proposal commits to, so the page does
-// not promise more than the project delivers.
+// not promise more than the project delivers. The pictures are rooms and
+// furniture made with the app (tools/makeLanding.jsx), not stock photos.
 //
 // The cards come two at a time. The section stays pinned on the screen
 // while the page scrolls through it, and the three pairs take turns in the
@@ -19,32 +20,38 @@ const features = [
   {
     icon: 'sync',
     title: 'Real-Time 2D/3D Sync',
-    text: 'Changes in the top-down blueprint immediately update the fully rendered 3D space.',
+    text: 'Draw a wall in the plan and it stands in 3D the same moment. Both views show one room, so they always agree.',
+    picture: '/landing/feature-sync.webp',
   },
   {
     icon: 'grid',
     title: 'Furniture Library',
-    text: 'A categorised library of furniture models, including sofas, beds, dining sets, storage, and lighting.',
+    text: 'More than 100 pieces, each in its real size: sofas, beds, wardrobes, dining sets, kitchens, bathrooms and lamps.',
+    picture: '/landing/feature-library.webp',
   },
   {
     icon: 'drop',
     title: 'Material & Color Swap',
-    text: 'Instantly switch between wood grains, fabric textures, and paint colors on any surface.',
+    text: 'Switch between velvet, leather, linen, wood grains and paint colors, on furniture, walls and floors.',
+    picture: '/landing/feature-material.webp',
   },
   {
     icon: 'sun',
     title: 'Realistic Shadows',
-    text: 'A directional sun light and ambient fill with real-time shadow maps.',
+    text: 'Sun and sky light the room while you move. Hold still for a second, and the shadows turn as soft as in a photo.',
+    picture: '/landing/feature-light.webp',
   },
   {
     icon: 'share',
     title: 'Save & Share Instantly',
-    text: 'Generate a link that opens your complete design on any device.',
+    text: 'Your rooms are kept in your account, and one link opens a complete design on any device.',
+    picture: '/landing/feature-share.webp',
   },
   {
     icon: 'download',
     title: 'Export Your Floor Plan',
-    text: 'Download a top-down PNG of your layout.',
+    text: 'Download the measured plan, a PNG photo of the room and a 3D model of it, all in one go.',
+    picture: '/landing/feature-export.webp',
   },
 ]
 

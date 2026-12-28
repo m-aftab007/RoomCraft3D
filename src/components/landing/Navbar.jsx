@@ -17,6 +17,7 @@ import useScrollSpy from './useScrollSpy.jsx'
 const links = [
   { label: 'Home', id: 'top' },
   { label: 'How it works', id: 'how-it-works' },
+  { label: 'AI Studio', id: 'studio' },
   { label: 'Features', id: 'features' },
   { label: "Who it's for", id: 'who-its-for' },
   { label: 'About', id: 'about' },

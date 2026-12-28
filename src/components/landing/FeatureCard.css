@@ -13,7 +13,7 @@
        but its rule looked for an h3 while the title was a div, so the
        title stayed dark on the colour
      - the feature's icon sits in the white circle instead of the picture
-       of a notepad
+       of a notepad, and a real picture of the feature fills the rest
      - the "Read More" button is left out (see the .jsx)
    The class names start with "feature-card" so they cannot clash. */
 
@@ -104,6 +104,26 @@
 .feature-card__text {
   font-size: 15px;
   margin-bottom: 15px;
+}
+
+/* the picture takes the space the words leave, and comes closer on hover */
+.feature-card__picture {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.feature-card__picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.feature-card:hover .feature-card__picture img {
+  transform: scale(1.06);
 }
 
 .feature-card:hover .feature-card__title,
