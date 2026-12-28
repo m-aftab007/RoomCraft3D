@@ -32,7 +32,7 @@ const DemoVideo = ({ open, onClose }) => {
       ) : (
         <video
           src={VIDEO}
-          poster="/brand/preview.png"
+          poster="/brand/preview.jpg"
           controls
           autoPlay
           playsInline
