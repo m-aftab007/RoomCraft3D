@@ -1,6 +1,7 @@
 // The conversation of the Image Studio: say what to draw, then what should be
 // different. The pictures themselves are in store/useImageStore.jsx, oldest
-// first, so the conversation is simply the list of them.
+// first, so the conversation is the list of them, each below all that was
+// said for it.
 //
 //   onFile   called with a picture file of the user's own
 
@@ -93,9 +94,11 @@ const PictureChat = ({ onFile }) => {
     <div className="flex min-h-0 flex-1 flex-col">
       <div ref={log} aria-live="polite" className="thin-scroll min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-5 sm:px-5">
         {!pictures.length && !busy && !problem && <Hello mode={mode} onSay={say} onPicker={openPicker} />}
-        {pictures.map(({ id, url, said, from }) => (
+        {pictures.map(({ id, url, said, asked = [said], from }) => (
           <div key={id} className="space-y-2.5">
-            {said && <Bubble>{said}</Bubble>}
+            {asked.filter(Boolean).map((words, i) => (
+              <Bubble key={i}>{words}</Bubble>
+            ))}
             <button type="button" onClick={() => choose(id)} aria-pressed={id === chosen} className={'studio-rise flex w-full items-center gap-3 rounded-xl border p-1.5 text-left text-xs transition-colors ' + (id === chosen ? 'border-brand-500/60 bg-brand-500/10' : 'border-transparent hover:border-slate-700')}>
               <img src={url} alt="" loading="lazy" className="h-16 w-16 rounded-lg object-cover" />
               <span className="min-w-0 text-slate-400">

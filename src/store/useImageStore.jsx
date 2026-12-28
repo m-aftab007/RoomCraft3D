@@ -1,9 +1,12 @@
 // The Image Studio: the pictures, which one hangs on the wall, and the
 // request that is under way.
 //
-//   pictures   oldest first, [{ id, time, url, width, height, mode, said, text, from }]
-//              said is what the user wrote for it; text describes all that
-//              is in it, with everything that was changed since
+//   pictures   oldest first, [{ id, time, url, width, height, mode, said, asked, text, from, before }]
+//              said is what the user wrote last for it and asked all of it;
+//              text describes all that is in it, with everything that was
+//              changed since. There is one picture of each thing: a change
+//              takes the place of the picture, which is kept in before for
+//              one step back.
 //   chosen     the id of the one on the wall
 //   mode       what a new picture shows: 'furniture' or 'room'
 //   change     true when the next words are about the picture on the wall
@@ -27,10 +30,12 @@ const useImageStore = create((set, get) => {
   let running = null // stops the request
   let loaded = false
 
-  const hang = (picture) => {
-    const one = { id: crypto.randomUUID(), time: Date.now(), ...picture }
-    const all = [...get().pictures, one]
+  // old: the picture whose place it takes, if there is one
+  const hang = (picture, old) => {
+    const one = { ...picture, id: crypto.randomUUID(), time: Date.now() }
+    const all = [...get().pictures.filter(({ id }) => id !== old?.id), one]
     const drop = all.slice(0, -MOST).map(({ id }) => id)
+    if (old) drop.push(old.id)
     changeShelf({ put: one, drop })
     set({ pictures: all.slice(-MOST), chosen: one.id, change: true, mode: one.mode, problem: null })
     return one
@@ -66,6 +71,12 @@ const useImageStore = create((set, get) => {
       })
     },
 
+    // the picture as it was before the last change
+    undo: (id) => {
+      const now = get().pictures.find((one) => one.id === id)
+      if (now?.before) hang(now.before, now)
+    },
+
     // a picture of one's own, as a File
     add: async (file) => {
       if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 15 * 1024 * 1024) throw new Error('Choose a JPG, PNG or WebP picture of up to 15 MB.')
@@ -94,7 +105,14 @@ const useImageStore = create((set, get) => {
           signal: controller.signal,
           onStep: (step, count = 0) => running === controller && set({ busy: { said, step, count } }),
         })
-        if (running === controller) hang({ ...drawn, mode, said, text: picture ? await afterChange(picture.text, text) : text })
+        const shows = picture ? await afterChange(picture.text, text) : text
+        if (running === controller) {
+          // the same words again are another try at the same picture
+          const same = (one) => one.mode === mode && one.said.toLowerCase() === said.toLowerCase()
+          const old = picture || get().pictures.findLast(same)
+          const asked = picture ? [...(picture.asked || [picture.said]), said].filter(Boolean) : [said]
+          hang({ ...drawn, mode, said, asked, text: shows, before: old && { ...old, before: undefined } }, old)
+        }
       } catch (error) {
         if (running === controller) set({ problem: { said, text: error.message } })
       }

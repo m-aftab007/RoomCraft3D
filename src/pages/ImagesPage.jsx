@@ -1,5 +1,6 @@
 // The Image Studio (/studio/images): a picture is drawn from words, changed
-// with more words, and hangs on a gallery wall. A picture of furniture can be
+// with more words, and hangs on a gallery wall. A change takes the place of
+// the picture, so there is one of each thing. A picture of furniture can be
 // turned into a 3D model, and a picture of a room into a room.
 //
 // The pictures are in store/useImageStore.jsx and stay in this browser. How
@@ -21,7 +22,7 @@ const small = 'studio-float flex items-center gap-1.5 px-3 py-2 text-sm font-med
 
 const ImagesPage = () => {
   const navigate = useNavigate()
-  const { pictures, chosen, busy, load, choose, remove, add } = useImageStore()
+  const { pictures, chosen, busy, load, choose, remove, undo, add } = useImageStore()
   const [opening, setOpening] = useState(false)
   const picture = pictures.find(({ id }) => id === chosen) || null
 
@@ -78,6 +79,12 @@ const ImagesPage = () => {
                 <Icon name="trash" className="h-4 w-4" />
                 <span className="sr-only">Remove</span>
               </button>
+              {picture.before && (
+                <button type="button" onClick={() => undo(picture.id)} className={small} title="Go back to the picture before the last change">
+                  <Icon name="undo" className="h-4 w-4" />
+                  <span className="max-sm:sr-only">Undo change</span>
+                </button>
+              )}
               <button type="button" onClick={save} className={small} title="Save the picture as a file">
                 <Icon name="download" className="h-4 w-4" />
                 <span className="max-sm:sr-only">Download</span>
