@@ -79,7 +79,7 @@ const askOurs = async ({ text, mode, picture, signal }) => {
 // ---------- the free pages ----------
 
 const askSpace = async ({ text, mode, picture, signal, onStep }) => {
-  const { output, get } = await callSpace(
+  const { output, fetchFile } = await callSpace(
     picture
       ? {
           base: CHANGE,
@@ -101,7 +101,7 @@ const askSpace = async ({ text, mode, picture, signal, onStep }) => {
   )
   // one page answers with a picture, the other with a list of them
   const file = [output[0]].flat().at(-1)
-  const blob = await (await get(`/file=${(file.image || file).path}`)).blob()
+  const blob = await fetchFile(`/file=${(file.image || file).path}`)
   return new Promise((done, fail) => {
     const reader = new FileReader()
     reader.onload = () => done(reader.result)
@@ -121,8 +121,8 @@ const words = {
 // text      what to draw, or what to change
 // mode      'furniture' or 'room'
 // picture   { url, width, height } to change, or nothing to draw a new one
-// onStep    is told what is going on: 'draw', or 'send', 'line' and 'build' of
-//           the free pages
+// onStep    is told what is going on: 'draw', or the steps of the free pages
+//           (callSpace)
 // Returns { url, width, height, from }
 const draw = async ({ text, mode, picture, signal, onStep }) => {
   let ours

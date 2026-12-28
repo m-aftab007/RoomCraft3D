@@ -7,7 +7,8 @@
 //   chosen     the id of the one on the wall
 //   mode       what a new picture shows: 'furniture' or 'room'
 //   change     true when the next words are about the picture on the wall
-//   busy       { said, step, place } while one is being drawn
+//   busy       { said, step, count } while one is being drawn. count is how
+//              many are before us in the line, or how many percent have arrived
 
 import { create } from 'zustand'
 import { changeShelf, readPictures } from '../pictures/shelf.jsx'
@@ -82,7 +83,7 @@ const useImageStore = create((set, get) => {
       if (!said || busy) return
       const picture = change ? pictures.find(({ id }) => id === chosen) : null
       const controller = (running = new AbortController())
-      set({ busy: { said, step: 'draw', place: null }, problem: null })
+      set({ busy: { said, step: 'draw', count: 0 }, problem: null })
       try {
         const [{ default: draw }, { inEnglish, afterChange }] = await Promise.all([import('../pictures/draw.jsx'), import('../pictures/words.jsx')])
         const text = (await inEnglish(said)).slice(0, 400)
@@ -91,7 +92,7 @@ const useImageStore = create((set, get) => {
           mode,
           picture,
           signal: controller.signal,
-          onStep: (step, place = null) => running === controller && set({ busy: { said, step, place } }),
+          onStep: (step, count = 0) => running === controller && set({ busy: { said, step, count } }),
         })
         if (running === controller) hang({ ...drawn, mode, said, text: picture ? await afterChange(picture.text, text) : text })
       } catch (error) {

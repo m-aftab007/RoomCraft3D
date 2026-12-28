@@ -12,7 +12,7 @@ import callSpace, { whenAgain } from '../lib/space.jsx'
 const BASE = 'https://frogleo-image-to-3d.hf.space'
 const SIZE = 768 // pixels of the square picture that is sent
 const FACES = 40000 // enough for turned legs and buttons, and still quick to draw
-const PATIENCE = 180000 // ms
+const PATIENCE = 180000 // ms for the shape to be built
 
 // Only the furniture is sent, on white, not the room around it. Drawing it
 // anew also drops what cameras hide in a file, like the place it was taken.
@@ -60,11 +60,11 @@ const words = {
   other: 'The free 3D service did not answer as expected. Try again later, or take the clean copy.',
 }
 
-// onStep is told what is happening: 'send', 'line' with the place in the
-// queue, 'build'. Returns the bytes of the .glb file.
+// onStep is told what is happening, see callSpace. Returns the bytes of the
+// .glb file.
 const toShape = async (picture, { signal, onStep }) => {
   try {
-    const { output, get } = await callSpace({
+    const { output, fetchFile } = await callSpace({
       base: BASE,
       name: 'gen_shape',
       files: [{ blob: picture, name: 'furniture.png' }],
@@ -75,7 +75,7 @@ const toShape = async (picture, { signal, onStep }) => {
       onStep,
     })
     const file = output.find((item) => typeof item === 'string' && item.endsWith('.glb'))
-    return await (await get(file.startsWith('/') ? file : `/file=${file}`)).arrayBuffer()
+    return await (await fetchFile(file.startsWith('/') ? file : `/file=${file}`)).arrayBuffer()
   } catch (error) {
     if (signal.aborted) throw error
     const more = error.reason === 'quota' ? ` ${whenAgain(error.cause)} The clean copy always works.` : ''

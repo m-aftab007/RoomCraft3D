@@ -28,23 +28,26 @@ try {
   const { default: callSpace, whenAgain } = await load('/src/lib/space.jsx')
   const page = (prefix, end) => {
     const asked = []
+    const steps = []
     globalThis.fetch = async (url, options = {}) => {
       asked.push(url.slice('https://page.hf.space'.length).replace(/session_hash=.*/, ''))
       if (url.endsWith('/config')) return Response.json({ ...(prefix && { api_prefix: prefix }), dependencies: [{ id: 3, api_name: 'draw' }] })
       if (url.endsWith('/upload')) return Response.json(['/tmp/a.webp'])
       if (url.endsWith('/queue/join')) return Response.json({ event_id: JSON.parse(options.body).fn_index })
       if (url.includes('/queue/data')) return new Response(`data: ${JSON.stringify({ msg: 'estimation', rank: 0 })}\n\ndata: ${JSON.stringify(end)}\n\n`)
-      return new Response('picture')
+      return new Response('picture', { headers: { 'content-length': 7 } })
     }
     const { signal } = new AbortController()
-    return { asked, answer: callSpace({ base: 'https://page.hf.space', name: 'draw', files: [{ blob: new Blob(['x']), name: 'a.webp' }], input: ([file]) => [file.url], signal, onStep() {} }) }
+    const onStep = (step, count) => steps.push(count === undefined ? step : `${step} ${count}`)
+    return { asked, steps, answer: callSpace({ base: 'https://page.hf.space', name: 'draw', files: [{ blob: new Blob(['x']), name: 'a.webp' }], input: ([file]) => [file.url], signal, onStep }) }
   }
   // Gradio 5 and later put everything below a prefix, Gradio 4 did not
   for (const prefix of ['/gradio_api', '']) {
-    const { asked, answer } = page(prefix, { msg: 'process_completed', success: true, output: { data: [{ path: '/tmp/r.png' }] } })
-    const { output, get } = await answer
-    assert.equal(await (await get(`/file=${output[0].path}`)).text(), 'picture')
+    const { asked, steps, answer } = page(prefix, { msg: 'process_completed', success: true, output: { data: [{ path: '/tmp/r.png' }] } })
+    const { output, fetchFile } = await answer
+    assert.equal(await (await fetchFile(`/file=${output[0].path}`)).text(), 'picture')
     assert.deepEqual(asked, ['/config', `${prefix}/upload`, `${prefix}/queue/join`, `${prefix}/queue/data?`, `${prefix}/file=/tmp/r.png`])
+    assert.deepEqual(steps, ['send', 'line', 'line 0', 'fetch 0', 'fetch 100'])
   }
   const full = 'You have exceeded your ZeroGPU quota (60s requested vs. 0s left). Try again in 3:12:05.'
   const error = await page('', { msg: 'process_completed', success: false, output: { error: full } }).answer.catch((why) => why)

@@ -29,25 +29,66 @@ const reasonIn = (text) => {
 }
 
 const json = { 'Content-Type': 'application/json' }
+const STUCK = 30000 // ms without anything new while a file is fetched
 
 //   base       'https://….hf.space'
 //   name       the program of the page, as its API calls it
 //   files      what to upload, [{ blob, name }]
 //   input      makes the list the program is called with; it is given the
 //              uploaded files in the form the page wants them
-//   patience   how long to wait, in ms
-//   onStep     is told what happens: 'send', 'line' with the place in the
-//              queue, 'build'
-// Returns { output, get }: the list the program answers with, and a way to
-// fetch the files it names.
+//   patience   how long to wait for the answer, in ms
+//   onStep     is told what happens: 'send', 'line' and how many are before
+//              us, 'build', 'fetch' and how many percent have arrived
+// Returns { output, fetchFile }: the list the program answers with, and a way
+// to fetch the files it names, as a Blob.
 const callSpace = async ({ base, name, files = [], input, patience = 120000, signal, onStep }) => {
   const limit = AbortSignal.any([signal, AbortSignal.timeout(patience)])
   let root = base
+  const explain = (error, tooLong) => {
+    if (signal.aborted || error.reason) return error
+    if (tooLong) return problem('slow', { cause: error })
+    return problem(error instanceof TypeError ? 'offline' : 'other', { cause: error })
+  }
   const get = async (path, options) => {
     const answer = await fetch(root + path, { ...options, signal: limit, credentials: 'omit' })
     if (!answer.ok) throw problem(answer.status === 429 ? 'busy' : 'other')
     return answer
   }
+
+  // The work is done by now. So on a slow connection a file may take as long
+  // as it needs, as long as some of it keeps coming.
+  const fetchFile = async (path) => {
+    const stuck = new AbortController()
+    let timer
+    const goesOn = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => stuck.abort(), STUCK)
+    }
+    try {
+      onStep('fetch', 0)
+      goesOn()
+      const answer = await fetch(root + path, { signal: AbortSignal.any([signal, stuck.signal]), credentials: 'omit' })
+      if (!answer.ok) throw problem('other')
+      const size = Number(answer.headers.get('content-length'))
+      const news = answer.body.getReader()
+      const parts = []
+      let [arrived, percent] = [0, 0]
+      for (;;) {
+        const { value, done } = await news.read()
+        if (done) return new Blob(parts)
+        goesOn()
+        parts.push(value)
+        arrived += value.length
+        const now = size ? Math.min(100, Math.round((arrived / size) * 100)) : 0
+        if (now !== percent) onStep('fetch', (percent = now))
+      }
+    } catch (error) {
+      throw explain(error, stuck.signal.aborted)
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
   try {
     onStep('send')
     const config = await (await get('/config')).json()
@@ -84,13 +125,11 @@ const callSpace = async ({ base, name, files = [], input, patience = 120000, sig
           const said = message.output?.error || ''
           throw problem(reasonIn(said), { cause: new Error(said) })
         }
-        return { output: message.output.data, get }
+        return { output: message.output.data, fetchFile }
       }
     }
   } catch (error) {
-    if (signal.aborted || error.reason) throw error
-    if (limit.aborted) throw problem('slow', { cause: error })
-    throw problem(error instanceof TypeError ? 'offline' : 'other', { cause: error })
+    throw explain(error, limit.aborted)
   }
 }
 

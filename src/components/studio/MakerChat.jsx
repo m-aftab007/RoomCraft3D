@@ -108,7 +108,7 @@ const MakerChat = ({ onSay, onPhoto }) => {
         {messages.map((message, i) =>
           message.who === 'me' ? (
             <div key={message.id} className="ml-auto w-fit max-w-[88%] rounded-2xl rounded-br-md bg-(image:--brass) p-1.5 text-sm leading-5 font-medium [overflow-wrap:anywhere] text-ink">
-              {message.picture && <img src={message.picture} alt="Your picture" className="piece-photo max-h-44 rounded-xl p-2" />}
+              {message.picture && <img src={message.picture} alt="Your picture" className="piece-photo max-h-44 w-full rounded-xl object-contain p-2" />}
               {message.text && <p className="px-2 py-0.5">{message.text}</p>}
             </div>
           ) : (

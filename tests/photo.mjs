@@ -113,7 +113,7 @@ try {
   }
   const good = service({ msg: 'process_completed', success: true, output: { data: ['<html>', {}, '/file=/tmp/shape.glb', 'x.obj'] } })
   assert.equal((await good.answer).byteLength, 3)
-  assert.deepEqual(good.steps, ['send', 'line', 'line 2', 'build'])
+  assert.deepEqual(good.steps, ['send', 'line', 'line 2', 'build', 'fetch 0'])
   assert.equal(good.asked.at(-1), '/file=/tmp/shape.glb')
   await assert.rejects(service({ msg: 'process_completed', success: false, output: { error: 'You have exceeded your GPU quota (60s requested vs. 12s left).' } }).answer, /only a few models a day/)
   await assert.rejects(service({ msg: 'process_completed', success: false, output: { error: null } }).answer, /did not answer as expected/)

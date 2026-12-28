@@ -5,7 +5,7 @@
 //
 //   picture    the one in the large frame, or null
 //   pictures   all of them
-//   busy       { said, step, place } while one is being drawn
+//   busy       { said, step, count } while one is being drawn
 //   onChoose   called with the id of a small one
 
 import { useRef } from 'react'
@@ -15,8 +15,9 @@ import './pictureWall.css'
 const steps = {
   draw: () => 'Drawing',
   send: () => 'Asking a free page on Hugging Face',
-  line: (place) => (place > 0 ? `Waiting for a graphics card, ${place} before you` : 'Waiting for a graphics card'),
+  line: (count) => (count > 0 ? `Waiting for a graphics card, ${count} before you` : 'Waiting for a graphics card'),
   build: () => 'Drawing',
+  fetch: (count) => (count > 0 ? `Fetching the picture, ${count}%` : 'Fetching the picture'),
 }
 
 const PictureWall = ({ picture, pictures, busy, onChoose }) => {
@@ -54,7 +55,7 @@ const PictureWall = ({ picture, pictures, busy, onChoose }) => {
             {busy ? (
               <>
                 <span className="studio-dots" aria-hidden="true"><span /><span /><span /></span>
-                {steps[busy.step](busy.place)}
+                {steps[busy.step](busy.count)}
               </>
             ) : (
               <span className="truncate">{picture ? picture.said || 'Your own picture' : 'Your first picture'}</span>

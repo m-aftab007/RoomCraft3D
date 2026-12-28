@@ -12,12 +12,13 @@ const steps = [
   ['send', 'Sending the furniture, without its background'],
   ['line', 'Waiting for a free graphics card'],
   ['build', 'Building the shape'],
+  ['fetch', 'Fetching it'],
   ['paint', 'Giving every part its colour and material'],
 ]
 const limit = (value) => Math.min(1, Math.max(0, value))
 
 const PhotoCard = () => {
-  const { photo, cut, frame, step, place, problem, setText, setFrame, close, stop, build } = usePhotoStore()
+  const { photo, cut, frame, step, count, problem, setText, setFrame, close, stop, build } = usePhotoStore()
   const [drag, setDrag] = useState(null) // the box that is being drawn, as shares of the picture
   const picture = useRef(null)
   if (!photo) return null
@@ -78,7 +79,7 @@ const PhotoCard = () => {
                   {i < now ? <Icon name="check" className="h-4 w-4" /> : i === now ? <span className="studio-dots flex" aria-hidden="true"><span /><span /><span /></span> : <span className="h-1.5 w-1.5 rounded-full bg-slate-600" />}
                 </span>
                 {label}
-                {name === 'line' && i === now && place > 0 && ` (${place} before you)`}
+                {i === now && count > 0 && (name === 'line' ? ` (${count} before you)` : ` (${count}%)`)}
               </li>
             ))}
           </ol>
@@ -135,7 +136,7 @@ const PhotoCard = () => {
               <span className="block text-xs text-slate-400">At once, every part adjustable</span>
             </button>
           </div>
-          <p className="text-xs leading-4.5 text-slate-400">For the exact shape, the furniture without its background is sent to a free public 3D service on Hugging Face, which makes only a few models a day. A clean copy never leaves this computer.</p>
+          <p className="text-xs leading-4.5 text-slate-400">For the exact shape, the furniture without its background is sent to a free public 3D service on Hugging Face, which makes only a few models a day. The shape is made by Hunyuan3D, an open model by Tencent. Tencent has no part in this site, and its licence does not cover the EU, the UK and South Korea. A clean copy never leaves this computer.</p>
         </form>
       )}
     </div>

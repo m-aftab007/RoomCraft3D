@@ -4,7 +4,9 @@
 //   photo    { url, text }: the picture, and what the user says it shows
 //   cut      the furniture cut out of it: { url, small, plain }. url is as large
 //            as the picture, for the preview; small is only the furniture
-//   step     what is being done: 'send', 'line', 'build' or 'paint'
+//   step     what is being done: 'send', 'line', 'build', 'fetch' or 'paint'
+//   count    how many are before us in the line, or how many percent of the
+//            shape have been fetched
 //   problem  why it did not work, in words
 
 import { create } from 'zustand'
@@ -39,7 +41,7 @@ const shrink = async (file) => {
   }
 }
 
-const nothing = { photo: null, cut: null, frame: null, step: null, place: null, problem: null }
+const nothing = { photo: null, cut: null, frame: null, step: null, count: 0, problem: null }
 
 const usePhotoStore = create((set, get) => {
   let running = null // stops the call to the 3D service
@@ -116,12 +118,12 @@ const usePhotoStore = create((set, get) => {
 
       const controller = (running = new AbortController())
       const mine = () => running === controller && !controller.signal.aborted
-      set({ step: 'send', place: null, problem: null })
+      set({ step: 'send', count: 0, problem: null })
       try {
         const { default: toShape, pictureFor } = await import('../photo/toShape.jsx')
         const bytes = await toShape(await pictureFor(ready.image, ready.cut), {
           signal: controller.signal,
-          onStep: (step, place = null) => mine() && set({ step, place }),
+          onStep: (step, count = 0) => mine() && set({ step, count }),
         })
         if (!mine()) return
         set({ step: 'paint' })
