@@ -46,4 +46,15 @@ export const importance = {
   mirror: 34, side: 30, pouf: 26, stool: 26, rug: 28, floorlamp: 24, tablelamp: 22, pendant: 24, fan: 30, ac: 30, curtain: 26, plant: 20, picture: 18, clock: 16, vase: 14, basket: 12,
 }
 
+// The room a kind of furniture is most at home in, as somebody would say it
+const homes = {
+  bedroom: ['bed', 'bedside', 'wardrobe', 'dressing', 'drawers', 'charpai', 'tablelamp', 'bench'],
+  'kids room': ['bunk'],
+  'dining room': ['table', 'chair', 'showcase'],
+  kitchen: ['counter', 'sink', 'stove', 'fridge'],
+  bathroom: ['toilet', 'basin', 'shower', 'bathtub', 'washer'],
+  study: ['desk', 'office', 'shelf'],
+}
+export const homeOf = (type) => Object.keys(homes).find((room) => homes[room].includes(type)) || 'living room'
+
 export const seats = ['armchair', 'lounge', 'tub', 'wingback', 'rocking']

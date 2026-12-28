@@ -7,38 +7,21 @@
 // It is loaded when it is opened for the first time (see CanvasArea), because
 // it needs Three.js and the 2D editor does not.
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import Icon from '../Icon.jsx'
-import ColorParts from '../maker/ColorParts.jsx'
 import ModelStage from '../maker/ModelStage.jsx'
-import RecipeControls from '../maker/RecipeControls.jsx'
-import Section from '../maker/Section.jsx'
-import SizeRows from '../maker/SizeRows.jsx'
+import PieceControls from '../maker/PieceControls.jsx'
 import useModel from '../maker/useModel.jsx'
-import describe from '../../maker/describe.jsx'
-import readLook from '../../maker/readLook.jsx'
-import readWords from '../../maker/readWords.jsx'
-import { completeRecipe, liftOf, shortRecipe } from '../../maker/recipe.jsx'
+import useParts from '../maker/useParts.jsx'
+import changeByWords from '../../maker/change.jsx'
+import { shortRecipe } from '../../maker/recipe.jsx'
 import types from '../../maker/types.jsx'
 import { recipeOf } from '../../three/buildFurniture.jsx'
-import loadModel from '../../three/loadModel.jsx'
 import pictureOf from '../../three/pictureOf.jsx'
-import { partsOf } from '../../three/recolour.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
 import useMyModelsStore from '../../store/useMyModelsStore.jsx'
 import useRoomStore from '../../store/useRoomStore.jsx'
 import toast from '../../lib/toast.jsx'
-
-const FILE_LIMITS = [[0.1, 0.05, 0.02], [5, 5, 3.05]] // a model file can be any size that fits a room
-
-// Shrinks or grows all three sides together, as far as the limits allow
-const inProportion = (size, change) => {
-  const [side] = Object.keys(change)
-  const names = ['width', 'depth', 'height']
-  const wanted = change[side] / size[side]
-  const times = Math.min(...names.map((n, i) => FILE_LIMITS[1][i] / size[n]), Math.max(...names.map((n, i) => FILE_LIMITS[0][i] / size[n]), wanted))
-  return Object.fromEntries(names.map((n) => [n, size[n] * times]))
-}
 
 const Panel = ({ piece }) => {
   const changeFurniture = useRoomStore((state) => state.changeFurniture)
@@ -48,56 +31,23 @@ const Panel = ({ piece }) => {
 
   const { width, depth, height } = piece
   const size = useMemo(() => ({ width, depth, height }), [width, depth, height])
-  const recipe = useMemo(() => {
-    const found = recipeOf({ recipe: piece.recipe, model: piece.model, itemId: piece.itemId })
-    return found && completeRecipe(found)
-  }, [piece.recipe, piece.model, piece.itemId])
+  // a catalogue piece without a model file has its recipe in the catalogue
+  const recipe = recipeOf(piece)
+  const now = recipe ? { ...piece, recipe } : piece
 
   const [part, setPart] = useState(null)
   const [words, setWords] = useState('')
   const [answer, setAnswer] = useState(null) // { good, text } about the last words
-  const [together, setTogether] = useState(true)
-  const [parts, setParts] = useState([]) // of a model file
+  const parts = useParts(recipe ? null : piece.model)
   const { object } = useModel(view === '2d' ? piece : null)
-
-  useEffect(() => {
-    if (recipe || !piece.model) return
-    let gone = false
-    loadModel(piece.model)
-      .then((template) => !gone && setParts(partsOf(template).slice(0, 6)))
-      .catch(() => {})
-    return () => {
-      gone = true
-    }
-  }, [piece.model, recipe])
-
-  // a made piece is built again from its new recipe
-  const rebuild = ({ recipe: next, size: nextSize }) => {
-    const changes = { ...nextSize, recipe: shortRecipe(next) }
-    // its name follows, unless somebody gave it a name of their own
-    if (piece.name === describe(recipe) || piece.name === types[recipe.type].label) changes.name = describe(next)
-    // a hanging lamp keeps hanging from the ceiling, a clock moves to its wall
-    const [before, after] = [liftOf(recipe, size), liftOf(next, nextSize)]
-    if (before !== after) changes.lift = after
-    changeFurniture(piece.id, changes)
-  }
 
   const say = (event) => {
     event.preventDefault()
     if (!words.trim()) return
-    if (recipe) {
-      const { recipe: next, size: nextSize, understood, unknown } = readWords(words, { recipe, size })
-      if (!understood.length) return setAnswer({ good: false, text: 'I did not get that. Try a colour, a material or a size, like "2 feet longer, navy velvet".' })
-      if (next.type !== recipe.type) return setAnswer({ good: false, text: `That is another piece of furniture. This one stays a ${types[recipe.type].label.toLowerCase()}.` })
-      rebuild({ recipe: next, size: nextSize })
-      setAnswer({ good: true, text: 'Changed: ' + understood.join(', ') + (unknown.length ? `. I did not know "${unknown.join(', ')}".` : '') })
-    } else {
-      const { color, size: nextSize, understood, unknown } = readLook(words, size)
-      if (!understood.length) return setAnswer({ good: false, text: 'This is a finished model: I can change its colour and size, like "dark green, longer".' })
-      const target = part || parts[0]?.key
-      changeFurniture(piece.id, { ...nextSize, ...(color && target ? { colors: { ...piece.colors, [target]: color } } : {}) })
-      setAnswer({ good: true, text: 'Changed: ' + understood.join(', ') + (unknown.length ? `. I did not know "${unknown.join(', ')}".` : '') })
-    }
+    const { changes, understood, unknown, problem } = changeByWords(now, words, part || parts[0]?.key)
+    if (problem) return setAnswer({ good: false, text: problem })
+    changeFurniture(piece.id, changes)
+    setAnswer({ good: true, text: 'Changed: ' + understood.join(', ') + (unknown.length ? `. I did not know "${unknown.join(', ')}".` : '') })
     setWords('')
   }
 
@@ -156,22 +106,7 @@ const Panel = ({ piece }) => {
           )}
         </form>
 
-        {recipe ? (
-          <RecipeControls recipe={recipe} size={size} onChange={rebuild} part={part} onPart={setPart} />
-        ) : (
-          <>
-            <Section title="Size">
-              <SizeRows size={size} limits={FILE_LIMITS} onChange={(change) => changeFurniture(piece.id, together ? inProportion(size, change) : change)} />
-              <label className="mt-3 flex items-center gap-2 text-xs text-slate-400">
-                <input type="checkbox" checked={together} onChange={(e) => setTogether(e.target.checked)} className="accent-brand-500" />
-                Keep its proportions
-              </label>
-            </Section>
-            {parts.length > 0 && (
-              <ColorParts parts={parts} colors={piece.colors} part={part} onPart={setPart} onChange={(colors) => changeFurniture(piece.id, { colors: Object.keys(colors).length ? colors : undefined })} />
-            )}
-          </>
-        )}
+        <PieceControls piece={now} parts={parts} onChange={(changes) => changeFurniture(piece.id, changes)} part={part} onPart={setPart} />
       </div>
 
       <footer className="border-t border-slate-800 p-3">

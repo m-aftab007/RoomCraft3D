@@ -11,8 +11,8 @@ const typeWords = {
   armchair: 'armchair, arm chair, single sofa, one seater, 1 seater, one seater sofa, 1 seater sofa, sofa chair, accent chair, easy chair',
   tub: 'tub chair, barrel chair, bucket chair, round chair, swivel chair',
   wingback: 'wingback, wing chair, wingback chair, wing back chair, wing back, reading chair, high back chair, fireside chair',
-  lounge: 'lounge chair, wooden armchair, wooden arm chair, cane armchair, cane arm chair, wood armchair, wood arm chair, veranda chair, garden chair, relax chair, aaram kursi, aram kursi, aram dah kursi',
-  chair: 'chair, dining chair, kursi, kursiyan, kitchen chair, cane chair, wooden chair, side chair, کرسی',
+  lounge: 'lounge chair, wooden armchair, wooden arm chair, wood armchair, wood arm chair, veranda chair, garden chair, relax chair, aaram kursi, aram kursi, aram dah kursi',
+  chair: 'chair, dining chair, kursi, kursiyan, kitchen chair, side chair, کرسی',
   rocking: 'rocking chair, rocker, jhoola kursi, jhulne wali kursi, grandmother chair',
   office: 'office chair, computer chair, gaming chair, desk chair, study chair, revolving chair, boss chair, executive chair',
   stool: 'stool, bar stool, barstool, counter stool, kitchen stool, high stool, mora, istool, اسٹول',
@@ -164,7 +164,7 @@ const partWords = {
   shade: 'shade, lampshade, lamp shade',
   pot: 'pot, planter, gamle ka rang',
   leaves: 'leaves, leaf, patte',
-  cover: 'duvet, quilt, blanket, comforter, razai, rizai, kambal, bedcover, bed cover, bedspread, رضائی',
+  cover: 'duvet, quilt, blanket, comforter, bedding, razai, rizai, kambal, bedcover, bed cover, bedspread, رضائی',
   sheet: 'sheet, sheets, bedsheet, bed sheet, mattress, chadar, chaadar, gadda, weave, niwar, چادر',
   throw: 'throw, runner, bed runner, throw blanket, pattern, design',
   cloth: 'curtain cloth',
@@ -178,7 +178,7 @@ const partWords = {
 
 const optionWords = {
   'arms=none': 'armless, no arms, without arms, bina bazu',
-  'arms=rolled': 'rolled arms, scroll arms, classic arms',
+  'arms=rolled': 'rolled arms, scroll arms, classic arms, chesterfield',
   'arms=round': 'round arms, rounded arms, curved arms, soft arms, cloud, puffy',
   'arms=track': 'square arms, straight arms, track arms',
   'arms=slim': 'slim arms, thin arms, narrow arms',

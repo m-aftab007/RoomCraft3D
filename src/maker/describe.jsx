@@ -11,10 +11,14 @@ const metals = { metal: 'brass', iron: 'metal', steel: 'steel', chrome: 'chrome'
 const describe = (recipe) => {
   const full = completeRecipe(recipe)
   const type = types[full.type]
-  const label = type.label.toLowerCase()
+  // a "walnut wooden armchair" says it twice
+  const label = type.label.toLowerCase().replace(/^wooden /, '')
   const [main] = Object.keys(type.parts).filter((name) => !type.parts[name].hidden)
-  // a bed with a wooden headboard is described by its wood
-  const name = full.type === 'bed' && !['panel', 'channels', 'tufted'].includes(full.options.head) ? 'frame' : main
+  // Described by its main part, unless that is not to be seen: a bed with a
+  // wooden headboard, a chair without a cushion
+  const { head, seat } = full.options
+  const woodenBed = full.type === 'bed' && !['panel', 'channels', 'tufted'].includes(head)
+  const name = woodenBed || (type.parts.frame && seat === 'wood') ? 'frame' : seat === 'cane' ? 'cane' : main
   if (!name || ['plant', 'vase', 'floorlamp', 'tablelamp', 'picture'].includes(full.type)) return type.label
   const { material, color } = full.parts[name]
 
@@ -22,6 +26,7 @@ const describe = (recipe) => {
   if (metals[material]) return capital(`${metals[material]} ${label}`)
   if (['velvet', 'leather', 'boucle'].includes(material)) return capital(`${nameOfColor(color)} ${material} ${label}`)
   if (['marble', 'glass', 'stone'].includes(material)) return capital(`${material} ${label}`)
+  if (['cane', 'wicker'].includes(material)) return capital(`${color === type.parts[name].color ? '' : nameOfColor(color) + ' '}${material} ${label}`)
   if (full.type === 'rug') return capital(`${nameOfColor(color)} ${type.options.pattern[full.options.pattern].toLowerCase()} rug`)
   return capital(`${nameOfColor(color)} ${label}`)
 }

@@ -8,8 +8,11 @@
 //   onPick     called with the name of the part that was clicked
 //   nameOf     turns a part's name into words, for the little label at the
 //              mouse. Without onPick the model can only be turned.
-//   arriving   true to let the parts fly together when a new model comes in
+//   arriving   true to let the parts fly together whenever a new model comes
+//              in. With a word or number they only do so when it is another
+//              one than before, so that a slider does not set them off.
 //   turning    true to keep it slowly turning until somebody touches it
+//   className  must give the stage its height
 
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
@@ -175,20 +178,24 @@ const ModelStage = ({ object, size, onPick, nameOf, arriving = false, turning = 
     plinth.position.y = -0.026
     aimSun(lights, { x: 0, z: 0, size: Math.max(width, depth, height, 0.5) * 1.35 })
 
-    // The camera keeps its direction and only steps back or closer
-    const target = new THREE.Vector3(0, height * 0.46, 0)
+    // The camera keeps its direction and only steps back or closer. At first
+    // it stands far enough away for a stage that is narrower than it is high.
+    // Buttons usually lie over the lower edge, so the piece is shown a little
+    // above the middle.
+    const target = new THREE.Vector3(0, height * 0.46 - reach * 0.08, 0)
     const direction = stage.current.reach ? camera.position.clone().sub(controls.target).normalize() : new THREE.Vector3(0.62, 0.42, 1).normalize()
-    const zoom = stage.current.reach ? camera.position.distanceTo(controls.target) / stage.current.reach : 4.35
+    const zoom = stage.current.reach ? camera.position.distanceTo(controls.target) / stage.current.reach : 4.6 * Math.max(1, 1 / camera.aspect)
     camera.position.copy(target).addScaledVector(direction, reach * zoom)
     controls.target.copy(target)
     controls.minDistance = reach * 1.6
     controls.maxDistance = reach * 7
     stage.current.reach = reach
 
-    // Parts fly in from outside and above, the lowest ones first. Only when
-    // it is really another model: a slider must not set them off every time.
+    // Parts fly in from outside and above, the lowest ones first
     state.movers = []
-    if (object && arriving && !state.calm) {
+    const isNew = arriving === true || (arriving && arriving !== stage.current.arrived)
+    if (arriving) stage.current.arrived = arriving
+    if (object && isNew && !state.calm) {
       const box = new THREE.Box3()
       object.updateMatrixWorld(true)
       object.traverse((mesh) => {
@@ -222,16 +229,18 @@ const ModelStage = ({ object, size, onPick, nameOf, arriving = false, turning = 
   }, [turning])
 
   return (
-    <div className={'relative ' + className}>
-      <div ref={boxRef} role="img" aria-label={label} className="absolute inset-0 overflow-hidden" />
-      {hint && (
-        <span
-          style={{ left: hint.x, top: hint.y }}
-          className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[170%] rounded-lg bg-slate-950/90 px-2.5 py-1 text-xs font-medium whitespace-nowrap text-slate-100 shadow-lg"
-        >
-          {hint.text}
-        </span>
-      )}
+    <div className={className}>
+      <div className="relative h-full w-full">
+        <div ref={boxRef} role="img" aria-label={label} className="absolute inset-0 overflow-hidden" />
+        {hint && (
+          <span
+            style={{ left: hint.x, top: hint.y }}
+            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[170%] rounded-lg bg-slate-950/90 px-2.5 py-1 text-xs font-medium whitespace-nowrap text-slate-100 shadow-lg"
+          >
+            {hint.text}
+          </span>
+        )}
+      </div>
     </div>
   )
 }

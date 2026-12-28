@@ -12,6 +12,7 @@ import ErrorBoundary from './components/ErrorBoundary.jsx'
 const ProjectsPage = lazy(() => import('./pages/ProjectsPage.jsx'))
 const EditorPage = lazy(() => import('./pages/EditorPage.jsx'))
 const DesignerPage = lazy(() => import('./pages/DesignerPage.jsx'))
+const ModelsPage = lazy(() => import('./pages/ModelsPage.jsx'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage.jsx'))
 
 // shown for the moment a page's code is downloading: the same backdrop the
@@ -51,6 +52,14 @@ const App = () => {
               element={
                 <RequireAuth>
                   <DesignerPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/studio/models"
+              element={
+                <RequireAuth>
+                  <ModelsPage />
                 </RequireAuth>
               }
             />

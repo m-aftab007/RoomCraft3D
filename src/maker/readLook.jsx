@@ -29,9 +29,12 @@ const readLook = (text, size) => {
     }
   }
   if (color) understood.push(nameOfColor(color))
-  for (const { value, side } of sizes) {
-    if (side === 'round') [next.width, next.depth] = [value, value]
-    else next[side || 'width'] = value
+  for (const { value, side: said, step } of sizes) {
+    // the length is the longer side
+    const side = said === 'length' ? (size.depth > size.width ? 'depth' : 'width') : said || 'width'
+    if (step) next[side] = size[side] + step * value
+    else if (side === 'round') [next.width, next.depth] = [value, value]
+    else next[side] = value
   }
   if (sizes.length) understood.push('new size')
   return { color, size: next, understood, unknown: [...new Set(unknown)] }

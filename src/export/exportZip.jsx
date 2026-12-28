@@ -17,6 +17,7 @@ import { zipSync, strToU8 } from 'fflate'
 import planPng from '../canvas/planPng.jsx'
 import planSvg from './planSvg.jsx'
 import { designJson } from './designFile.jsx'
+import download, { fileName } from './download.jsx'
 import renderRoom from '../three/renderRoom.jsx'
 import aimPhotoCamera from '../three/photoCamera.jsx'
 
@@ -38,9 +39,6 @@ const roomPhoto = (design) => {
 
 const bytesOf = async (blob) => new Uint8Array(await blob.arrayBuffer())
 
-// a project name that is safe as a file name on every system
-const fileName = (name) => (name || 'room').trim().replace(/[\\/:*?"<>|]+/g, '-').slice(0, 80) || 'room'
-
 // design: the whole design, as the room store holds it.
 // Resolves when the download has started.
 const exportZip = async (design) => {
@@ -54,15 +52,7 @@ const exportZip = async (design) => {
   if (photo) files['room-3d.png'] = [await bytesOf(photo), { level: 0 }]
 
   const zip = zipSync(files, { level: 6 })
-
-  // a link with the download attribute saves its target as a file when clicked
-  const url = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }))
-  const link = document.createElement('a')
-  link.download = `${fileName(design.projectName)}.zip`
-  link.href = url
-  link.click()
-  // give the browser a moment to start the download before freeing the file
-  setTimeout(() => URL.revokeObjectURL(url), 10000)
+  download(new Blob([zip], { type: 'application/zip' }), `${fileName(design.projectName)}.zip`)
 }
 
 export default exportZip

@@ -8,6 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
+    "test": "node --test \"tests/*.mjs\" worker/test.mjs",
     "thumbnails": "node tools/saveThumbnails.js"
   },
   "dependencies": {

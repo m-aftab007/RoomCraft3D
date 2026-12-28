@@ -35,19 +35,68 @@ const metresOf = (value, unit) => value * (units.find(([words]) => words.test(un
 const UNIT = "(feet|foot|ft|fit|futt|fut|inches|inchs|inch|centimeters|centimetres|cms|cm|mm|meters|metres|meter|metre|mtr|m|''|\"|')"
 const NUMBER = '(\\d+(?:\\.\\d+)?)'
 const SIDES = [
-  ['width', /^(wide|width|long|length|lamba|lambi|lambai|chaura|chauri|chaurai|chora|across)$/],
+  ['length', /^(long|length|lamba|lambi|lambai)$/],
+  ['width', /^(wide|width|chaura|chauri|chaurai|chora|across)$/],
   ['depth', /^(deep|depth|gehra|gehri|gehrai)$/],
   ['height', /^(tall|high|height|uncha|unchi|ooncha|oonchi|unchai|oonchai)$/],
   ['round', /^(diameter|dia|round|gol|gola)$/],
 ]
+const sideOf = (word) => SIDES.find(([, words]) => words.test(word))?.[0]
+// the words of a text, without the commas and full stops behind them
+const wordsOf = (text) => text.trim().split(/\s+/).map((word) => word.replace(/[,.;:!?]+$/, ''))
+
+// Words that make a size a step: 2 feet longer is not 2 feet long
+const STEPS = {
+  longer: ['length', 1], bigger: ['length', 1], larger: ['length', 1], wider: ['width', 1], broader: ['width', 1], taller: ['height', 1], higher: ['height', 1], deeper: ['depth', 1],
+  shorter: ['length', -1], smaller: ['length', -1], narrower: ['width', -1], slimmer: ['width', -1], lower: ['height', -1], shallower: ['depth', -1], thinner: ['depth', -1],
+}
+const PLUS = /^(more|extra|zyada|ziada|barhao|barha|badhao|increase|add|extend|raise)$/
+const LESS = /^(less|kam|kum|ghatao|reduce|decrease|cut|lower)$/
+
+// Looks for such a word right after a size ("2 feet longer", "1 foot more
+// width", "2 foot aur lamba") or before it ("longer by 2 feet", "reduce the
+// height by 6 inches", "add a foot to the width"). used is how many of the
+// words after the size belong to it.
+const stepAt = (before, after) => {
+  const next = wordsOf(after)
+  if (STEPS[next[0]]) return { side: STEPS[next[0]][0], step: STEPS[next[0]][1], used: 1 }
+  const way = PLUS.test(next[0]) ? 1 : LESS.test(next[0]) ? -1 : 0
+  if (way) return { side: sideOf(next[1]) || 'length', step: way, used: sideOf(next[1]) ? 2 : 1 }
+  // "aur" is "more" here, but "and" everywhere else
+  if (next[0] === 'aur' && sideOf(next[1])) return { side: sideOf(next[1]), step: 1, used: 2 }
+
+  const last = wordsOf(before).slice(-6)
+  if (last.at(-1) === 'by') {
+    const word = last.findLast((one) => STEPS[one] || PLUS.test(one) || LESS.test(one))
+    if (STEPS[word]) return { side: STEPS[word][0], step: STEPS[word][1], used: 0 }
+    if (word) return { side: last.map(sideOf).findLast(Boolean) || 'length', step: PLUS.test(word) ? 1 : -1, used: 0 }
+  }
+  if (last.at(-1) === 'add') {
+    const to = next[0] === 'to' ? next.slice(1, 4).findIndex(sideOf) : -1
+    return { side: to < 0 ? 'length' : sideOf(next[to + 1]), step: 1, used: to < 0 ? 0 : to + 2 }
+  }
+  return null
+}
+
+const NUMBERS = { a: 1, an: 1, one: 1, ek: 1, two: 2, do: 2, three: 3, teen: 3, four: 4, char: 4, five: 5, panch: 5, six: 6, chay: 6, seven: 7, saat: 7, eight: 8, aath: 8, nine: 9, nau: 9, ten: 10, das: 10 }
 
 // Takes the sizes out of the text. Returns them and the text without them.
 // "7 ft 6 in wide", "6x4 feet", "200 cm long", "5 by 3 by 2.5 ft"
-export const readSizes = (text) => {
+//   { value }            in metres
+//   { side }             which side it is, if that was said. length is the
+//                        width of a sofa, but a bed is long from head to foot
+//   { step }             1 or -1 when it is added to the size there is
+export const readSizes = (said) => {
+  let text = said.replace(/\b(?:half an?|([a-z]+))\s+(?=(?:feet|foot|ft|fit|futt|fut|inches|inch)\b)/g, (all, word) => (word ? (NUMBERS[word] ? NUMBERS[word] + ' ' : all) : '0.5 '))
   const found = []
-  const keep = (value, after) => {
-    const next = after.trim().split(/\s+/)[0] || ''
-    const side = SIDES.find(([, words]) => words.test(next))?.[0]
+  const keep = (value, before, after) => {
+    const { used = 0, ...step } = stepAt(before, after) || {}
+    if (step.step) {
+      found.push({ value, ...step })
+      return ' ' + after.trim().split(/\s+/).slice(used).join(' ')
+    }
+    const [next] = wordsOf(after)
+    const side = sideOf(next)
     found.push({ value, side })
     return side && side !== 'round' ? ' ' + after.trim().slice(next.length) : ' ' + after
   }
@@ -72,7 +121,7 @@ export const readSizes = (text) => {
     const one = text.match(single)
     if (!one) break
     const value = one[1] ? +one[1] * FOOT + +one[2] * INCH : metresOf(+one[3], one[4])
-    text = text.slice(0, one.index) + keep(value, text.slice(one.index + one[0].length))
+    text = text.slice(0, one.index) + keep(value, text.slice(0, one.index), text.slice(one.index + one[0].length))
   }
   return { sizes: found, rest: text }
 }
@@ -249,8 +298,8 @@ const bedSizes = [
   [/\b(double)\b/, [1.45, 2.05]],
 ]
 
-// Returns { recipe, size, understood, unknown } or { recipe: null, ... } when
-// no kind of furniture was named. previous is { recipe, size } of the model
+// Returns { recipe, size, understood, unknown, others } or { recipe: null }
+// when no kind of furniture was named. others are pieces named besides it. previous is { recipe, size } of the model
 // to change.
 const readWords = (text, previous) => {
   const clean = tidy(text)
@@ -269,7 +318,7 @@ const readWords = (text, previous) => {
   if (type === 'armchair' && (material('cane') || (material('wood') && !/\bwith (wooden|wood) (legs|feet)/.test(clean) && !all.some((m) => m.part === 'legs')))) type = 'lounge'
   if (type === 'table' && /\b(study|computer|office|laptop)\b/.test(clean)) type = 'desk'
   if (!type && previous) type = previous.recipe.type
-  if (!type) return { recipe: null, size: null, understood: [], unknown }
+  if (!type) return { recipe: null, size: null, understood: [], unknown, others: [] }
   const changing = previous && previous.recipe.type === type
   const rule = types[type]
 
@@ -304,6 +353,8 @@ const readWords = (text, previous) => {
   let look = {}
   let lastPart = null
   let lastNamed = null // the same, but not forgotten at "and"
+  let joined = false // true after a "with" or "and"
+  const others = [] // other pieces that were named
   let shade = null
   const flush = (part, named = part) => {
     if (!look.color && !look.material) return
@@ -340,8 +391,16 @@ const readWords = (text, previous) => {
       continue
     }
 
+    // "with doors": as many as usually look right
+    const some = has('count')?.count
+    if (some && number === null && rule.counts?.[some] && !options[some]) {
+      const [low, , high] = rule.counts[some]
+      options[some] = clamp(2, low, high)
+      say('with ' + phrase)
+    }
+
     // "3 doors", "without pillows", "six seater"
-    if (has('count') && number !== null) {
+    if (some && number !== null) {
       const { count } = has('count')
       const real = count === 'seats' ? null : count
       if (count === 'seats' && number > 0) {
@@ -383,6 +442,8 @@ const readWords = (text, previous) => {
     const isLook = has('color') || has('material')
     if (choice && !(isLook && !['front', 'pattern', 'head'].includes(choice.option) && !phrase.includes(' '))) {
       setOption(choice.option, choice.value)
+      // a chesterfield has a buttoned back and rolled arms
+      for (const { option, value } of meanings) if (option && option !== choice.option) setOption(option, value)
       if (has('type')) flush(null)
       // "gold pedestal", "brass knobs": the choice is also the part meant
       // (but in "white framed wardrobe" the white is for the whole wardrobe)
@@ -436,6 +497,9 @@ const readWords = (text, previous) => {
     }
 
     if (has('type')) {
+      // "with a footstool" is a second piece, and this builds one at a time
+      const other = has('type').type
+      if (joined && other !== type && !rule.has?.includes(other) && !shades[phrase]) others.push(phrase)
       flush(null)
       lastPart = null
       number = null
@@ -448,6 +512,7 @@ const readWords = (text, previous) => {
       continue
     }
     if (/^(with|and|aur|but|or)$/.test(phrase)) {
+      joined = true
       flush(lastPart)
       lastPart = null
     }
@@ -475,8 +540,13 @@ const readWords = (text, previous) => {
   const isRound = options.shape === 'round' || ['tub', 'office', 'pendant', 'tablelamp', 'plant', 'vase', 'basket', 'fan'].includes(type)
   const isTall = ['floorlamp', 'plant', 'tablelamp', 'vase', 'pendant'].includes(type)
   let free = 0
-  for (const { value, side } of sizes) {
-    if (!side && isTall) size.height = value
+  for (const { value, side: said, step } of sizes) {
+    const side = said === 'length' ? (rule.long === 'depth' ? 'depth' : 'width') : said
+    if (step) {
+      size[side] = base[side] + step * value
+      if (isRound && side === 'width') size.depth = size.width
+    }
+    else if (!side && isTall) size.height = value
     // a 55 inch television is 55 inches from corner to corner
     else if (!side && type === 'tv') [size.width, size.height] = [value * 0.872, value * 0.49 + (options.standing === 'no' ? 0 : 0.06)]
     else if (side === 'round' || (isRound && side !== 'height' && side !== 'depth')) [size.width, size.depth] = [value, value]
@@ -492,7 +562,7 @@ const readWords = (text, previous) => {
     for (const side of Object.keys(names)) if (Math.abs(real[side] - base[side]) > 0.02) say(`${Math.round((real[side] / FOOT) * 10) / 10} ft ${names[side]}`)
   }
   const changed = completeRecipe({ type, options, parts })
-  return { recipe: changed, size: real, understood, unknown: [...new Set(unknown)] }
+  return { recipe: changed, size: real, understood, unknown: [...new Set(unknown)], others: [...new Set(others)] }
 }
 
 export default readWords

@@ -104,6 +104,7 @@ const recolour = (model, colors) => {
         )
     }
     copy.customProgramCacheKey = () => 'recoloured'
+    copy.userData.recoloured = { wanted, light } // for writing a file, see exportGlb.jsx
     changed.set(material, copy)
   })
   if (changed.size === 0) return
