@@ -10,6 +10,7 @@ import * as THREE from 'three'
 import { WALL_THICKNESS, wallLength } from '../canvas/geometry.jsx'
 import wallSides, { acrossRange } from '../canvas/wallSides.jsx'
 import { feet } from '../lib/units.jsx'
+import buildTrim from './buildTrim.jsx'
 
 export const WALL_HEIGHT = feet(10)
 const DOOR_HEIGHT = feet(7)
@@ -35,11 +36,14 @@ const wallBlocks = (wall, openings, side) => {
     const right = opening.offset + opening.width / 2
 
     blocks.push({ from, to: left, bottom: 0, top: WALL_HEIGHT })
+    // the pieces above and below reach 2 mm into the wall beside them:
+    // boxes that only touch show a thin line of light in between
+    const across = { from: left - 0.002, to: right + 0.002 }
     if (opening.type === 'door') {
-      blocks.push({ from: left, to: right, bottom: DOOR_HEIGHT, top: WALL_HEIGHT })
+      blocks.push({ ...across, bottom: DOOR_HEIGHT, top: WALL_HEIGHT })
     } else {
-      blocks.push({ from: left, to: right, bottom: 0, top: WINDOW_BOTTOM })
-      blocks.push({ from: left, to: right, bottom: WINDOW_TOP, top: WALL_HEIGHT })
+      blocks.push({ ...across, bottom: 0, top: WINDOW_BOTTOM })
+      blocks.push({ ...across, bottom: WINDOW_TOP, top: WALL_HEIGHT })
     }
     from = right
   }
@@ -89,23 +93,25 @@ const buildWalls = (walls, openings, wallMaterial, topMaterial) => {
 
   // A box can have one material per side, in the order +x, -x, +y (top),
   // -y (bottom), +z, -z. Only the top gets the darker one.
-  const fullHeight = [wallMaterial, wallMaterial, topMaterial, wallMaterial, wallMaterial, wallMaterial]
+  const materials = [wallMaterial, wallMaterial, topMaterial, wallMaterial, wallMaterial, wallMaterial]
 
+  // clear glass is mostly seen by what it reflects
   const glassMaterial = new THREE.MeshStandardMaterial({
-    color: '#7dd3fc',
+    color: '#dff0ee',
     transparent: true,
-    opacity: 0.35,
+    opacity: 0.2,
+    roughness: 0.04,
+    metalness: 0.1,
+    depthWrite: false,
   })
 
   for (const wall of walls) {
     if (wallLength(wall) === 0) continue
     for (const block of wallBlocks(wall, openings, sides.get(wall.id))) {
-      // the low block under a window keeps the wall colour on top, it is a sill
-      const material = block.top === WALL_HEIGHT ? fullHeight : wallMaterial
-      const mesh = boxOnWall(wall, block, WALL_THICKNESS, material, middleOf(wall))
+      const mesh = boxOnWall(wall, block, WALL_THICKNESS, materials, middleOf(wall))
       mesh.castShadow = true
       mesh.receiveShadow = true
-      // remembered so the export photo can cut the near walls down (cutaway)
+      // remembered so the near walls can be lowered (cutaway.jsx)
       mesh.userData.wallBlock = { wallId: wall.id, bottom: block.bottom, top: block.top }
       group.add(mesh)
     }
@@ -121,11 +127,13 @@ const buildWalls = (walls, openings, wallMaterial, topMaterial) => {
       bottom: WINDOW_BOTTOM,
       top: WINDOW_TOP,
     }
-    const glass = boxOnWall(wall, pane, 0.02, glassMaterial, middleOf(wall))
-    glass.userData.wallBlock = { wallId: wall.id, bottom: WINDOW_BOTTOM, top: WINDOW_TOP }
+    const glass = boxOnWall(wall, pane, 0.008, glassMaterial, middleOf(wall))
+    glass.userData.wallBlock = { wallId: wall.id, top: WINDOW_TOP, whole: true }
     group.add(glass)
   }
 
+  // skirting boards, doors and window frames
+  group.add(buildTrim(walls, openings, { door: DOOR_HEIGHT, windowBottom: WINDOW_BOTTOM, windowTop: WINDOW_TOP }))
   return group
 }
 

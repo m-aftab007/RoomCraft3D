@@ -37,6 +37,7 @@ const startWalking = (camera, canvas, render) => {
   let drag = null
   let last = performance.now()
   let frame
+  let shown = '' // where the camera stood in the last picture
 
   // start in the middle of the room
   const box = getBounds(useRoomStore.getState())
@@ -104,7 +105,13 @@ const startWalking = (camera, canvas, render) => {
     }
 
     camera.rotation.set(pitch, angle, 0)
-    render()
+    // standing still needs no new picture, and gives the 3D view time to
+    // finish the one it has (fineRender.jsx)
+    const pose = [camera.position.x, camera.position.z, pitch, angle].join()
+    if (pose !== shown) {
+      shown = pose
+      render()
+    }
     frame = requestAnimationFrame(step)
   }
 

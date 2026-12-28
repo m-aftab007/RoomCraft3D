@@ -88,7 +88,8 @@ const startSelecting = ({ camera, canvas, getRoom, render }) => {
   const findPiece = () => {
     const room = getRoom()
     if (!room) return null
-    const holders = room.children.filter((child) => child.userData.pieceId)
+    // (what hangs on a lowered wall cannot be seen, so it cannot be picked)
+    const holders = room.children.filter((child) => child.userData.pieceId && child.visible)
     // only meshes count, not the lines of the selection box
     const hit = raycaster.intersectObjects(holders, true).find((h) => h.object.isMesh)
     let object = hit?.object

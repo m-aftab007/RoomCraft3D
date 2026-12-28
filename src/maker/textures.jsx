@@ -43,7 +43,7 @@ export const colorMap = (width, height, paint) => {
 
 // Turns a height for every pixel into a normal map: the steeper the surface
 // is at a pixel, the more its colour leans away from the flat pale blue.
-const bumpMap = (heights, width, height, strength) => {
+export const bumpMap = (heights, width, height, strength) => {
   const data = new Uint8Array(width * height * 4)
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
@@ -73,12 +73,12 @@ const wood = () => {
   const heights = new Float32Array(w * h)
 
   const map = colorMap(w, h, (p, x, y, pixel) => {
-    const ring = (y / h) * 13 + wave[p] * 7
+    const ring = (y / h) * 15 + wave[p] * 4
     const place = ring - Math.floor(ring)
     // each ring slowly gets darker, then jumps back to light
     const dark = place < 0.88 ? place ** 2.6 : 0.72 * (1 - (place - 0.88) / 0.12)
     const pore = Math.max(0, pores[p] - 0.74) * 2.6
-    const depth = Math.min(1, dark * 0.5 + fibre[p] * 0.42 + pore * 0.7 + tint[p] * 0.3 - 0.12)
+    const depth = Math.min(1, dark * 0.4 + fibre[p] * 0.42 + pore * 0.7 + tint[p] * 0.3 - 0.08)
     heights[p] = 1 - pore - fibre[p] * 0.35
     // dark wood is redder than light wood, so blue is taken away first
     pixel[0] = 1 - depth * 0.44

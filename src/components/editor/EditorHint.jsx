@@ -41,11 +41,19 @@ const EditorHint = ({ name }) => {
   const setHintsHidden = useEditorStore((state) => state.setHintsHidden)
   if (hidden) return null
 
+  // in the middle over the plan. The 3D view has its camera buttons on the
+  // right, so there the line goes to the left, and is left out on small screens
+  const in3D = name === 'orbit' || name === 'walk'
+  const place = in3D ? 'left-4 hidden max-w-[calc(100%-34rem)] xl:flex' : 'left-1/2 flex max-w-[calc(100%-2rem)] -translate-x-1/2'
+
   return (
     // keyed by the hint, so a new one fades in (editor-hint in index.css)
     <div
       key={name}
-      className="editor-hint absolute top-3 left-1/2 flex max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/85 py-1.5 pr-1.5 pl-3.5 text-xs text-slate-400 shadow-lg backdrop-blur"
+      className={
+        'editor-hint absolute top-3 items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/85 py-1.5 pr-1.5 pl-3.5 text-xs text-slate-400 shadow-lg backdrop-blur ' +
+        place
+      }
     >
       <span className="truncate">{hints[name]}</span>
       <button

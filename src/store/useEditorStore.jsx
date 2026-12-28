@@ -23,6 +23,7 @@ const useEditorStore = create((set) => ({
   // outside, 'walk' is a first-person view from inside
   cameraMode: 'orbit',
   showMeasurements: true, // wall length labels in the 3D view
+  seeInside: true, // lower the walls that stand between the camera and the room
   tool:'select', // 'select', 'hand', 'wall', 'door', 'window' or 'furniture'
   zoom: 1, // 1 means 100%
   // The point of the plan (in metres) shown in the middle of the canvas.
@@ -50,6 +51,7 @@ const useEditorStore = create((set) => ({
   setView: (view) => set({ view }),
   setCameraMode: (cameraMode) => set({ cameraMode }),
   toggleMeasurements: () => set((state) => ({ showMeasurements: !state.showMeasurements })),
+  toggleSeeInside: () => set((state) => ({ seeInside: !state.seeInside })),
   // changing tool also drops a half drawn wall, the selection and the furniture in hand
   setTool: (tool) =>
     set({ tool, draftStart: null, placingItem: null, selectedId: null, dragging: null }),

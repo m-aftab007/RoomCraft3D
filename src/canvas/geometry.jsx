@@ -233,10 +233,13 @@ export const getBounds = ({ walls, furniture }) => {
     ys.push(wall.start.y, wall.end.y)
   }
   for (const piece of furniture) {
-    // half of the longer side is enough room whichever way the piece is turned
-    const half = Math.max(piece.width, piece.depth) / 2
-    xs.push(piece.x - half, piece.x + half)
-    ys.push(piece.y - half, piece.y + half)
+    // how far a turned rectangle reaches to the side, and up and down
+    const angle = (piece.rotation * Math.PI) / 180
+    const [cos, sin] = [Math.abs(Math.cos(angle)), Math.abs(Math.sin(angle))]
+    const halfX = (cos * piece.width + sin * piece.depth) / 2
+    const halfY = (sin * piece.width + cos * piece.depth) / 2
+    xs.push(piece.x - halfX, piece.x + halfX)
+    ys.push(piece.y - halfY, piece.y + halfY)
   }
 
   // an empty room still exports as an 8 by 6 metre sheet

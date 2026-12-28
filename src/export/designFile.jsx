@@ -16,8 +16,8 @@ const VERSION = 1
 
 // the header and the parts of the design that are kept
 const payload = (design) => {
-  const { projectName, roomName, wallColor, floorColor, walls, openings, furniture } = design
-  return { app: APP, version: VERSION, design: { projectName, roomName, wallColor, floorColor, walls, openings, furniture } }
+  const { projectName, roomName, wallColor, floorColor, floorStyle, walls, openings, furniture } = design
+  return { app: APP, version: VERSION, design: { projectName, roomName, wallColor, floorColor, floorStyle, walls, openings, furniture } }
 }
 
 export const wrapDesign = (design) => {

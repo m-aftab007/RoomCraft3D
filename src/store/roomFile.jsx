@@ -15,9 +15,9 @@ const LINK_PREFIX = '#design='
 
 // also used by the export (export/exportZip)
 export const getDesign = () => {
-  const { projectName, roomName, wallColor, floorColor, walls, openings, furniture } =
+  const { projectName, roomName, wallColor, floorColor, floorStyle, walls, openings, furniture } =
     useRoomStore.getState()
-  return { projectName, roomName, wallColor, floorColor, walls, openings, furniture }
+  return { projectName, roomName, wallColor, floorColor, floorStyle, walls, openings, furniture }
 }
 
 // Saves the room to the cloud and returns its project id. A room that has

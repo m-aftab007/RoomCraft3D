@@ -1,15 +1,24 @@
 // Builds one piece of furniture for the 3D view.
 //
-// A piece is shown in one of three ways, best first:
-//   1. its GLTF model, if the catalogue names one
-//   2. a simple shape made of a few boxes and cylinders (data/furnitureShapes)
-//   3. a plain box of its size, for anything else
-// A piece with a model starts as 2 or 3 and is swapped when the model arrives.
+// A piece is shown in one of three ways:
+//   1. made by the furniture maker, if it has a recipe (or the catalogue
+//      item does, see data/standardRecipes). That is ready at once.
+//   2. as its GLTF model, if the catalogue names one
+//   3. as a simple shape or a plain box, until its model has arrived or
+//      when there is none
 
 import * as THREE from 'three'
+import catalogue from '../data/furniture.jsx'
 import furnitureShapes from '../data/furnitureShapes.jsx'
+import standardRecipes from '../data/standardRecipes.jsx'
+import makePiece from '../maker/makePiece.jsx'
+import { fitSize, isOnWall } from '../maker/recipe.jsx'
+import types from '../maker/types.jsx'
 import loadModel, { fitModel } from './loadModel.jsx'
 import dispose from './dispose.jsx'
+import recolour from './recolour.jsx'
+import { contactShade } from './softEdges.jsx'
+import { findWallAt } from '../canvas/geometry.jsx'
 
 const plainBox = [{ at: [0, 0.5, 0], size: [1, 1, 1], color: '#b08968' }]
 
@@ -54,9 +63,42 @@ const buildShape = (piece) => {
   return shape
 }
 
-// room is the group the piece will live in. onChange is called when the
-// piece's model has arrived, so the picture can be made again.
-const buildFurniture = (piece, room, onChange) => {
+// The recipe a piece is made from, or null for a piece with a model file
+export const recipeOf = (piece) => {
+  const recipe = piece.recipe || (piece.model ? null : standardRecipes[piece.itemId])
+  return recipe && Object.hasOwn(types, recipe.type) ? recipe : null
+}
+
+// A made piece. The maker keeps what it built and hands out the same one
+// again, so a copy goes into the room and its shapes are marked as shared:
+// clearing a room must not throw them away (see dispose).
+const buildMade = (recipe, piece) => {
+  const model = makePiece(recipe, piece).clone()
+  model.traverse((object) => {
+    object.userData.shared = true
+  })
+  // the maker has smallest and largest sizes; a piece outside them is
+  // stretched the last bit
+  const real = fitSize(recipe.type, piece)
+  const holder = new THREE.Group().add(model)
+  holder.scale.set(piece.width / real.width, piece.height / real.height, piece.depth / real.depth)
+  return holder
+}
+
+// The catalogue's own things with a lift are a clock and a picture
+const hung = new Set(catalogue.flatMap((group) => group.items).filter((item) => item.lift).map((item) => item.id))
+
+// The wall a picture, clock or curtain hangs on, or null for anything that
+// stands on its own. It is the one its back is closest to.
+const wallBehind = (piece, recipe, walls) => {
+  if (!(recipe ? isOnWall(recipe) : hung.has(piece.itemId))) return null
+  return findWallAt(piece, walls, piece.depth / 2 + 0.35)?.wall || null
+}
+
+// room is the group the piece will live in, with the walls it stands
+// between. onChange is called when the piece's model has arrived, so the
+// picture can be made again.
+const buildFurniture = (piece, room, walls, onChange) => {
   // pieces saved before heights existed get a sensible one
   const sized = { ...piece, height: piece.height || 0.8 }
 
@@ -70,6 +112,19 @@ const buildFurniture = (piece, room, onChange) => {
   holder.userData.pieceId = piece.id
   holder.userData.piece = sized
 
+  const shade = contactShade(sized)
+  if (shade) holder.add(shade)
+
+  const recipe = recipeOf(sized)
+  // what hangs on a wall goes away together with it (cutaway.jsx)
+  const wall = wallBehind(sized, recipe, walls)
+  if (wall) holder.userData.wallBlock = { wallId: wall.id, top: holder.position.y + Math.min(sized.height, 0.5), whole: true }
+
+  if (recipe) {
+    holder.add(buildMade(recipe, sized))
+    return holder
+  }
+
   const shape = buildShape(sized)
   holder.add(shape)
 
@@ -82,7 +137,9 @@ const buildFurniture = (piece, room, onChange) => {
         if (room.userData.disposed) return
         holder.remove(shape)
         dispose(shape)
-        holder.add(fitModel(template, sized))
+        const model = fitModel(template, sized)
+        if (piece.colors) recolour(model, piece.colors)
+        holder.add(model)
         onChange()
       })
       .catch(() => {})

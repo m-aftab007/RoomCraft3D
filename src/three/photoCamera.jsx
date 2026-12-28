@@ -6,10 +6,10 @@
 // 30 degrees from straight in front, so two walls are seen at once and the
 // room has depth.
 //
-// Then it is moved back just far enough that every corner of the room, from
-// the floor up to the top of the walls, fits inside the picture. That is
-// found by halving: try a distance, check whether everything fits, and move
-// closer or further, twenty times.
+// Then it is moved back just far enough that every corner of the room fits
+// inside the picture, and sideways until the room is in the middle. The
+// distance is found by halving: try one, check whether everything fits, and
+// move closer or further, twenty times.
 
 import * as THREE from 'three'
 import { getBounds } from '../canvas/geometry.jsx'
@@ -21,43 +21,59 @@ const FILL = 0.88 // how much of the picture the room may fill, leaving a margin
 
 const aimPhotoCamera = (camera, _view, design) => {
   const box = getBounds(design)
-
-  // the eight corners of a box around the whole room (the plan's y is z in 3D)
-  const corners = []
-  for (const x of [box.minX, box.maxX]) {
-    for (const z of [box.minY, box.maxY]) {
-      for (const y of [0, WALL_HEIGHT]) corners.push(new THREE.Vector3(x, y, z))
-    }
-  }
-
-  // look at a point a little above the middle of the floor
-  const target = new THREE.Vector3((box.minX + box.maxX) / 2, WALL_HEIGHT * 0.3, (box.minY + box.maxY) / 2)
+  const middle = new THREE.Vector3((box.minX + box.maxX) / 2, 0, (box.minY + box.maxY) / 2)
   const direction = new THREE.Vector3(
     Math.cos(ELEVATION) * Math.sin(TURN),
     Math.sin(ELEVATION),
     Math.cos(ELEVATION) * Math.cos(TURN),
   )
 
-  const placeAt = (distance) => {
-    camera.position.copy(target).addScaledVector(direction, distance)
-    camera.lookAt(target)
-    camera.updateMatrixWorld()
-    camera.updateProjectionMatrix()
+  // the eight corners of a box around the whole room (the plan's y is z in
+  // 3D). The walls on the camera's side are lowered (cutaway.jsx), so there
+  // the box ends at the height of the furniture
+  const corners = []
+  for (const x of [box.minX, box.maxX]) {
+    for (const z of [box.minY, box.maxY]) {
+      const near = (x - middle.x) * direction.x + (z - middle.z) * direction.z > 0
+      for (const y of [0, near ? WALL_HEIGHT * 0.3 : WALL_HEIGHT]) corners.push(new THREE.Vector3(x, y, z))
+    }
   }
-  // true if every corner lands inside the picture's margin
-  const fits = () =>
-    corners.every((corner) => {
-      const p = corner.clone().project(camera)
-      return Math.abs(p.x) <= FILL && Math.abs(p.y) <= FILL && p.z < 1
-    })
 
-  let near = 0.5
+  // where the corners are in the picture: from -1 to 1 across and up
+  const spread = () => {
+    const points = corners.map((corner) => corner.clone().project(camera))
+    const [xs, ys] = [points.map((p) => p.x), points.map((p) => p.y)]
+    return { left: Math.min(...xs), right: Math.max(...xs), low: Math.min(...ys), high: Math.max(...ys) }
+  }
+
+  const right = new THREE.Vector3()
+  const up = new THREE.Vector3()
+  const placeAt = (distance) => {
+    const target = middle.clone()
+    // moving the camera changes the perspective a little, so it is done a few times
+    for (let i = 0; i < 4; i++) {
+      camera.position.copy(target).addScaledVector(direction, distance)
+      camera.lookAt(target)
+      camera.updateMatrixWorld()
+      camera.updateProjectionMatrix()
+      const { left, right: end, low, high } = spread()
+      const half = Math.tan((camera.fov * Math.PI) / 360) * distance // half of what is seen, in metres
+      camera.matrixWorld.extractBasis(right, up, new THREE.Vector3())
+      target.addScaledVector(right, ((left + end) / 2) * half * camera.aspect).addScaledVector(up, ((low + high) / 2) * half)
+    }
+  }
+  const fits = () => {
+    const { left, right: end, low, high } = spread()
+    return Math.max(-left, end, -low, high) <= FILL
+  }
+
+  let near = 1.5
   let far = 500
   for (let i = 0; i < 20; i++) {
-    const middle = (near + far) / 2
-    placeAt(middle)
-    if (fits()) far = middle
-    else near = middle
+    const distance = (near + far) / 2
+    placeAt(distance)
+    if (fits()) far = distance
+    else near = distance
   }
   placeAt(far)
 }

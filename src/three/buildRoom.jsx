@@ -6,16 +6,21 @@
 //
 // The work is done by the files next to this one:
 //   buildWalls      walls with door and window gaps
-//   buildFurniture  one piece of furniture (model, simple shape or box)
+//   buildTrim       skirting boards, doors and window frames
+//   floors          boards, tiles, marble...
+//   softEdges       the dark rims where walls and floor meet
+//   buildFurniture  one piece of furniture (made, model or box)
 //   loadModel       loading and fitting GLTF models
 //   dispose         giving graphics memory back
 
 import * as THREE from 'three'
 import { WALL_THICKNESS, getBounds } from '../canvas/geometry.jsx'
 import { roomOutlines } from '../canvas/wallSides.jsx'
-import buildWalls from './buildWalls.jsx'
+import buildWalls, { WALL_HEIGHT } from './buildWalls.jsx'
 import buildFurniture from './buildFurniture.jsx'
 import dispose from './dispose.jsx'
+import { layFloor } from './floors.jsx'
+import { wallRims } from './softEdges.jsx'
 
 // onChange is called when a furniture model has finished loading and has
 // been put in the room, so the caller knows the picture needs to be made again.
@@ -30,7 +35,11 @@ const FLOOR_LIFT = 0.005 // floors sit 5 mm above the grass, so the two never fl
 // A flat rectangle lying on the ground, around a box from getBounds, with
 // `margin` added to its width and its depth.
 const sheet = (box, margin, material, lift) => {
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(box.maxX - box.minX + margin, box.maxY - box.minY + margin), material)
+  const [width, depth] = [box.maxX - box.minX + margin, box.maxY - box.minY + margin]
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), material)
+  // the floor patterns are measured in metres
+  const { uv } = mesh.geometry.attributes
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * width, uv.getY(i) * depth)
   mesh.rotation.x = -Math.PI / 2 // a plane is made standing up, this lays it down
   mesh.position.set((box.minX + box.maxX) / 2, lift, (box.minY + box.maxY) / 2)
   mesh.receiveShadow = true
@@ -48,15 +57,27 @@ const roomFloor = (corners, material) => {
   return mesh
 }
 
-const buildRoom = ({ walls, openings, furniture, wallColor, floorColor, tightFloor = false }, onChange) => {
+// The ceiling, seen only from below: a sheet has one visible side, so from
+// above you still look straight into the room. It casts no shadow, or the
+// sun would never get in.
+const roomCeiling = (corners, material) => {
+  const shape = new THREE.Shape(corners.map((p) => new THREE.Vector2(p.x, p.y)))
+  const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), material)
+  mesh.rotation.x = Math.PI / 2
+  mesh.position.y = WALL_HEIGHT - 0.002
+  return mesh
+}
+
+const buildRoom = ({ walls, openings, furniture, wallColor, floorColor, floorStyle, tightFloor = false }, onChange) => {
   const room = new THREE.Group()
 
   // MeshStandardMaterial is Three.js's PBR material, it reacts to light the
   // way real surfaces do. All walls share one material and the floor has its
   // own. They are kept on the room, so a colour change only has to set the
   // material's colour instead of building the whole room again.
-  const wallMaterial = new THREE.MeshStandardMaterial({ color: wallColor })
-  const floorMaterial = new THREE.MeshStandardMaterial({ color: floorColor })
+  const wallMaterial = new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.92 })
+  const floorMaterial = new THREE.MeshStandardMaterial()
+  layFloor(floorMaterial, { floorColor, floorStyle })
   // the top of the walls: the wall colour a little darker (see buildWalls)
   const topMaterial = new THREE.MeshStandardMaterial({ color: wallTop(wallColor) })
   room.userData.wallMaterial = wallMaterial
@@ -68,7 +89,10 @@ const buildRoom = ({ walls, openings, furniture, wallColor, floorColor, tightFlo
   // gets one flat sheet a little larger than everything instead.
   const outlines = roomOutlines(walls)
   if (outlines.length > 0) {
-    for (const corners of outlines) room.add(roomFloor(corners, floorMaterial))
+    // no light in the scene shines upwards, but a real ceiling is lit by what
+    // the floor and the walls throw back: that is the little glow of its own
+    const ceiling = new THREE.MeshStandardMaterial({ color: '#f6f5f1', roughness: 0.95, emissive: '#fff4e6', emissiveIntensity: 0.3 })
+    for (const corners of outlines) room.add(roomFloor(corners, floorMaterial), roomCeiling(corners, ceiling))
   } else {
     const tight = tightFloor && walls.length > 0
     const box = getBounds({ walls, furniture: tight ? [] : furniture })
@@ -77,7 +101,8 @@ const buildRoom = ({ walls, openings, furniture, wallColor, floorColor, tightFlo
   }
 
   room.add(buildWalls(walls, openings, wallMaterial, topMaterial))
-  for (const piece of furniture) room.add(buildFurniture(piece, room, onChange))
+  if (walls.length > 0) room.add(wallRims(walls))
+  for (const piece of furniture) room.add(buildFurniture(piece, room, walls, onChange))
 
   return room
 }

@@ -66,6 +66,9 @@ export const liftOf = (recipe, size) => {
   return optionSize(recipe.type, recipe.options).lift ?? type.lift ?? 0
 }
 
+// True for what is fixed to a wall instead of standing on something
+export const isOnWall = ({ type, options }) => Boolean(types[type].onWall) || options?.standing === 'no'
+
 // The size a new piece of this type gets, or the nearest one that can be made
 export const fitSize = (name, size = {}) => {
   const type = types[name]

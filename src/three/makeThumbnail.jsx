@@ -23,6 +23,8 @@ const makeThumbnail = async (design) => {
     // sharp on high resolution screens, but never more than twice the size
     pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
     aim: (camera, view) => placeCamera(camera, view),
+    cutaway: true, // the room is seen from the front, with nothing in the way
+    steps: 32,
     capture: (canvas) => canvas.toDataURL('image/webp', 0.7),
   })
 }

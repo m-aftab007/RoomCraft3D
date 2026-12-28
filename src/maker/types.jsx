@@ -10,6 +10,7 @@
 //   sizes    choices that come with a size of their own: { 'corner=yes': {...} }
 //   lift     how high above the floor it hangs or stands (a lamp on a table)
 //   hangs    true for things on the ceiling
+//   onWall   true for things that are always fixed to a wall
 //   fit      true if the finished model is stretched to fill its size exactly;
 //            the others are built at the right size and may have something
 //            sticking out, like the tap of a washbasin
@@ -202,7 +203,7 @@ const types = {
     sizes: { 'shape=round': { width: 0.8, height: 0.8 }, 'standing=no': { depth: 0.05, lift: 0.9 } },
   },
   curtain: {
-    label: 'Curtains', size: [1.8, 0.14, 2.5], limits: [[0.8, 0.1, 1.2], [5, 0.3, 3.05]], make: buildCurtain, fit: true,
+    label: 'Curtains', size: [1.8, 0.14, 2.5], limits: [[0.8, 0.1, 1.2], [5, 0.3, 3.05]], make: buildCurtain, fit: true, onWall: true,
     parts: { cloth: cloth('Cloth', '#c9bda6'), rod: metal('Rod') }, options: { open: { yes: 'Open', no: 'Closed' } },
   },
   tv: {
@@ -210,15 +211,15 @@ const types = {
     parts: { case: fixed('plastic', '#1a1c1e'), screen: fixed('screen', '#0a0d10') }, options: { standing: { yes: 'On its feet', no: 'On the wall' } },
   },
   picture: {
-    label: 'Picture', size: [0.7, 0.04, 0.9], limits: [[0.2, 0.03, 0.2], [2, 0.08, 1.8]], make: buildPicture, lift: 1.25,
+    label: 'Picture', size: [0.7, 0.04, 0.9], limits: [[0.2, 0.03, 0.2], [2, 0.08, 1.8]], make: buildPicture, lift: 1.25, onWall: true,
     parts: { art: { label: 'Picture', material: 'art', color: '#d98c5f', color2: '#2f4d44', kinds: ['art'] }, frame: wood('Frame', '#c79a68'), mount: fixed('paint', '#f6f3ec') }, options: { art: { hills: 'Hills', shapes: 'Shapes' } },
   },
   clock: {
-    label: 'Clock', size: [0.34, 0.05, 0.34], limits: [[0.18, 0.03, 0.18], [0.9, 0.1, 0.9]], make: buildClock, lift: 1.8,
+    label: 'Clock', size: [0.34, 0.05, 0.34], limits: [[0.18, 0.03, 0.18], [0.9, 0.1, 0.9]], make: buildClock, lift: 1.8, onWall: true,
     parts: { case: wood('Case', '#8a5f41'), face: { label: 'Face', material: 'paint', color: '#f6f3ec', kinds: WOODS }, hands: metal('Hands', '#26272a', 'iron') }, options: {},
   },
   ac: {
-    label: 'Air conditioner', size: [0.85, 0.22, 0.3], limits: [[0.65, 0.18, 0.24], [1.2, 0.3, 0.4]], make: buildAc, lift: 2.3,
+    label: 'Air conditioner', size: [0.85, 0.22, 0.3], limits: [[0.65, 0.18, 0.24], [1.2, 0.3, 0.4]], make: buildAc, lift: 2.3, onWall: true,
     parts: { case: { label: 'Case', material: 'plastic', color: '#f4f5f3', kinds: ['plastic', 'gloss'] }, vent: fixed('plastic', '#6d7276') }, options: {},
   },
   plant: {

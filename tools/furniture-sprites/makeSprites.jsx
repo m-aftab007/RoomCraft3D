@@ -36,8 +36,8 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping
 
 // the same lights as the editor's 3D view
 const scene = new THREE.Scene()
-const sun = addLighting(scene, renderer)
-aimSun(sun, { x: 0, z: 0, size: 4 })
+const lights = addLighting(scene, renderer)
+aimSun(lights, { x: 0, z: 0, size: 4 })
 
 // the isometric camera: looking down from the corner where x, y and z are
 // all large, which is the view the animation draws

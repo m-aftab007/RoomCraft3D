@@ -21,6 +21,7 @@
 import { create } from 'zustand'
 import { samePoint } from '../canvas/geometry.jsx'
 import { wallsOf } from '../data/roomShapes.jsx'
+import { floorStyleOf } from '../data/finishes.jsx'
 
 // the part of the state that undo and redo put back
 const snapshot = (state) => ({
@@ -42,6 +43,7 @@ const savedParts = (state) => ({
   projectName: state.projectName,
   wallColor: state.wallColor,
   floorColor: state.floorColor,
+  floorStyle: state.floorStyle,
   walls: state.walls,
   openings: state.openings,
   furniture: state.furniture,
@@ -53,6 +55,7 @@ export const hasUnsavedChanges = (state) =>
 // paint and floor colours a new design starts with
 export const DEFAULT_WALL_COLOR = '#e7e0d6'
 export const DEFAULT_FLOOR_COLOR = '#b98b5e'
+export const DEFAULT_FLOOR_STYLE = 'boards' // see data/finishes
 
 const useRoomStore = create((set) => ({
   // The id of this design's row in the Supabase projects table, or null for
@@ -63,6 +66,7 @@ const useRoomStore = create((set) => ({
   roomName: 'My Room',
   wallColor: DEFAULT_WALL_COLOR,
   floorColor: DEFAULT_FLOOR_COLOR,
+  floorStyle: DEFAULT_FLOOR_STYLE,
   walls: [],
   openings: [],
   furniture: [],
@@ -78,7 +82,8 @@ const useRoomStore = create((set) => ({
   // Colours are not part of undo. A colour picker sends a new colour for
   // every small mouse movement, and undo would have to step through all of them.
   setWallColor: (color) => set({ wallColor: color }),
-  setFloorColor: (color) => set({ floorColor: color }),
+  // a floor is a colour and a finish; either can be changed on its own
+  setFloor: (floor) => set((state) => ({ floorColor: floor.color ?? state.floorColor, floorStyle: floor.style ?? state.floorStyle })),
 
   // Replaces the room with a saved one. The || fallbacks are there because
   // the data comes from outside (the cloud or a link) and may be incomplete;
@@ -91,6 +96,7 @@ const useRoomStore = create((set) => ({
         roomName: design.roomName || 'My Room',
         wallColor: design.wallColor || DEFAULT_WALL_COLOR,
         floorColor: design.floorColor || DEFAULT_FLOOR_COLOR,
+        floorStyle: floorStyleOf(design),
         walls: design.walls || [],
         openings: design.openings || [],
         furniture: design.furniture || [],

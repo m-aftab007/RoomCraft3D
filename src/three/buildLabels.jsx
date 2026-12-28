@@ -12,6 +12,7 @@ import * as THREE from 'three'
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js'
 import { wallLength } from '../canvas/geometry.jsx'
 import { WALL_HEIGHT } from './buildWalls.jsx'
+import { heightNow } from './cutaway.jsx'
 import { formatLength } from '../lib/units.jsx'
 
 const ABOVE_WALL = 0.25 // metres between the top of a wall and its label
@@ -30,6 +31,7 @@ const buildLabels = (group, walls) => {
   group.clear()
   for (const wall of walls) {
     const label = makeLabel(formatLength(wallLength(wall)))
+    label.userData.wallId = wall.id
     label.position.set(
       (wall.start.x + wall.end.x) / 2,
       WALL_HEIGHT + ABOVE_WALL,
@@ -37,6 +39,11 @@ const buildLabels = (group, walls) => {
     )
     group.add(label)
   }
+}
+
+// A label follows its wall down when that wall is lowered (cutaway.jsx)
+export const placeLabels = (group, down) => {
+  for (const label of group.children) label.position.y = heightNow(down, label.userData.wallId) + ABOVE_WALL
 }
 
 export const createLabelGroup = () => new THREE.Group()
