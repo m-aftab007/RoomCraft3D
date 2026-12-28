@@ -5,7 +5,7 @@
 // workshop: legs, frame, arms, seat cushions, back cushions, pillows.
 
 import addLegs, { corners } from './legs.jsx'
-import { bend, board, cushion, disc, pillow, piping, tube, tufted } from '../shapes.jsx'
+import { bend, board, cushion, disc, hoop, pillow, piping, tube, tufted } from '../shapes.jsx'
 
 const ARM_WIDTH = { track: 0.17, round: 0.23, rolled: 0.19, slim: 0.1, none: 0 }
 
@@ -211,9 +211,11 @@ export const buildPouf = (kit, { width: W, depth: D, height: H, options: o }) =>
   const leg = o.legs === 'none' ? 0 : Math.min(0.14, H * 0.35)
   const h = H - leg
   if (o.shape === 'round') {
-    const r = Math.min(h * 0.32, 0.06)
-    kit.add('body', disc(0.5, h, r * (0.5 / (W / 2)) * 1.6, 48), { at: [0, leg, 0], size: [W, 1, D] })
-    for (const y of [leg + r * 0.7, H - r * 0.7]) kit.add('body', piping(W - 0.012, D - 0.012, Math.min(W, D) / 2 - 0.008, 0.008), { at: [0, y, 0] })
+    const soft = Math.min(h * 0.42, 0.09)
+    kit.add('body', disc(W / 2, h, soft, 56), { at: [0, leg, 0], size: [1, 1, D / W] })
+    // the cords are sewn on where the side turns into the top
+    const edge = soft * 0.27
+    for (const y of [leg + edge, H - edge]) kit.add('body', hoop(W - edge * 2, D - edge * 2), { at: [0, y, 0] })
   } else if (o.back === 'tufted') {
     const { geometry, buttons } = tufted(W, D, h, { round: 0.05 })
     kit.add('body', geometry, { at: [0, leg + h / 2, 0], turn: [-90, 0, 0] })

@@ -26,9 +26,15 @@ export const buildFloorLamp = (kit, { width: W, height: H, options: o }) => {
     // a heavy foot and a long arm that hangs over the sofa
     const [from, to] = [-W / 2 + 0.16, W / 2 - 0.17]
     kit.add('base', disc(0.16, 0.05, 0.006), { at: [from, 0, 0] })
-    kit.add('base', tube([[from, 0.04, 0], [from, H * 0.55, 0], [from + W * 0.12, H * 0.88, 0], [from + W * 0.38, H - 0.01, 0], [to - 0.06, H * 0.93, 0], [to, H * 0.8, 0]], 0.022, { steps: 60 }))
-    kit.add('shade', turned(dome(0.17, 0.156), 48), { at: [to, H * 0.8 - 0.15, 0] })
-    addBulb(kit, to, H * 0.8 - 0.13, 0)
+    // straight up, then part of an ellipse that ends above the shade
+    const [low, high, end] = [H * 0.46, H - 0.011, (40 * Math.PI) / 180]
+    const wide = (to - from) / (1 + Math.cos(end))
+    const drop = low + Math.sin(end) * (high - low)
+    const arm = Array.from({ length: 30 }, (_, i) => Math.PI - (i / 29) * (Math.PI - end)).map((angle) => [from + wide * (1 + Math.cos(angle)), low + Math.sin(angle) * (high - low), 0])
+    kit.add('base', tube([[from, 0.04, 0], [from, low * 0.5, 0], ...arm], 0.022, { steps: 110 }))
+    kit.add('base', turned([[0, 0], [0.03, 0.002], [0.03, 0.012], [0.015, 0.022], [0.014, 0.046], [0, 0.05]], 24), { at: [to, drop - 0.036, 0] })
+    kit.add('shade', turned(dome(0.17, 0.156), 48), { at: [to, drop - 0.186, 0] })
+    addBulb(kit, to, drop - 0.166, 0)
     return
   }
   const shadeH = Math.min(0.3, H * 0.19)

@@ -70,10 +70,19 @@ export const buildMirror = (kit, { width: W, height: H, depth: D, options: o }) 
   }
 }
 
-// Two curtains on a rod, gathered in soft folds
+// Two curtains on a rod, gathered in soft folds. The rod is held away from
+// the wall, so the cloth hangs in front of the window sill and not in it.
 export const buildCurtain = (kit, { width: W, height: H, depth: D, options: o }) => {
-  kit.add('rod', tube([[-W / 2 + 0.03, H - 0.03, 0], [W / 2 - 0.03, H - 0.03, 0]], 0.024))
-  for (const s of [-1, 1]) kit.add('rod', turned([[0, 0], [0.018, 0.004], [0.026, 0.02], [0.018, 0.038], [0, 0.044]], 20), { at: [s * (W / 2 - 0.035), H - 0.03, 0], turn: [0, 0, -s * 90] })
+  const swing = Math.min(D * 0.42, 0.045) // how far the folds go forwards and back
+  const z = D / 2 - swing - 0.003
+  kit.add('rod', tube([[-W / 2 + 0.03, H - 0.03, z], [W / 2 - 0.03, H - 0.03, z]], 0.024))
+  for (const s of [-1, 1]) {
+    kit.add('rod', turned([[0, 0], [0.018, 0.004], [0.026, 0.02], [0.018, 0.038], [0, 0.044]], 20), { at: [s * (W / 2 - 0.035), H - 0.03, z], turn: [0, 0, -s * 90] })
+    // the arm that holds it, and its plate on the wall
+    const x = s * (W / 2 - 0.04)
+    kit.add('rod', tube([[x, H - 0.03, -D / 2 + 0.003], [x, H - 0.03, z]], 0.014))
+    kit.add('rod', turned([[0, 0], [0.024, 0], [0.022, 0.006], [0, 0.007]], 20), { at: [x, H - 0.03, -D / 2], turn: [90, 0, 0] })
+  }
   kit.letThrough('cloth', 0.3)
   const wide = o.open === false ? W / 2 - 0.05 : W * 0.26
   const folds = Math.max(3, Math.round(wide / 0.085))
@@ -83,9 +92,9 @@ export const buildCurtain = (kit, { width: W, height: H, depth: D, options: o })
       const u = (a + 1) / 2
       const low = 0.5 - b / 2
       const wave = Math.sin(u * folds * Math.PI * 2 + Math.sin(low * 3 + u * 5) * 0.5)
-      p.z += wave * Math.min(D * 0.42, 0.045) * (0.72 + low * 0.28)
+      p.z += wave * swing * (0.72 + low * 0.28)
       return 0.74 + 0.26 * (wave / 2 + 0.5)
-    }), { at: [s * (W / 2 - 0.045 - wide / 2), (H - 0.05) / 2, 0] })
+    }), { at: [s * (W / 2 - 0.045 - wide / 2), (H - 0.05) / 2, z] })
   }
 }
 

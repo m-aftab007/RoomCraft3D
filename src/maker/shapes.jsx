@@ -176,6 +176,7 @@ export const channels = (w, h, d, count, round = 0.03) => {
 export const turned = (profile, sides = 28) => {
   const points = profile.map(([r, y]) => new THREE.Vector2(Math.max(r, 0.0004), y))
   const geometry = new THREE.LatheGeometry(points, sides)
+  geometry.normalizeNormals() // Three.js leaves out those of the last ring
   // LatheGeometry stretches the pattern once around the shape. Here it is
   // measured in metres instead, with the wood grain running up the leg.
   const widest = Math.max(...profile.map(([r]) => r))
@@ -212,9 +213,41 @@ export const roundProfile = (points, steps = 26) => {
   return line.getPoints(steps).map((p) => [Math.max(0, p.x), p.y])
 }
 
+// The pattern of a turned shape runs around it, and on its flat ends that
+// looks like the slices of a cake. Cloth and boards lie straight across a
+// round seat, so the triangles there get a place of their own in the pattern.
+const flatEnds = (geometry) => {
+  const { index } = geometry
+  const { position, normal, uv } = geometry.attributes
+  const all = { position: [...position.array], normal: [...normal.array], uv: [...uv.array] }
+  const copies = new Map()
+  const copy = (i) => {
+    if (!copies.has(i)) {
+      copies.set(i, all.uv.length / 2)
+      all.position.push(position.getX(i), position.getY(i), position.getZ(i))
+      all.normal.push(normal.getX(i), normal.getY(i), normal.getZ(i))
+      all.uv.push(position.getX(i), position.getZ(i))
+    }
+    return copies.get(i)
+  }
+  const order = []
+  for (let i = 0; i < index.count; i += 3) {
+    const corners = [index.getX(i), index.getX(i + 1), index.getX(i + 2)]
+    const flat = corners.reduce((sum, corner) => sum + Math.abs(normal.getY(corner)), 0) / 3 > 0.75
+    order.push(...(flat ? corners.map(copy) : corners))
+  }
+  const done = new THREE.BufferGeometry()
+  done.setAttribute('position', new THREE.Float32BufferAttribute(all.position, 3))
+  done.setAttribute('normal', new THREE.Float32BufferAttribute(all.normal, 3))
+  done.setAttribute('uv', new THREE.Float32BufferAttribute(all.uv, 2))
+  done.setIndex(order)
+  geometry.dispose()
+  return done
+}
+
 // A solid round disc or column, standing on y = 0
 export const disc = (radius, height, round = 0.004, sides = 48) =>
-  turned(softProfile([[0, 0], [radius, 0], [radius, height], [0, height]], round), sides)
+  flatEnds(turned(softProfile([[0, 0], [radius, 0], [radius, height], [0, height]], round), sides))
 
 // A small ball around its own middle, like a light bulb
 export const ball = (radius, sides = 14) =>
@@ -265,6 +298,7 @@ export const bar = (points, w, t = w, { side = [1, 0, 0], round = false, closed 
   const uvs = []
   const index = []
   const across = new THREE.Vector3()
+  let started = false
   const length = curve.getLength()
   // Rounded ends: the outline is repeated a little smaller just before the
   // end and closed with a point in the middle.
@@ -276,9 +310,14 @@ export const bar = (points, w, t = w, { side = [1, 0, 0], round = false, closed 
   for (const [s, scale, push] of rings) {
     const centre = curve.getPointAt(Math.min(1, s))
     const ahead = curve.getTangentAt(Math.min(1, s))
-    across.set(...side)
-    // a bar cannot be wide in the direction it runs in
-    if (Math.abs(across.dot(ahead)) > 0.98) across.set(ahead.y, ahead.z, ahead.x)
+    // A round tube keeps its turn from one ring to the next. Starting anew
+    // each time would wring it where it runs along `side`.
+    if (!round || !started) {
+      across.set(...side)
+      // a bar cannot be wide in the direction it runs in
+      if (Math.abs(across.dot(ahead)) > 0.98) across.set(ahead.y, ahead.z, ahead.x)
+      started = true
+    }
     across.addScaledVector(ahead, -across.dot(ahead)).normalize()
     const up = new THREE.Vector3().crossVectors(ahead, across)
     const [halfW, halfT] = [at(w, s) / 2, at(t, s) / 2]
@@ -317,6 +356,12 @@ export const piping = (w, d, round, thick = 0.008) => {
     }
   }
   return bar(points, thick, thick, { side: [0, 1, 0], round: true, closed: true, steps: 44 })
+}
+
+// The same for a round cushion, a circle or an oval
+export const hoop = (w, d, thick = 0.008) => {
+  const points = Array.from({ length: 24 }, (_, i) => [(Math.cos((i * Math.PI) / 12) * w) / 2, 0, (Math.sin((i * Math.PI) / 12) * d) / 2])
+  return bar(points, thick, thick, { side: [0, 1, 0], round: true, closed: true, steps: 48 })
 }
 
 // The outline of a table top, as a list of [x, z] around the edge.
