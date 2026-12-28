@@ -1,4 +1,4 @@
-// GridGlow: a faint blue grid behind a whole page that lights up in a soft
+// GridGlow: a faint grid behind a whole page that lights up in a soft
 // circle around the mouse, the same effect as the landing page's footer
 // (see Footer.css). Used on My Projects.
 //

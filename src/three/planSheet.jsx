@@ -300,7 +300,9 @@ const ease = (t) => t * t * (3 - 2 * t)
 // Returns { group, draw(time) }. draw shows the drawing at a moment from 0
 // (nothing yet) to 1 (finished, the pencil lies beside it).
 const planSheet = async (design) => {
-  await document.fonts.load('600 40px "Archivo Variable"').catch(() => {})
+  // (for the digits: without that, or with a space, the browser also fetches
+  // the files with the letters of other languages)
+  await document.fonts.load('600 40px "Archivo Variable"', '0123456789').catch(() => {})
   const { marks, box } = marksOf(design)
   const tipAt = schedule(marks)
   const [w, h] = [box.maxX - box.minX + MARGIN * 2, box.maxY - box.minY + MARGIN * 2]

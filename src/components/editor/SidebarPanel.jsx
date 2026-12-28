@@ -57,7 +57,7 @@ const SidebarPanel = ({ headerButton }) => {
               onClick={() => setTool(item.id)}
               className={
                 // "group" lets the icon lift when the row is hovered; the
-                // chosen tool gets a thin ring and a soft blue glow
+                // chosen tool gets a thin ring and a soft brass glow
                 'group flex w-full items-center gap-3 rounded-lg px-3 py-1.5 text-sm transition-colors ' +
                 (tool === item.id
                   ? 'bg-brand-500/15 text-brand-300 shadow-[0_0_18px_rgba(224,156,51,0.22)] ring-1 ring-brand-500/40'

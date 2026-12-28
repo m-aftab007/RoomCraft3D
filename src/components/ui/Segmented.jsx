@@ -1,4 +1,4 @@
-// A row of options with a blue pill that slides behind the chosen one, the
+// A row of options with a brass pill that slides behind the chosen one, the
 // same look as the Log in / Sign up tabs. Used for 2D View / 3D View in the
 // top bar and for Orbit / Walk in the 3D view.
 //

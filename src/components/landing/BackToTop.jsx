@@ -1,6 +1,6 @@
 // A small round button in the bottom right corner that takes you back to the
 // top of the landing page. It shows up once you have scrolled down a bit, and
-// a blue ring around it fills up as you scroll, so it doubles as a progress
+// a brass ring around it fills up as you scroll, so it doubles as a progress
 // bar for the page.
 //
 // The ring is set through a CSS variable on scroll (no re-render per frame);

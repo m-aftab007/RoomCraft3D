@@ -22,7 +22,7 @@
 
 // ---- colours: the top of a box is the lightest, the side facing
 // down-right (+x) the darkest, like light coming from the top left ----
-const BLUE = { top: '#cfe6dc', left: '#3a9c7e', right: '#1f6b55' }
+const JADE = { top: '#cfe6dc', left: '#3a9c7e', right: '#1f6b55' }
 const AMBER = { top: '#f5d898', left: '#e9a83f', right: '#8f5b14' }
 const CREAM = { top: '#fdf3dc', left: '#f5d898', right: '#e9a83f' }
 const GLASS = '#a4ddcd'
@@ -56,7 +56,7 @@ const line = (from, to, colour, opacity = 1, detail = true) => ({ world: [from, 
 const worlds = {
   // a block of wall with brick lines
   wall: [
-    ...box(0, 0, 0, 3, 0.8, 1.7, BLUE),
+    ...box(0, 0, 0, 3, 0.8, 1.7, JADE),
     line([0, 0.8, 0.57], [3, 0.8, 0.57], '#e4efe9', 0.6),
     line([0, 0.8, 1.13], [3, 0.8, 1.13], '#e4efe9', 0.6),
     line([1, 0.8, 0], [1, 0.8, 0.57], '#e4efe9', 0.6),
@@ -65,15 +65,15 @@ const worlds = {
     line([0.5, 0.8, 1.13], [0.5, 0.8, 1.7], '#e4efe9', 0.6),
     line([2.5, 0.8, 1.13], [2.5, 0.8, 1.7], '#e4efe9', 0.6),
   ],
-  // a little house: cream walls, a blue roof, a door and a window
+  // a little house: cream walls, a green roof, a door and a window
   structure: [
     ...box(0, 0, 0, 2.2, 2, 1.3, CREAM),
     panel(2, 0.8, 1.4, 0, 0.9, '#2b8268'),
     { world: [[2.2, 0.55, 0.55], [2.2, 1.25, 0.55], [2.2, 1.25, 1.0], [2.2, 0.55, 1.0]], fill: GLASS },
     // the back half of the roof, then the end of the roof, then the front half
-    { world: [[-0.15, -0.15, 1.3], [2.35, -0.15, 1.3], [2.35, 1, 2.25], [-0.15, 1, 2.25]], fill: BLUE.right },
+    { world: [[-0.15, -0.15, 1.3], [2.35, -0.15, 1.3], [2.35, 1, 2.25], [-0.15, 1, 2.25]], fill: JADE.right },
     { world: [[2.2, 0, 1.3], [2.2, 2, 1.3], [2.2, 1, 2.1]], fill: CREAM.right },
-    { world: [[-0.15, 2.15, 1.3], [2.35, 2.15, 1.3], [2.35, 1, 2.25], [-0.15, 1, 2.25]], fill: BLUE.left },
+    { world: [[-0.15, 2.15, 1.3], [2.35, 2.15, 1.3], [2.35, 1, 2.25], [-0.15, 1, 2.25]], fill: JADE.left },
     line([-0.15, 1, 2.25], [2.35, 1, 2.25], '#e4efe9', 0.9),
   ],
   // a sofa: the back, the far arm, the seat, the near arm
@@ -107,7 +107,7 @@ const fit = (shapes) => {
 
 const shapes = Object.fromEntries(Object.entries(worlds).map(([name, list]) => [name, fit(list)]))
 
-// A wooden door seen from the front, standing in a dark blue frame,
+// A wooden door seen from the front, standing in a dark green frame,
 // with its edge showing on the right as it opens towards you
 shapes.door = [
   { rect: { x: 9, y: 4, width: 30, height: 40, rx: 3 }, fill: '#123f33' },
@@ -122,7 +122,7 @@ shapes.door = [
 
 // A four-pane window seen from the front, with a sill below
 shapes.window = [
-  { rect: { x: 6, y: 5, width: 36, height: 36, rx: 4 }, fill: BLUE.left },
+  { rect: { x: 6, y: 5, width: 36, height: 36, rx: 4 }, fill: JADE.left },
   // the frame's lighter top half, for a rounded, glossy look
   { rect: { x: 6, y: 5, width: 36, height: 18, rx: 4 }, fill: '#ffffff', opacity: 0.15, detail: true },
   { rect: { x: 10, y: 9, width: 13, height: 13, rx: 1.5 }, fill: GLASS, stroke: '#123f33' },
@@ -131,7 +131,7 @@ shapes.window = [
   { rect: { x: 25, y: 24, width: 13, height: 13, rx: 1.5 }, fill: '#4fb8a5', stroke: '#123f33' },
   // the reflections
   { path: 'M11 21l11-11M26 21l11-11', line: '#ffffff', opacity: 0.7, detail: true },
-  { rect: { x: 4, y: 40, width: 40, height: 5, rx: 2.5 }, fill: BLUE.right },
+  { rect: { x: 4, y: 40, width: 40, height: 5, rx: 2.5 }, fill: JADE.right },
 ]
 
 // The flat icons, drawn directly in the 48 x 48 box.
@@ -151,7 +151,7 @@ shapes.hand = [{ image: { href: '/icons/hand.png', x: 3, y: 3, width: 42, height
 // Undo: a thick glossy arrow that points left and curves back down on
 // the right. It is built from a wide line (the curve) and a triangle (the
 // head): first a dark copy moved down-right for the thickness, then a
-// darker blue edge, the light blue arrow, and a shine along its top.
+// darker green edge, the light green arrow, and a shine along its top.
 const UNDO_CURVE = 'M14 19h15a10 10 0 0 1 0 20h-9'
 const UNDO_HEAD = 'M4 19l13-10.5v21z'
 const undo = (turn) => [
@@ -170,10 +170,10 @@ shapes.redo = undo('scale(-1 1) translate(-48 0)')
 // The button that hides the sidebar: a panel with a list on the left and
 // a darker strip on the right with an arrow pointing left, "put it away"
 shapes.hidePanel = [
-  { rect: { x: 4, y: 6, width: 40, height: 36, rx: 4 }, fill: BLUE.left },
+  { rect: { x: 4, y: 6, width: 40, height: 36, rx: 4 }, fill: JADE.left },
   // the darker strip: rounded on the right, square where it meets the list
-  { rect: { x: 30, y: 6, width: 14, height: 36, rx: 4 }, fill: BLUE.right },
-  { rect: { x: 30, y: 6, width: 6, height: 36 }, fill: BLUE.right },
+  { rect: { x: 30, y: 6, width: 14, height: 36, rx: 4 }, fill: JADE.right },
+  { rect: { x: 30, y: 6, width: 6, height: 36 }, fill: JADE.right },
   // the list
   { rect: { x: 9, y: 13, width: 16, height: 3.5, rx: 1.75 }, fill: '#e4efe9' },
   { rect: { x: 9, y: 22, width: 16, height: 3.5, rx: 1.75 }, fill: '#e4efe9' },
