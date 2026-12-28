@@ -98,7 +98,7 @@ const oneWords = [...dictionary.keys()].filter((phrase) => !phrase.includes(' ')
 
 // The dictionary word that was most likely meant: one mistake is forgiven in
 // a short word, two in a long one. The first letter has to be right.
-const guess = (word) => {
+export const guess = (word) => {
   if (word.length < 4 || /\d/.test(word)) return null
   const allowed = word.length < 7 ? 1 : 2
   let best = null
@@ -453,7 +453,11 @@ const readWords = (text, previous) => {
   // only count when they are new, and never against a size that was said.
   const before = optionSize(type, start.options)
   for (const [side, value] of Object.entries(optionSize(type, options))) {
-    if (side !== 'lift' && before[side] !== value && Math.abs(size[side] - base[side]) < 0.001) size[side] = value
+    if (side === 'lift' || before[side] === value) continue
+    // "a small round table" is a small one of the round ones
+    const times = size[side] / base[side]
+    if (!sizes.length && !all.some((m) => m.count)) size[side] = value * times
+    else if (Math.abs(times - 1) < 0.001) size[side] = value
   }
   if (type === 'bed') {
     const known = bedSizes.find(([word]) => word.test(clean))
@@ -468,6 +472,8 @@ const readWords = (text, previous) => {
   let free = 0
   for (const { value, side } of sizes) {
     if (!side && isTall) size.height = value
+    // a 55 inch television is 55 inches from corner to corner
+    else if (!side && type === 'tv') [size.width, size.height] = [value * 0.872, value * 0.49 + (options.standing === 'no' ? 0 : 0.06)]
     else if (side === 'round' || (isRound && side !== 'height' && side !== 'depth')) [size.width, size.depth] = [value, value]
     else if (side) size[side] = value
     // a bare size is the longest side: the width of a sofa, the length of a

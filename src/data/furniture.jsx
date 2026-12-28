@@ -151,7 +151,7 @@ const furniture = [
       { id: 'rug', name: 'Rug', width: 2.0, depth: 1.4, height: 0.02 },
       { id: 'round-rug', name: 'Round Rug', width: 1.8, depth: 1.8, height: 0.012 },
       { id: 'cream-rug', name: 'Cream Rug', width: 2.4, depth: 1.7, height: 0.02 },
-      { id: 'curtains', name: 'Curtains', width: 1.8, depth: 0.14, height: 2.5 },
+      { id: 'curtains', name: 'Curtains', width: 1.8, depth: 0.14, height: 2.5, lift: 0.02 },
       { id: 'side-table', name: 'Side Table', width: 0.5, depth: 0.5, height: 0.5 },
       { id: 'mirror', name: 'Mirror', width: 0.8, depth: 0.1, height: 1.7 },
       { id: 'round-mirror', name: 'Round Mirror', width: 0.7, depth: 0.05, height: 0.7, lift: 1.15 },

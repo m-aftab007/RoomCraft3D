@@ -1,0 +1,125 @@
+// The room designer: does it understand a request, and is every layout it
+// makes free of overlaps, blocked doors and furniture outside the room?
+import assert from 'node:assert/strict'
+import { createServer } from 'vite'
+
+const server = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true }, logLevel: 'error' })
+const load = (path) => server.ssrLoadModule(path)
+try {
+  const { default: readRequest } = await load('/src/planner/readRequest.jsx')
+  const { default: talk, newSession, toDesign, fromDesign } = await load('/src/planner/talk.jsx')
+  const { default: arrange } = await load('/src/planner/arrange.jsx')
+  const { default: kindOf } = await load('/src/planner/kinds.jsx')
+  const { drawRoom, isInside } = await load('/src/planner/room.jsx')
+  const { analyze } = await load('/src/canvas/review.jsx')
+  const { pieceCorners } = await load('/src/canvas/clearance.jsx')
+  const { feet } = await load('/src/lib/units.jsx')
+  const { default: groups } = await load('/src/data/furniture.jsx')
+  const catalogue = groups.flatMap((group) => group.items)
+  const library = { catalogue }
+
+  // ---------- reading ----------
+  const read = (text) => readRequest(text, library)
+  const inFeet = ({ size }) => size.map((side) => Math.round(side / 0.3048))
+  const kinds = ({ pieces }) => pieces.filter((piece) => !piece.not).flatMap((piece) => Array(piece.amount ?? 1).fill(piece.type)).sort()
+
+  const bedroom = read('My bedroom is 14 by 12 feet. A king size bed, a white wardrobe with 3 doors, two bedside tables and a desk near the window. No TV.')
+  assert.equal(bedroom.kind, 'bedroom')
+  assert.deepEqual(inFeet(bedroom), [14, 12])
+  assert.deepEqual(kinds(bedroom), ['bed', 'bedside', 'bedside', 'desk', 'wardrobe'])
+  assert.equal(bedroom.pieces.find((piece) => piece.type === 'wardrobe').said.options.doors, 3)
+  assert.equal(bedroom.pieces.find((piece) => piece.type === 'desk').wish.where, 'window')
+  assert.ok(bedroom.pieces.find((piece) => piece.type === 'tv').not)
+
+  const urdu = read('mera kamra 12 by 14 feet ka hai, ek double bed, almari aur study table khirki ke paas chahiye')
+  assert.deepEqual(inFeet(urdu), [12, 14])
+  assert.deepEqual(kinds(urdu), ['bed', 'desk', 'wardrobe'])
+  assert.equal(urdu.pieces.find((piece) => piece.type === 'desk').wish.where, 'window')
+
+  assert.deepEqual(inFeet(read('lounge 15 feet long 12 feet wide')), [15, 12])
+  assert.deepEqual(inFeet(read('a room 4.5m x 3.6m with a bed')), [15, 12])
+  assert.equal(read('a 9x12 rug and a sofa').size, null) // the size of the rug, not of the room
+  assert.deepEqual(kinds(read('7 seater sofa set and a center table')), ['armchair', 'armchair', 'coffee', 'sofa', 'sofa'])
+  assert.deepEqual(kinds(read('dining table with 6 chairs')), ['chair', 'chair', 'chair', 'chair', 'chair', 'chair', 'table'])
+  assert.deepEqual(kinds(read('soffa, tabel and wardrob')), ['sofa', 'table', 'wardrobe'])
+  const doors = read('living room 18x15, door on the front wall and two windows on the left wall').openings
+  assert.deepEqual(doors.map(({ type, wall, count }) => [type, wall, count]), [['door', 'front', 1], ['window', 'left', 2]])
+  assert.equal(read('window opposite the door').openings[0].wall, 'back')
+  assert.equal(read('white walls and a marble floor').floor.name, 'Marble')
+  assert.deepEqual(read('tv on the wall opposite the sofa').pieces[0].wish, { beside: 'sofa', opposite: true })
+
+  // ---------- every layout must be possible ----------
+  const check = (plan, pieces, corners, where) => {
+    const wrong = analyze({ ...plan, furniture: pieces }).issues.filter((issue) => /overlaps|crosses|outside|blocks/.test(issue.title))
+    assert.deepEqual(wrong.map((issue) => issue.title), [], where)
+    for (const piece of pieces) {
+      assert.ok([piece.x, piece.y, piece.rotation, piece.width].every(Number.isFinite), where)
+      if (!piece.lift) assert.ok(pieceCorners(piece).every((corner) => isInside(corner, corners, 0.02)), `${where}: ${piece.name} is outside`)
+    }
+  }
+
+  let seed = 7
+  const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648
+  const pick = (list) => list[Math.floor(random() * list.length)]
+  const [walls, ends] = [['back', 'front', 'left', 'right'], ['left', 'middle', 'right', 'back', 'front']]
+  for (let i = 0; i < 24; i++) {
+    const plan = drawRoom({
+      width: feet(8 + Math.floor(random() * 13)), depth: feet(8 + Math.floor(random() * 11)),
+      openings: [{ type: 'door', wall: pick(walls), at: pick(ends) }, { type: 'window', wall: pick(walls), at: pick(ends) }],
+    })
+    const items = Array.from({ length: 3 + Math.floor(random() * 8) }, (_, k) => {
+      const item = pick(catalogue)
+      return { ...item, itemId: item.id, key: 'k' + k, type: kindOf(item), lift: item.lift || 0, flexible: random() < 0.3 }
+    })
+    const layouts = await arrange(plan, items)
+    assert.ok(layouts.length, `room ${i} has a layout`)
+    for (const layout of layouts) {
+      check(plan, layout.pieces, layout.room.corners, `room ${i}`)
+      assert.equal(layout.pieces.length + layout.without.length, items.length, `room ${i}: nothing gets lost`)
+    }
+  }
+
+  // ---------- a conversation ----------
+  let session = newSession()
+  const say = async (text) => {
+    const result = await talk(session, text, library)
+    if (result.session) session = result.session
+    if (session.options.length) {
+      const layout = session.options[session.picked]
+      check(session.plan, layout.pieces, layout.room.corners, text)
+    }
+    return result
+  }
+  const placed = (type) => session.options[session.picked].pieces.filter((piece) => piece.type === type)
+
+  await say('bedroom 14 by 12 feet with a king size bed, two bedside tables, a wardrobe and a desk near the window')
+  assert.equal(placed('bed').length, 1)
+  assert.equal(placed('office').length, 1) // the desk gets a chair
+  const [before] = placed('bed')
+  const { reply } = await say('make the bed green')
+  assert.match(reply.title, /green bed/i)
+  assert.deepEqual([placed('bed')[0].x, placed('bed')[0].y], [before.x, before.y]) // a new colour moves nothing
+  await say('move the bed to the right wall')
+  assert.equal(placed('bed')[0].rotation, 90) // its back is at the right wall
+  await say('remove the desk')
+  assert.equal(placed('desk').length + placed('office').length, 0)
+  await say('add a plant in the corner')
+  assert.equal(placed('plant').length, 1)
+  await say('the room is 16 by 14 feet')
+  assert.deepEqual(session.size.map((side) => Math.round(side / 0.3048)), [16, 14])
+  assert.ok((await talk(session, 'what colour goes with green?', library)).question)
+  assert.ok((await talk(session, 'open it in the editor', library)).open)
+
+  // to the editor and back again
+  const design = toDesign(session)
+  assert.ok(design.furniture.every((piece) => piece.id && piece.itemId && piece.name))
+  const again = fromDesign(design)
+  assert.equal(again.items.length, design.furniture.length)
+
+  session = newSession()
+  await say('dining room for 8 people 16x13')
+  assert.equal(placed('chair').length, 8)
+  console.log('planner: ok')
+} finally {
+  await server.close()
+}

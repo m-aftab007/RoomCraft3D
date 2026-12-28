@@ -203,7 +203,7 @@ const types = {
     sizes: { 'shape=round': { width: 0.8, height: 0.8 }, 'standing=no': { depth: 0.05, lift: 0.9 } },
   },
   curtain: {
-    label: 'Curtains', size: [1.8, 0.14, 2.5], limits: [[0.8, 0.1, 1.2], [5, 0.3, 3.05]], make: buildCurtain, fit: true, onWall: true,
+    label: 'Curtains', size: [1.8, 0.14, 2.5], limits: [[0.8, 0.1, 1.2], [5, 0.3, 3.05]], make: buildCurtain, fit: true, onWall: true, lift: 0.02,
     parts: { cloth: cloth('Cloth', '#c9bda6'), rod: metal('Rod') }, options: { open: { yes: 'Open', no: 'Closed' } },
   },
   tv: {

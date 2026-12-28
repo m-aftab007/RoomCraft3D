@@ -9,6 +9,8 @@
 // numbers are the real free space between the inside of a wall and the
 // piece. Plain maths, no React or canvas.
 
+import standardRecipes from '../data/standardRecipes.jsx'
+
 // the four corners of a piece as seen from above, turned by its rotation
 export const pieceCorners = (piece) => {
   const angle = (piece.rotation * Math.PI) / 180
@@ -22,6 +24,40 @@ export const pieceCorners = (piece) => {
     [w, d],
     [-w, d],
   ].map(([x, y]) => ({ x: piece.x + x * cos - y * sin, y: piece.y + x * sin + y * cos }))
+}
+
+// What a piece really covers of the floor, as one or two shapes without
+// dents: a round table is round, and an L-shaped sofa or a corner desk is two
+// rectangles, so that a coffee table can stand in its inside corner.
+const roundKinds = new Set(['floorlamp', 'tablelamp', 'pendant', 'fan', 'plant', 'vase', 'basket'])
+const roundUnlessSaid = new Set(['side', 'stool', 'pouf'])
+const roundModels = new Set(['round-table', 'tulip-table', 'pedestal-table', 'stool', 'tall-plant', 'bushy-plant', 'small-plant'])
+
+export const footprints = (piece) => {
+  const recipe = piece.recipe || (piece.model ? null : standardRecipes[piece.itemId ?? piece.kind ?? piece.id])
+  const { type, options = {} } = recipe || {}
+  const { width, depth } = piece
+  const angle = (piece.rotation * Math.PI) / 180
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
+  // a part of the piece, given from its own middle
+  const part = (x, y, w, d) => pieceCorners({ x: piece.x + x * cos - y * sin, y: piece.y + x * sin + y * cos, width: w, depth: d, rotation: piece.rotation })
+
+  const shape = options.shape ?? (roundUnlessSaid.has(type) ? 'round' : null)
+  if (shape === 'round' || shape === 'oval' || (roundKinds.has(type) && options.style !== 'arc') || (piece.model && roundModels.has(piece.itemId))) {
+    return [Array.from({ length: 12 }, (_, i) => {
+      const [x, y] = [(Math.cos((i * Math.PI) / 6) * width) / 2, (Math.sin((i * Math.PI) / 6) * depth) / 2]
+      return { x: piece.x + x * cos - y * sin, y: piece.y + x * sin + y * cos }
+    })]
+  }
+  if (type === 'sofa' && ['left', 'right'].includes(options.chaise) && depth > 1.1) {
+    const long = Math.min(1, Math.max(0.75, width * 0.32))
+    return [part(0, -depth / 2 + 0.475, width, 0.95), part((options.chaise === 'left' ? -1 : 1) * (width / 2 - long / 2), 0, long, depth)]
+  }
+  if (type === 'desk' && options.corner === 'yes') {
+    const deep = Math.min(0.62, depth * 0.45)
+    return [part(0, -depth / 2 + deep / 2, width, deep), part(-width / 2 + deep / 2, 0, deep, depth)]
+  }
+  return [pieceCorners(piece)]
 }
 
 // Two shapes with straight sides and no dents overlap unless some line
@@ -47,10 +83,7 @@ export const overlap = (a, b, slack) => {
 
 // Standing right against a wall is fine; only going into it counts. The
 // slack (half a centimetre) also absorbs rounding.
-export const hitsWall = (piece, bands) => {
-  const corners = pieceCorners(piece)
-  return bands.some((band) => overlap(corners, band, 0.005))
-}
+export const hitsWall = (piece, bands) => footprints(piece).some((shape) => bands.some((band) => overlap(shape, band, 0.005)))
 
 // A rug lies under other things, and things hung on a wall (lift) are above
 // what stands below them, so neither takes up floor space.
@@ -59,13 +92,10 @@ export const solid = (piece) => piece.height >= 0.05 && !(piece.lift > 0)
 // The shapes a piece must keep out of: every wall strip, and for a piece
 // that stands on the floor, every other piece that does too.
 export const obstacles = (piece, bands, furniture) =>
-  solid(piece) ? [...bands, ...furniture.filter((p) => p.id !== piece.id && solid(p)).map(pieceCorners)] : bands
+  solid(piece) ? [...bands, ...furniture.filter((p) => p.id !== piece.id && solid(p)).flatMap(footprints)] : bands
 
 // is the piece inside any of the shapes (from obstacles)
-export const hitsAny = (piece, shapes) => {
-  const corners = pieceCorners(piece)
-  return shapes.some((shape) => overlap(corners, shape, 0.005))
-}
+export const hitsAny = (piece, shapes) => footprints(piece).some((own) => shapes.some((shape) => overlap(own, shape, 0.005)))
 
 // A place for a copy of a piece: right of it, left of it, in front or behind,
 // whichever is free first. If none is, the right one.

@@ -1,4 +1,4 @@
-import { pieceCorners, hitsWall, overlap } from './clearance.jsx'
+import { footprints, pieceCorners, hitsWall, overlap } from './clearance.jsx'
 import { wallBands } from './wallSides.jsx'
 import { pointOnWall } from './geometry.jsx'
 import { floorArea } from './roomStats.jsx'
@@ -18,7 +18,8 @@ const swing = (door, wall) => {
 // These are design preferences, not building regulations.
 const radius = inches(15)
 const step = 0.1
-const isObstacle = p => p.itemId !== 'rug' && p.itemId !== 'made-rug' && !(p.lift > 0)
+const isObstacle = p => !(p.height < 0.05) && p.itemId !== 'rug' && p.itemId !== 'made-rug' && !(p.lift > 0)
+const touch = (a, b) => a.some(x => b.some(y => overlap(x, y, 0.005)))
 const label = p => (p.name || 'Item') + ' (#' + p.number + ')'
 
 function inside({ x, y }, walls) {
@@ -84,7 +85,7 @@ function walk(walls, pieces, doors) {
     const center = pointOnWall(wall, door.offset)
     let found = false
     if (door.width >= 2*radius) cells.forEach((p,i) => {
-      if (Math.hypot(p.x-center.x,p.y-center.y) <= radius + step) {
+      if (Math.hypot(p.x-center.x,p.y-center.y) <= radius + 1.5*step) {
         found = true
         visit(i)
       }
@@ -107,7 +108,7 @@ function walk(walls, pieces, doors) {
 // Minimum-distance search over one-item moves, nearest first. A candidate must
 // clear every footprint, room boundary and swing, not just the first conflict.
 function suggest(piece, pieces, walls, bands, doors) {
-  const obstacles = pieces.filter(p => p !== piece).map(pieceCorners).concat(doors.map(d => d.arc))
+  const obstacles = pieces.filter(p => p !== piece).flatMap(footprints).concat(doors.map(d => d.arc))
   const moves = []
   for (let x = -8; x <= 8; x++) for (let y = -8; y <= 8; y++) {
     if (x || y) moves.push({ x, y, cost: x*x + y*y })
@@ -117,7 +118,7 @@ function suggest(piece, pieces, walls, bands, doors) {
     const candidate = { ...piece, x: piece.x + inches(x*6), y: piece.y + inches(y*6) }
     const corners = pieceCorners(candidate)
     if (!corners.every(p => inside(p,walls) || walls.some(w => wallDistance(p,w)<0.001))) continue
-    if (hitsWall(candidate,bands) || obstacles.some(o => overlap(corners,o,0.005))) continue
+    if (hitsWall(candidate,bands) || touch(footprints(candidate),obstacles)) continue
     const delta = (n,minus,plus) => n && formatLength(inches(Math.abs(n)*6)) + ' ' + (n < 0 ? minus : plus)
     return 'In 2D, try moving ' + label(piece) + ' ' + [delta(x,'left','right'),delta(y,'up','down')].filter(Boolean).join(' and ') + '.'
   }
@@ -135,14 +136,14 @@ export function analyze({walls, openings, furniture}) {
   const closed = rooms === 1 && area > 0 && ends.every(k => ends.filter(a => a === k).length === 2)
   const issues = []
   const add = (title, advice, penalty, piece) => issues.push({title,advice,penalty,piece})
-  const shapes = pieces.map(pieceCorners)
+  const shapes = pieces.map(footprints)
   pieces.forEach((piece,i) => {
     if (hitsWall(piece,bands)) add(label(piece)+' crosses a wall','Move the footprint clear of the wall.',20,piece)
     else if (closed && !inside(piece,walls)) add(label(piece)+' is outside','Move it inside the room.',20,piece)
     doors.forEach(({arc},j) => {
-      if (overlap(shapes[i],arc,0.005)) add(label(piece)+' blocks door '+(j+1),'Keep the opening arc clear.',25,piece)
+      if (touch(shapes[i],[arc])) add(label(piece)+' blocks door '+(j+1),'Keep the opening arc clear.',25,piece)
     })
-    for (let j=0;j<i;j++) if (overlap(shapes[i],shapes[j],0.005))
+    for (let j=0;j<i;j++) if (touch(shapes[i],shapes[j]))
       add(label(piece)+' overlaps '+label(pieces[j]),'Separate the two footprints.',15,piece)
   })
   const stats = closed && pieces.length ? walk(walls,pieces,doors) : null

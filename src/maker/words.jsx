@@ -328,6 +328,7 @@ export const phraseSizes = {
 
 const filler =
   'a, an, the, and, or, of, in, on, at, to, for, from, by, is, are, it, its, this, that, these, my, me, i, we, our, you, your, with, wala, wali, walay, wale, ' +
+  'mera, meri, mere, meray, hamara, hamari, hamare, apna, apni, apne, wall, walls, window, near, ' +
   'really, comfortable, cozy, cosy, perfect, kuch, sa, si, acha, achi, khubsurat, liye, ka, ki, ke, kay, ko, se, say, mein, mai, main, mujhe, mujhay, aur, hai, hain, ho, chahiye, chahye, banao, bana, banado, dena, do na, karo, kardo, kar, ' +
   'make, create, generate, build, design, draw, give, show, want, need, please, plz, can, could, would, should, like, very, nice, beautiful, good, cute, ' +
   'pretty, lovely, best, some, set, piece, model, 3d, furniture, item, room, living, bedroom, drawing, lounge room, colour, color, coloured, colored, rang, ' +
