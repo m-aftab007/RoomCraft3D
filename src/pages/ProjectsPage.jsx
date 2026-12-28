@@ -5,7 +5,7 @@
 // Above the grid: a welcome line, and once there are more than a few
 // projects, a search box and the sort switch. The grid starts with the
 // "New project" tile. Deleting asks first in a ConfirmDialog, whose button
-// has to be held down.
+// has to be held down. Below the projects are the ways into the AI Studio.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -17,6 +17,7 @@ import Segmented from '../components/ui/Segmented.jsx'
 import UserCard from '../components/projects/UserCard.jsx'
 import ProjectCard, { ProjectCardSkeleton } from '../components/projects/ProjectCard.jsx'
 import NewProjectTile from '../components/projects/NewProjectTile.jsx'
+import ToolRow from '../components/studio/ToolRow.jsx'
 import ConfirmDialog from '../components/projects/ConfirmDialog.jsx'
 import GridGlow from '../components/effects/GridGlow.jsx'
 import SmoothCursor from '../components/effects/SmoothCursor.jsx'
@@ -88,7 +89,8 @@ const ProjectsPage = () => {
 
   // A project started from a room shape gets its walls, and a 3D picture
   // for its card made the same way as when saving (loaded only when needed).
-  const handleCreate = async ({ name, roomName, shape }) => {
+  // One that is going to be described opens with the box to do that.
+  const handleCreate = async ({ name, roomName, shape, describe }) => {
     let design, thumbnail
     if (shape) {
       design = {
@@ -102,7 +104,7 @@ const ProjectsPage = () => {
       thumbnail = await makeThumbnail(design)
     }
     const id = await create(name, roomName, design, thumbnail)
-    if (id) navigate(`/editor/${id}`)
+    if (id) navigate(`/editor/${id}`, { state: { describe } })
     else setDialog(null) // the error is shown at the top of the page
   }
 
@@ -184,11 +186,17 @@ const ProjectsPage = () => {
       {/* the gliding pointer of the landing page: an arrow that turns into a
           hand over cards and buttons, and hides when the mouse leaves */}
       <SmoothCursor />
-      <header className="flex h-14 items-center justify-between border-b border-slate-800 bg-slate-900/80 px-6 backdrop-blur">
+      <header className="flex h-14 items-center justify-between border-b border-slate-800 bg-slate-900/80 px-6 backdrop-blur max-sm:px-4">
         <Link to="/" className="flex items-center">
-          <BrandLogo className="h-10" />
+          <BrandLogo className="h-9 sm:h-10" />
         </Link>
-        <div className="flex items-center gap-4 text-sm">
+        <div className="flex items-center gap-4 text-sm max-sm:gap-3">
+          <Link to="/studio" className="flex items-center gap-1.5 font-semibold text-brand-300 transition-colors hover:text-brand-200">
+            <Icon name="wand" className="h-4 w-4" />
+            <span>
+              <span className="max-sm:hidden">AI </span>Studio
+            </span>
+          </Link>
           <AnimatedThemeToggler />
           {/* the avatar instead of the full email, which its card shows on
               hover or click, together with the Log out button */}
@@ -299,6 +307,15 @@ const ProjectsPage = () => {
 
         {projects.length > 0 && search && shown.length === 0 && (
           <p className="mt-10 text-center text-sm text-slate-400">No project matches &ldquo;{search}&rdquo;.</p>
+        )}
+
+        {!loading && (
+          <section className="mt-12" aria-labelledby="studio-heading">
+            <h2 id="studio-heading" className="mb-4 text-lg font-bold text-slate-50">
+              Or let the AI Studio help
+            </h2>
+            <ToolRow />
+          </section>
         )}
       </main>
 

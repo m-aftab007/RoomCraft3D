@@ -60,7 +60,7 @@ const CanvasArea = () => {
 
   const in3D = view === '3d'
   // the start card is only shown until a tool is picked, so it never covers the drawing
-  const showStart = isEmpty && tool === 'select'
+  const showStart = isEmpty && tool === 'select' && !arranging
 
   return (
     // relative, so the canvas and the overlays can be placed on top of each
@@ -70,7 +70,8 @@ const CanvasArea = () => {
 
       {!in3D && (
         <>
-          {showStart ? <StartCard /> : <EditorHint name={tool} />}
+          {showStart && <StartCard />}
+          {!(isEmpty && tool === 'select') && <EditorHint name={tool} />}
           <ScaleBar />
           <ZoomDock />
         </>

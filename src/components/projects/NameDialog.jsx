@@ -3,15 +3,16 @@
 // New project asks for:
 //   - the project name and the room name, filled in already, so Create works
 //     straight away; one click on a chip picks a common room name
-//   - how to start: a blank plan or a ready-made room (data/roomShapes),
-//     which then opens in the editor with its walls already drawn
+//   - how to start: a blank plan, a ready-made room (data/roomShapes),
+//     which then opens in the editor with its walls already drawn, or words:
+//     the editor then opens with the box to describe the room
 // Rename only asks for the project name.
 //
 //   open      shown or not (kept rendered so it can animate out)
 //   rename    true for the rename popup
 //   initialName  the current name, when renaming
-//   onSubmit  gets { name, roomName, shape } (shape is a roomShapes entry
-//             or null); may be async, the button spins until it is done
+//   onSubmit  gets { name, roomName, shape, describe } (shape is a roomShapes
+//             entry or null); may be async, the button spins until it is done
 //   onClose   closes the popup
 
 import { useState } from 'react'
@@ -39,7 +40,7 @@ const tile = (on) =>
 const NameForm = ({ rename, initialName, onSubmit, onClose }) => {
   const [name, setName] = useState(initialName || 'My New Home')
   const [roomName, setRoomName] = useState('Living Room')
-  const [shape, setShape] = useState(null) // null is a blank plan
+  const [start, setStart] = useState('blank') // 'blank', 'words' or a room shape
   const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
 
@@ -51,7 +52,7 @@ const NameForm = ({ rename, initialName, onSubmit, onClose }) => {
     setTried(true)
     if (nameProblem || roomProblem) return
     setBusy(true)
-    await onSubmit({ name: name.trim(), roomName: roomName.trim(), shape })
+    await onSubmit({ name: name.trim(), roomName: roomName.trim(), shape: typeof start === 'object' ? start : null, describe: start === 'words' })
     setBusy(false)
   }
 
@@ -102,9 +103,9 @@ const NameForm = ({ rename, initialName, onSubmit, onClose }) => {
             <div className="flex gap-2.5" role="group" aria-label="Start with">
               <button
                 type="button"
-                aria-pressed={shape === null}
-                onClick={() => setShape(null)}
-                className={tile(shape === null)}
+                aria-pressed={start === 'blank'}
+                onClick={() => setStart('blank')}
+                className={tile(start === 'blank')}
               >
                 <span className="grid h-9 w-9 place-items-center rounded-lg border border-dashed border-current opacity-80">
                   <Icon name="plus" className="h-4 w-4" />
@@ -116,9 +117,9 @@ const NameForm = ({ rename, initialName, onSubmit, onClose }) => {
                 <button
                   key={item.id}
                   type="button"
-                  aria-pressed={shape === item}
-                  onClick={() => setShape(item)}
-                  className={tile(shape === item)}
+                  aria-pressed={start === item}
+                  onClick={() => setStart(item)}
+                  className={tile(start === item)}
                 >
                   <ShapeOutline
                     corners={item.corners}
@@ -128,6 +129,13 @@ const NameForm = ({ rename, initialName, onSubmit, onClose }) => {
                   <span className="text-slate-500">{item.size}</span>
                 </button>
               ))}
+              <button type="button" aria-pressed={start === 'words'} onClick={() => setStart('words')} className={tile(start === 'words')}>
+                <span className="grid h-9 w-9 place-items-center rounded-lg bg-(image:--brass) text-ink">
+                  <Icon name="chat" className="h-5 w-5" />
+                </span>
+                <span className="font-semibold">Words</span>
+                <span className="text-slate-500">Describe it</span>
+              </button>
             </div>
           </div>
         </>

@@ -15,7 +15,7 @@ const NewProjectTile = ({ onClick }) => {
         <Icon name="plus" className="h-6 w-6" />
       </span>
       <span className="font-semibold">New project</span>
-      <span className="text-xs text-slate-500">Blank, or start from a room shape</span>
+      <span className="text-xs text-slate-500">Blank, from a room shape, or in words</span>
     </button>
   )
 }

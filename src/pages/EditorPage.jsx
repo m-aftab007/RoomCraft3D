@@ -33,6 +33,7 @@ const EditorPage = () => {
   // its new /editor/<id> address with this flag: the room in the store is
   // already that project, so loading it again would only throw away undo.
   const [alreadyLoaded] = useState(() => location.state?.alreadyLoaded === true)
+  const [describe] = useState(() => location.state?.describe === true)
 
   // 'loading', 'ready' or 'failed'. It is about this page opening, not about
   // the room, so it is local state.
@@ -76,6 +77,8 @@ const EditorPage = () => {
         if (cancelled) return
         loadDesign(toDesign(row), row.id)
         requestFit()
+        // a new project whose room is going to be described (NameDialog)
+        if (describe) useEditorStore.getState().setArranging(true)
         setStatus('ready')
       })
       .catch(() => {
@@ -84,7 +87,7 @@ const EditorPage = () => {
     return () => {
       cancelled = true
     }
-  }, [projectId, shared, alreadyLoaded, loadDesign, requestFit])
+  }, [projectId, shared, alreadyLoaded, describe, loadDesign, requestFit])
 
   if (!projectId && !shared) return <Navigate to="/projects" replace />
 

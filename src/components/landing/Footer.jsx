@@ -18,6 +18,7 @@ const GITHUB = 'https://github.com/m-aftab007/RoomCraft3D'
 const explore = [
   { label: 'Home', href: '#top' },
   { label: 'How it works', href: '#how-it-works' },
+  { label: 'AI Studio', href: '#studio' },
   { label: 'Features', href: '#features' },
   { label: "Who it's for", href: '#who-its-for' },
 ]

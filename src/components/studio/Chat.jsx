@@ -53,7 +53,7 @@ const Chat = ({ draft, onDraft, onSay, onPoint, hello = <Hello onSay={onSay} />,
 
   // the newest words are always in view
   useEffect(() => {
-    log.current.scrollTo({ top: log.current.scrollHeight, behavior: messages.length ? 'smooth' : 'auto' })
+    if (messages.length) log.current.scrollTo({ top: log.current.scrollHeight, behavior: 'smooth' })
   }, [messages, busy])
 
   return (
