@@ -19,8 +19,17 @@ const MOST = 120 // pictures that are kept
 const items = new Map(catalogue.flatMap((group) => group.items).map((item) => [item.id, item]))
 const pictures = new Map() // look -> { image, wide, deep }, or 'none' when it could not be made
 const latest = new Map() // piece id -> the last picture it was shown with
-const wanted = new Map() // piece id -> { look, piece, done }, still to be taken
+const wanted = new Map() // piece id -> { look, piece }, still to be taken
 let timer = 0
+
+// Whoever drew something without its picture is told when one arrives. Every
+// listener is told once, and asks again if it still misses something.
+let listeners = new Set()
+const arrived = () => {
+  const told = listeners
+  listeners = new Set()
+  for (const listener of told) listener()
+}
 
 const load = async (src) => {
   const image = new Image()
@@ -63,11 +72,11 @@ const take = async (look, piece) => {
 // takes what is wanted, one after another
 const work = async () => {
   timer = 0
-  const [id, { look, piece, done }] = wanted.entries().next().value || [null, {}]
+  const [id, { look, piece }] = wanted.entries().next().value || [null, {}]
   if (!look) return
   if (!pictures.has(look)) store(look, await take(look, piece))
   if (wanted.get(id)?.look === look) wanted.delete(id)
-  done()
+  arrived()
   if (wanted.size && !timer) timer = setTimeout(work, 0)
 }
 
@@ -81,14 +90,15 @@ export const topPicture = (piece, done) => {
     if (picture !== 'none') latest.set(id, picture)
     return picture === 'none' ? null : picture
   }
+  listeners.add(done)
   if (wanted.get(id)?.look !== look) {
-    wanted.set(id, { look, piece, done })
+    wanted.set(id, { look, piece })
     // the ready-made ones can be fetched at once and all together
     if (items.has(look)) {
       take(look).then((picture) => {
         store(look, picture)
         if (wanted.get(id)?.look === look) wanted.delete(id)
-        done()
+        arrived()
       })
     } else {
       clearTimeout(timer)
@@ -107,12 +117,13 @@ export const floorPicture = (design, done) => {
   const style = floorStyleOf(design)
   const tile = tiles.get(style)
   if (!tile) {
+    listeners.add(done)
     if (tile === undefined) {
       tiles.set(style, null)
       load(`/thumbnails/floors/${style}.webp`)
         .then((image) => {
           tiles.set(style, image)
-          done()
+          arrived()
         })
         .catch(() => {}) // the floor is drawn in its plain colour
     }
