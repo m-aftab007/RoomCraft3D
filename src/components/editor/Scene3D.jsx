@@ -19,10 +19,14 @@
 // while the walls grow: so the plan itself seems to turn into the room. Later
 // a piece that gets another place flies there (moves.jsx).
 //
+// Furniture can be dragged here from the sidebar, like onto the plan. The
+// piece already shows in the room while it is dragged (three/placeControls.jsx).
+//
 // Every picture is drawn quickly first. When nothing has changed for a
 // moment, fineRender.jsx works it out again with soft, realistic light.
 
 import { useEffect, useRef } from 'react'
+import { useDrop } from 'react-dnd'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js'
@@ -31,6 +35,7 @@ import useEditorStore from '../../store/useEditorStore.jsx'
 import { PIXELS_PER_METRE, getBounds } from '../../canvas/geometry.jsx'
 import startWalking from '../../three/walkControls.jsx'
 import startSelecting from '../../three/selectControls.jsx'
+import startPlacing from '../../three/placeControls.jsx'
 import showSelection from '../../three/selectionBox.jsx'
 import buildRoom, { disposeRoom, wallTop } from '../../three/buildRoom.jsx'
 import buildLabels, { createLabelGroup, placeLabels } from '../../three/buildLabels.jsx'
@@ -227,6 +232,15 @@ const Scene3D = ({ onDrawn }) => {
       getRoom: () => three.current?.room,
       render,
     })
+    const placing = startPlacing({
+      scene,
+      camera,
+      canvas: renderer.domElement,
+      getRoom: () => three.current?.room,
+      render,
+      onPlaced: (id) => (three.current.placed = id),
+    })
+    three.current.placing = placing
 
     // leaving the 3D view: give the graphics memory back
     return () => {
@@ -236,6 +250,7 @@ const Scene3D = ({ onDrawn }) => {
       fine.dispose()
       box.removeEventListener('pointerdown', moves.finish, { capture: true })
       stopSelecting()
+      placing.stop()
       observer.disconnect()
       controls.dispose()
       if (three.current.room) disposeRoom(three.current.room)
@@ -265,7 +280,7 @@ const Scene3D = ({ onDrawn }) => {
     scene.add(room)
     three.current.room = room
     if (old) {
-      three.current.moves.follow(old, room)
+      three.current.moves.follow(old, room, three.current.placed)
       scene.remove(old)
       disposeRoom(old)
     }
@@ -337,7 +352,34 @@ const Scene3D = ({ onDrawn }) => {
 
   useEffect(() => () => onDrawn(false), [onDrawn])
 
-  return <div ref={boxRef} className="absolute inset-0" />
+  // furniture dragged from the sidebar, see PlanCanvas for the same in 2D
+  const [{ isOver }, drop] = useDrop({
+    accept: 'furniture',
+    collect: (monitor) => ({ isOver: monitor.isOver() }),
+    hover: (item, monitor) => {
+      const mouse = monitor.getClientOffset()
+      if (mouse) three.current?.placing.show(item, mouse.x, mouse.y)
+    },
+    drop: (item, monitor) => {
+      const mouse = monitor.getClientOffset()
+      three.current?.placing.drop(item, mouse.x, mouse.y)
+    },
+  })
+  // it was dragged out again
+  useEffect(() => {
+    if (!isOver) three.current?.placing.hide()
+  }, [isOver])
+
+  return (
+    <div
+      ref={(node) => {
+        drop(node)
+      }}
+      className="absolute inset-0"
+    >
+      <div ref={boxRef} className="absolute inset-0" />
+    </div>
+  )
 }
 
 export default Scene3D

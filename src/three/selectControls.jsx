@@ -20,43 +20,19 @@ import useRoomStore from '../store/useRoomStore.jsx'
 import useEditorStore from '../store/useEditorStore.jsx'
 import { wallBands } from '../canvas/wallSides.jsx'
 import { hitsAny, obstacles } from '../canvas/clearance.jsx'
+import { slide } from '../canvas/placing.jsx'
 
 const CLICK_DISTANCE = 4 // pixels the mouse may move and still count as a click
 
-const STEP = 0.02 // metres: a move is checked every 2 cm along its way
-
 // Where a dragged piece may go when the mouse asks for (x, z), or null when
-// it cannot move at all. The way there is checked in small steps, not only
-// the end, so a piece never jumps over a wall or another piece to the free
-// space behind it. A piece that is stopped first tries to go the rest of the
-// way sideways or forwards only, so pushed against a wall at an angle it
-// slides along it instead of sticking. A piece that already stands in
-// something (put there in the 2D plan, where it shows red) moves freely, so
-// it can be pulled out. The plan's y is the 3D view's z.
-const allowedMove = (drag, x, z) => {
-  const { piece, shapes, holder } = drag
-  if (!piece) return { x, z }
-  const clear = (px, pz) => !hitsAny({ ...piece, x: px, y: pz }, shapes)
-  const from = { x: holder.position.x, z: holder.position.z }
-  if (!clear(from.x, from.z)) return { x, z }
-
-  // the furthest clear point on the straight way from `a` to `b`
-  const reach = (a, b) => {
-    const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / STEP))
-    let last = a
-    for (let i = 1; i <= steps; i++) {
-      const p = { x: a.x + ((b.x - a.x) * i) / steps, z: a.z + ((b.z - a.z) * i) / steps }
-      if (!clear(p.x, p.z)) break
-      last = p
-    }
-    return last
-  }
-
-  let at = reach(from, { x, z })
-  // stopped on the way: go on along one axis, then the other
-  at = reach(at, { x, z: at.z })
-  at = reach(at, { x: at.x, z })
-  return at.x === from.x && at.z === from.z ? null : at
+// it cannot move at all. A piece that already stands in something (put there
+// in the 2D plan, where it shows red) moves freely, so it can be pulled out.
+// The plan's y is the 3D view's z.
+const allowedMove = ({ piece, shapes, holder }, x, z) => {
+  const from = { x: holder.position.x, y: holder.position.z }
+  if (!piece || hitsAny({ ...piece, ...from }, shapes)) return { x, z }
+  const at = slide(piece, shapes, from, { x, y: z })
+  return at.x === from.x && at.y === from.y ? null : { x: at.x, z: at.y }
 }
 
 // Starts listening to the mouse and returns a function that stops it.
@@ -99,7 +75,9 @@ const startSelecting = ({ camera, canvas, getRoom, render }) => {
 
   const onPointerDown = (e) => {
     // left button only, and not in walk mode where the keyboard is in charge
-    if (e.button !== 0 || useEditorStore.getState().cameraMode === 'walk') return
+    const { cameraMode, placingItem } = useEditorStore.getState()
+    if (e.button !== 0 || cameraMode === 'walk') return
+    if (placingItem) return // the click puts a new piece down, see placeControls
     aim(e)
     const holder = findPiece()
 
@@ -149,8 +127,9 @@ const startSelecting = ({ camera, canvas, getRoom, render }) => {
 
     // no button held: show a hand over furniture, so it is clear it can be picked up
     if (e.buttons === 0 && e.target === canvas) {
-      const overPiece = useEditorStore.getState().cameraMode !== 'walk' && findPiece()
-      canvas.style.cursor = overPiece ? 'grab' : ''
+      const { cameraMode, placingItem } = useEditorStore.getState()
+      const overPiece = !placingItem && cameraMode !== 'walk' && findPiece()
+      canvas.style.cursor = placingItem ? 'crosshair' : overPiece ? 'grab' : ''
     }
   }
 

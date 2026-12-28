@@ -27,7 +27,12 @@ const hints = {
       Click on the plan to place the piece. <Key>Esc</Key> or right-click to stop.
     </>
   ),
-  orbit: <>Click furniture to select it, drag it to move. Drag elsewhere to look around.</>,
+  place: (
+    <>
+      Click in the room to place the piece. <Key>Esc</Key> or right-click to stop.
+    </>
+  ),
+  orbit: <>Drag furniture in from the left. Click a piece to select it, drag it to move.</>,
   walk: (
     <>
       <Key>↑</Key> <Key>↓</Key> to walk, <Key>←</Key> <Key>→</Key> to turn. Hold the left button and move the mouse to look
@@ -45,7 +50,7 @@ const EditorHint = ({ name }) => {
 
   // in the middle over the plan. The 3D view has its camera buttons on the
   // right, so there the line goes to the left, and is left out on small screens
-  const in3D = name === 'orbit' || name === 'walk'
+  const in3D = ['orbit', 'walk', 'place'].includes(name)
   const place = in3D ? 'left-4 hidden max-w-[calc(100%-34rem)] xl:flex' : 'flex max-w-[calc(100%-2rem)] -translate-x-1/2'
 
   return (

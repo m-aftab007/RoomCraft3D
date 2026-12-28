@@ -31,7 +31,7 @@ import olderPieces from '../data/olderPieces.jsx'
 // A new piece from a catalogue item, a made model or an imported one. Name
 // and size are copied into it, so a saved room still opens if the catalogue
 // changes later.
-const pieceFrom = (item, x, y, rotation = 0) => ({
+export const pieceFrom = (item, x, y, rotation = 0) => ({
   id: crypto.randomUUID(),
   itemId: item.kind || item.id, // My Models have an id of their own
   name: item.name,

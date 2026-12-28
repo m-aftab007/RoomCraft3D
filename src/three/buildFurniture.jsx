@@ -107,10 +107,16 @@ export const modelOf = (piece) => {
 // The catalogue's own things with a lift are a clock and a picture
 const hung = new Set(catalogue.flatMap((group) => group.items).filter((item) => item.lift).map((item) => item.id))
 
+// Is it a thing for a wall: a picture, a clock, a curtain, an air conditioner?
+export const hangsOnWall = (piece) => {
+  const recipe = recipeOf(piece)
+  return recipe ? isOnWall(recipe) : hung.has(piece.itemId)
+}
+
 // The wall a picture, clock or curtain hangs on, or null for anything that
 // stands on its own. It is the one its back is closest to.
-const wallBehind = (piece, recipe, walls) => {
-  if (!(recipe ? isOnWall(recipe) : hung.has(piece.itemId))) return null
+const wallBehind = (piece, walls) => {
+  if (!hangsOnWall(piece)) return null
   return findWallAt(piece, walls, piece.depth / 2 + 0.35)?.wall || null
 }
 
@@ -136,7 +142,7 @@ const buildFurniture = (piece, room, walls, onChange) => {
 
   const recipe = recipeOf(sized)
   // what hangs on a wall goes away together with it (cutaway.jsx)
-  const wall = wallBehind(sized, recipe, walls)
+  const wall = wallBehind(sized, walls)
   if (wall) holder.userData.wallBlock = { wallId: wall.id, top: holder.position.y + Math.min(sized.height, 0.5), whole: true }
 
   if (recipe) {

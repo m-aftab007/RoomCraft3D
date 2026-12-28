@@ -1,9 +1,10 @@
 // One piece of furniture in the sidebar, as a card with its picture. It can
-// be put on the plan in two ways: click it and then click on the plan (as
-// often as needed), or drag it there.
+// be put on the plan or into the 3D view in two ways: click it and then click
+// there, or drag it there.
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useDrag } from 'react-dnd'
+import { getEmptyImage } from 'react-dnd-html5-backend'
 import Icon from '../Icon.jsx'
 import FurniturePreview from './FurniturePreview.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
@@ -14,7 +15,13 @@ import { formatLength } from '../../lib/units.jsx'
 // card and the canvas never have to know each other.
 // onRemove is only given for My Models, whose cards can be thrown away.
 const FurnitureItem = ({ item, onRemove }) => {
-  const [, drag] = useDrag({ type: 'furniture', item })
+  const [, drag, preview] = useDrag({ type: 'furniture', item })
+  // The browser carries a picture of the card along. In 3D the piece itself
+  // is shown under the mouse, so there the card would only cover it.
+  const in3D = useEditorStore((state) => state.view === '3d')
+  useEffect(() => {
+    preview(in3D ? getEmptyImage() : null)
+  }, [in3D, preview])
   const startPlacing = useEditorStore((state) => state.startPlacing)
   // true for the item that is in hand right now, so it can be highlighted
   const active = useEditorStore((state) => state.placingItem?.id === item.id)

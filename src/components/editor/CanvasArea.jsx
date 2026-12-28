@@ -59,6 +59,7 @@ const CanvasArea = () => {
   const cameraMode = useEditorStore((state) => state.cameraMode)
   const customising = useEditorStore((state) => state.customising)
   const arranging = useEditorStore((state) => state.arranging)
+  const placing = useEditorStore((state) => state.placingItem !== null)
   // the selector returns true or false, so this component only renders again
   // when the room goes from empty to not empty, not on every change
   const isEmpty = useRoomStore((state) => state.walls.length === 0 && state.furniture.length === 0)
@@ -106,7 +107,7 @@ const CanvasArea = () => {
       {in3D && !isEmpty && (
         <Suspense fallback={null}>
           <Scene3D onDrawn={setDrawn} />
-          <EditorHint name={cameraMode} />
+          <EditorHint name={placing ? 'place' : cameraMode} />
           <CameraToggle />
           <ColorPanel />
         </Suspense>

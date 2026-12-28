@@ -112,15 +112,16 @@ const createMoves = (scene) => {
 
   // `room` takes the place of `old`: what was there already goes to its new
   // place, what is new lands, and what is gone shrinks away. What was still
-  // on its way goes on from where it is now.
-  const follow = (old, room) => {
+  // on its way goes on from where it is now. placed is the id of a new piece
+  // that was put down by hand: it stands there already.
+  const follow = (old, room, placed) => {
     const stood = new Map(piecesOf(old).map((holder) => [holder.userData.pieceId, holder]))
     clear()
     let fresh = 0
     for (const holder of inOrder(piecesOf(room))) {
       const before = stood.get(holder.userData.pieceId)
       if (before) fly(holder, before)
-      else land(holder, 200 + fresh++ * 90)
+      else if (holder.userData.pieceId !== placed) land(holder, 200 + fresh++ * 90)
       stood.delete(holder.userData.pieceId)
     }
     for (const holder of stood.values()) leave(holder)

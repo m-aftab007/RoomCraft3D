@@ -12,7 +12,7 @@ This is our final-year project.
 - **Draw the room.** Start from a rectangle or an L-shape, then draw walls, doors and windows
   on a 2D plan with a grid and a scale bar.
 - **Furnish it.** Drag more than 100 pieces (sofas, beds, tables, wardrobes, kitchen and bathroom
-  units, lamps, curtains, plants and more) from the sidebar into the room. Move and rotate them,
+  units, lamps, curtains, plants and more) from the sidebar into the 2D plan or the 3D view. Move and rotate them,
   and change the size, colours and materials of each one.
 - **See it in 3D.** Switch to the 3D view and look around with the orbit camera, or walk
   through the room at eye height. When the camera rests, the light gets soft like in a photo.
