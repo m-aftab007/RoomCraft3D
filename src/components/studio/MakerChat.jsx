@@ -2,12 +2,14 @@
 // change. The page shows the piece next to it.
 //
 //   onSay     sends words
-//   onPhoto   called with a picture file
+//   onPhoto   called with a picture file; PhotoCard then shows it
 
 import { useEffect, useRef, useState } from 'react'
 import Icon from '../Icon.jsx'
+import PhotoCard from './PhotoCard.jsx'
 import SayBox from './SayBox.jsx'
 import useMakerStore from '../../store/useMakerStore.jsx'
+import usePhotoStore from '../../store/usePhotoStore.jsx'
 import { formatLength } from '../../lib/units.jsx'
 
 const examples = ['Blue velvet sofa, 7 feet, golden legs', 'Round marble dining table for 6 people', 'Sheesham bed with carved headboard', 'Safed almari with 4 doors and mirror', 'Cane armchair with green seat']
@@ -46,7 +48,7 @@ const Hello = ({ onSay, onPhoto }) => (
 )
 
 const Answer = ({ message, isLast, onSay }) => {
-  const { title, problem, piece, file, words = [], unknown = [], others = [], ideas = [] } = message
+  const { title, problem, piece, note, words = [], unknown = [], others = [], ideas = [] } = message
   return (
     <div className="space-y-2.5 text-sm">
       <p className={'studio-rise ' + (problem ? 'flex gap-2.5 leading-5 text-amber-300' : 'text-[0.95rem] leading-6 font-semibold text-slate-50')}>
@@ -61,16 +63,16 @@ const Answer = ({ message, isLast, onSay }) => {
       {words.length > 0 && (
         <ul className="studio-rise flex flex-wrap gap-1.5" aria-label="Understood">
           {words.map((word) => (
-            <li key={word} className="flex items-center gap-1.5 rounded-full bg-jade-500/15 py-1 pr-2.5 pl-1.5 text-xs font-medium text-jade-300">
-              <Icon name="check" className="h-3.5 w-3.5" />
-              {word}
+            <li key={word.text || word} className="flex items-center gap-1.5 rounded-full bg-jade-500/15 py-1 pr-2.5 pl-1.5 text-xs font-medium text-jade-300">
+              {word.color ? <span className="h-3.5 w-3.5 rounded-full border border-black/20" style={{ backgroundColor: word.color }} /> : <Icon name="check" className="h-3.5 w-3.5" />}
+              {word.text || word}
             </li>
           ))}
         </ul>
       )}
       {others.length > 0 && <p className="studio-rise leading-5 text-slate-400">I build one piece at a time, so this is without the {others.join(' and the ')}.</p>}
       {unknown.length > 0 && <p className="studio-rise leading-5 text-slate-400">I did not know: {unknown.join(', ')}.</p>}
-      {file && <p className="studio-rise leading-5 text-slate-400">An artist made this model, so its shape stays. Its size and colours are yours to change.</p>}
+      {note && <p className="studio-rise leading-5 text-slate-400">{note}</p>}
       {isLast && ideas.length > 0 && (
         <div className="studio-rise flex flex-wrap gap-1.5 pt-1" style={{ '--i': 3 }}>
           {ideas.map((idea) => (
@@ -84,9 +86,11 @@ const Answer = ({ message, isLast, onSay }) => {
   )
 }
 
-const MakerChat = ({ onSay, onPhoto, children }) => {
+const MakerChat = ({ onSay, onPhoto }) => {
   const messages = useMakerStore((state) => state.messages)
   const started = useMakerStore((state) => Boolean(state.piece))
+  const photo = usePhotoStore((state) => state.photo)
+  const step = usePhotoStore((state) => state.step)
   const [draft, setDraft] = useState('')
   const log = useRef(null)
   const picker = useRef(null)
@@ -95,23 +99,23 @@ const MakerChat = ({ onSay, onPhoto, children }) => {
   // the newest words are always in view
   useEffect(() => {
     log.current.scrollTo({ top: log.current.scrollHeight, behavior: messages.length ? 'smooth' : 'auto' })
-  }, [messages])
+  }, [messages, photo?.url, step])
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div ref={log} aria-live="polite" className="thin-scroll min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-5 sm:px-5">
-        {messages.length === 0 && <Hello onSay={onSay} onPhoto={openPicker} />}
+        {messages.length === 0 && !photo && <Hello onSay={onSay} onPhoto={openPicker} />}
         {messages.map((message, i) =>
           message.who === 'me' ? (
             <div key={message.id} className="ml-auto w-fit max-w-[88%] rounded-2xl rounded-br-md bg-(image:--brass) p-1.5 text-sm leading-5 font-medium [overflow-wrap:anywhere] text-ink">
-              {message.picture && <img src={message.picture} alt="Your picture" className="max-h-44 rounded-xl" />}
+              {message.picture && <img src={message.picture} alt="Your picture" className="piece-photo max-h-44 rounded-xl p-2" />}
               {message.text && <p className="px-2 py-0.5">{message.text}</p>}
             </div>
           ) : (
             <Answer key={message.id} message={message} isLast={i === messages.length - 1} onSay={onSay} />
           ),
         )}
-        {children}
+        <PhotoCard />
       </div>
 
       <SayBox value={draft} onChange={setDraft} onSend={onSay} placeholder={started ? 'Longer, navy velvet' : 'Blue velvet sofa, 7 feet'}>

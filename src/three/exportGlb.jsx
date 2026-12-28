@@ -67,9 +67,8 @@ const withPictures = (material) => {
   return copy
 }
 
-// piece is an item like in My Models. Returns the file as a Blob.
-const exportGlb = async (piece) => {
-  const object = await modelOf(piece)
+// Writes any object of the app into a file, as a Blob
+export const writeGlb = async (object, name) => {
   const ready = new Map()
   const swap = (material) => {
     if (!ready.has(material)) ready.set(material, material.userData.recoloured ? paint(material) : withPictures(material))
@@ -80,10 +79,13 @@ const exportGlb = async (piece) => {
     // notes the app keeps on its models mean nothing to other programs
     mesh.userData = {}
   })
-  object.name = piece.name
+  object.name = name
   const scene = new THREE.Scene().add(object)
   const file = await new GLTFExporter().parseAsync(scene, { binary: true, maxTextureSize: LARGEST })
   return new Blob([file], { type: 'model/gltf-binary' })
 }
+
+// piece is an item like in My Models
+const exportGlb = async (piece) => writeGlb(await modelOf(piece), piece.name)
 
 export default exportGlb

@@ -79,7 +79,15 @@ const useMakerStore = create((set, get) => {
       const recipe = recipeOf({ ...item, itemId: kind || own })
       const piece = recipe ? toItem(recipe, item, name) : { id: kind || own, name, width, depth, height, lift, model, turn, colors }
       const { messages, built } = get()
-      next({ piece, part: null, built: built + 1 }, [{ who: 'maker', title: name, piece, ideas: ideasFor(piece, messages.length), file: !recipe }])
+      next({ piece, part: null, built: built + 1 }, [{ who: 'maker', title: name, piece, ideas: ideasFor(piece, messages.length), note: recipe ? null : 'An artist made this model, so its shape stays. Its size and colours are yours to change.' }])
+    },
+
+    // Shows a piece that was built from a photo (usePhotoStore.jsx). said is
+    // the user's message, more what the answer says about it.
+    put: async (piece, said, more) => {
+      const { ideasFor } = await tools()
+      const { messages, built } = get()
+      next({ piece, part: null, built: built + 1 }, [said, { who: 'maker', title: piece.name, piece, ideas: ideasFor(piece, messages.length), ...more }])
     },
 
     // A change by hand. key says what was changed.

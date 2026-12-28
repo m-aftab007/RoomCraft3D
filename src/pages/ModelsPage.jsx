@@ -20,6 +20,7 @@ import kindOf, { homeOf } from '../planner/kinds.jsx'
 import useDesignerStore from '../store/useDesignerStore.jsx'
 import useMakerStore from '../store/useMakerStore.jsx'
 import useMyModelsStore from '../store/useMyModelsStore.jsx'
+import usePhotoStore from '../store/usePhotoStore.jsx'
 
 const MakerStage = lazy(() => import('../components/studio/MakerStage.jsx'))
 const MakerPanel = lazy(() => import('../components/studio/MakerPanel.jsx'))
@@ -68,7 +69,9 @@ const ModelsPage = () => {
   const putInRoom = run('room', async () => {
     const { name } = await keep()
     const { design, send } = useDesignerStore.getState()
-    send(design ? `Add my ${name}` : `Furnished ${homeOf(kindOf(piece))}, 14 by 12 feet, with my ${name}`)
+    // nobody wants to see one chair at a dining table
+    const some = /chair$/i.test(name) && kindOf(piece) === 'chair' ? `4 ${name}s` : `my ${name}`
+    send(design ? `Add ${some}` : `Furnished ${homeOf(kindOf(piece))}, 14 by 12 feet, with ${some}`)
     navigate('/studio/designer')
   })
   const openFile = async (file) => {
@@ -79,11 +82,26 @@ const ModelsPage = () => {
       toast.add({ type: 'error', title: 'This file cannot be used', description: error.message })
     }
   }
-  const usePhoto = () => {}
+  const openPhoto = async (file) => {
+    try {
+      setWay('say')
+      await usePhotoStore.getState().open(file)
+    } catch (error) {
+      toast.add({ type: 'error', title: 'This picture cannot be used', description: error.message })
+    }
+  }
+  // Files can also be dropped anywhere on the page
+  const drop = (event) => {
+    const [file] = event.dataTransfer.files
+    if (!file) return
+    event.preventDefault()
+    if (/\.glb$/i.test(file.name)) openFile(file)
+    else openPhoto(file)
+  }
 
   return (
     <StudioShell>
-      <main className="grid min-h-0 flex-1 grid-rows-[minmax(0,44%)_auto_minmax(0,1fr)] lg:grid-cols-[20rem_1fr_18rem] lg:grid-rows-1 xl:grid-cols-[24rem_1fr_20rem]">
+      <main onDragOver={(e) => e.preventDefault()} onDrop={drop} className="grid min-h-0 flex-1 grid-rows-[minmax(0,44%)_auto_minmax(0,1fr)] lg:grid-cols-[20rem_1fr_18rem] lg:grid-rows-1 xl:grid-cols-[24rem_1fr_20rem]">
         <section aria-label="Your piece" className="model-stage relative min-h-0 overflow-hidden lg:order-2">
           <Suspense fallback={null}>
             <MakerStage onSay={say} />
@@ -146,7 +164,7 @@ const ModelsPage = () => {
         </div>
 
         <section aria-label="Conversation" className={'min-h-0 flex-col border-slate-800 bg-slate-900/60 lg:order-1 lg:flex lg:border-r ' + (way === 'say' ? 'flex' : 'hidden')}>
-          <MakerChat onSay={say} onPhoto={usePhoto} />
+          <MakerChat onSay={say} onPhoto={openPhoto} />
         </section>
 
         <section aria-label="By hand" className={'min-h-0 flex-col border-slate-800 bg-slate-900/60 lg:order-3 lg:flex lg:border-l ' + (way === 'hand' ? 'flex' : 'hidden')}>
