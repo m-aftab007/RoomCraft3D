@@ -19,8 +19,9 @@ const sheet = (w, h, hollow = 0.018) => {
 }
 
 // What fills the back between the two posts. at(y) gives the z of the posts
-// at height y; the posts stand w apart.
-const addBack = (kit, style, w, low, high, at, lean) => {
+// at height y; the posts stand w apart. The top rail bends backwards by `bow`
+// in its middle, and what stands under it follows.
+const addBack = (kit, style, w, low, high, at, lean, bow) => {
   const h = high - low
   const middle = (low + high) / 2
   const z = at(middle)
@@ -39,19 +40,20 @@ const addBack = (kit, style, w, low, high, at, lean) => {
       const y = low + h * (0.12 + i * 0.36)
       kit.add('frame', bar([[-w / 2, y, at(y)], [0, y + 0.006, at(y) - 0.022], [w / 2, y, at(y)]], 0.06, 0.013, { side: [0, 1, 0] }))
     }
-  } else if (style === 'spindle') {
-    const count = Math.round(w / 0.055)
-    for (let i = 1; i < count; i++) {
-      const x = -w / 2 + (w * i) / count
-      kit.add('frame', tube([[x, low - 0.02, at(low)], [x, middle, at(middle) - 0.004], [x, high, at(high)]], 0.0125))
-    }
   } else if (style === 'cross') {
     for (const x of [-1, 1]) kit.add('frame', bar([[x * w / 2, low, at(low)], [0, middle, at(middle) - 0.012], [-x * w / 2, high, at(high)]], 0.032, 0.013))
   } else {
-    // slats: a few upright boards
-    for (let i = 0; i < 4; i++) {
-      const x = -w / 2 + (w * (i + 0.5)) / 4
-      kit.add('frame', bar([[x, low - 0.02, at(low)], [x, middle, at(middle) - 0.006], [x, high, at(high)]], 0.045, 0.012))
+    // thin round spindles or a few upright boards, between a rail above the
+    // seat and the top rail
+    const thin = style === 'spindle'
+    const count = thin ? Math.round(w / 0.055) - 1 : 4
+    kit.add('frame', bar([[-w / 2 - 0.012, low, at(low)], [0, low, at(low) - bow], [w / 2 + 0.012, low, at(low)]], 0.036, 0.018, { side: [0, 1, 0] }))
+    for (let i = 0; i < count; i++) {
+      const x = w * ((thin ? (i + 1) / (count + 1) : (i + 0.5) / count) - 0.5)
+      const behind = (y) => at(y) - bow * (1 - ((x * 2) / w) ** 2)
+      const end = high + 0.025
+      const line = [[x, low, behind(low)], [x, middle, behind(middle) - 0.005], [x, end, behind(end)]]
+      kit.add('frame', thin ? tube(line, 0.0125) : bar(line, 0.045, 0.012))
     }
   }
 }
@@ -93,7 +95,7 @@ const buildChair = (kit, { width: W, depth: D, height: H, options: o }) => {
 
   const inside = o.arms ? halfW - 0.005 : halfW - 0.012
   // the rails carry the seat, and a padded seat is thicker than a wooden one
-  const railY = seatTop - (o.seat === 'padded' ? 0.098 : 0.058)
+  const railY = seatTop - (o.seat === 'padded' ? 0.088 : 0.058)
   for (const side of [-1, 1]) {
     const x = side * inside
     const line = [0, 0.2, seatTop, (seatTop + H) / 2, H - 0.01].map((y) => [x, y, at(y)])
@@ -116,12 +118,13 @@ const buildChair = (kit, { width: W, depth: D, height: H, options: o }) => {
 
   // the top rail, bending backwards to follow the shoulders
   const top = H - 0.035
+  const bow = 0.028
   if (o.back !== 'padded' && o.back !== 'tufted') {
-    kit.add('frame', bar([[-inside - 0.012, top, at(top)], [0, top + 0.012, at(top) - 0.028], [inside + 0.012, top, at(top)]], 0.062, 0.02, { side: [0, 1, 0] }))
+    kit.add('frame', bar([[-inside - 0.012, top, at(top)], [0, top + 0.012, at(top) - bow], [inside + 0.012, top, at(top)]], 0.062, 0.02, { side: [0, 1, 0] }))
   }
   const low = seatTop + (o.back === 'cane' ? 0.09 : 0.07)
   const isPadded = o.back === 'padded' || o.back === 'tufted'
-  if (o.back !== 'none') addBack(kit, o.back, inside * 2 - (isPadded ? -0.02 : 0.03), isPadded ? seatTop + 0.05 : low, isPadded ? H : top - 0.035, at, lean)
+  if (o.back !== 'none') addBack(kit, o.back, inside * 2 - (isPadded ? -0.02 : 0.03), isPadded ? seatTop + 0.05 : low, isPadded ? H : top - 0.035, at, lean, bow)
   addSeat(kit, o.seat, inside * 2 + (o.seat === 'padded' ? 0.02 : 0), front - back + 0.05, seatTop + (o.seat === 'padded' ? 0.01 : 0))
 }
 
@@ -146,7 +149,7 @@ export const buildLounge = (kit, { width: W, depth: D, height: H, options: o }) 
   const inner = x0 - 0.05
   for (const side of [-1, 1]) kit.add('frame', bar([[side * inner, 0.26, at(0.26)], [side * inner, (H + 0.26) / 2, at((H + 0.26) / 2) - 0.006], [side * inner, H - 0.02, at(H - 0.02)]], 0.03, 0.026))
   kit.add('frame', bar([[-inner - 0.012, H - 0.03, at(H - 0.03)], [0, H - 0.022, at(H - 0.03) - 0.012], [inner + 0.012, H - 0.03, at(H - 0.03)]], 0.06, 0.022, { side: [0, 1, 0] }))
-  addBack(kit, o.back === 'padded' || o.back === 'tufted' ? 'ladder' : o.back, inner * 2 - 0.02, 0.4, H - 0.07, at, lean)
+  addBack(kit, o.back === 'padded' || o.back === 'tufted' ? 'ladder' : o.back, inner * 2 - 0.02, 0.4, H - 0.07, at, lean, 0.012)
 
   if (o.seat === 'cane') {
     addSeat(kit, 'cane', inner * 2, front - back + 0.03, seatTop - 0.042)

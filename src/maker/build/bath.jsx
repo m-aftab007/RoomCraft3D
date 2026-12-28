@@ -108,9 +108,12 @@ export const buildShower = (kit, { width: W, depth: D, height: H }) => {
   kit.add('glass', board(0.008, H - 0.08, D - 0.02, 0.002), { at: [W / 2 - 0.016, H / 2 + 0.02, 0] })
   for (const [x, z] of [[W / 2 - 0.016, D / 2 - 0.016], [-W / 2 + 0.016, D / 2 - 0.016], [W / 2 - 0.016, -D / 2 + 0.016]]) kit.add('handles', board(0.022, H - 0.05, 0.022, 0.003), { at: [x, H / 2 + 0.025, z] })
   kit.add('handles', bar([[W * 0.2, H * 0.44, D / 2 + 0.012], [W * 0.2, H * 0.6, D / 2 + 0.012]], 0.016, 0.014))
-  // the pipe, the wide rain head and the mixer
-  const [x, z] = [-W / 2 + 0.05, -D / 2 + 0.04]
-  kit.add('handles', tube([[x + 0.3, H * 0.5, z], [x + 0.3, H * 0.9, z], [x + 0.3, H * 0.955, z + 0.1], [x + 0.3, H * 0.95, z + 0.34]], 0.02, { steps: 26 }))
-  kit.add('handles', disc(0.12, 0.012, 0.004, 40), { at: [x + 0.3, H * 0.925, z + 0.34] })
-  kit.add('handles', board(0.26, 0.04, 0.045, 0.012), { at: [x + 0.3, H * 0.5, z + 0.01] })
+  for (const y of [H * 0.455, H * 0.585]) kit.add('handles', tube([[W * 0.2, y, D / 2 - 0.016], [W * 0.2, y, D / 2 + 0.012]], 0.01))
+  // the pipe, the wide rain head and the mixer, all held by the wall behind
+  const [x, wall] = [-W / 2 + 0.35, -D / 2]
+  const z = wall + 0.04
+  kit.add('handles', tube([[x, H * 0.5, z], [x, H * 0.9, z], [x, H * 0.955, z + 0.1], [x, H * 0.957, z + 0.27], [x, H * 0.945, z + 0.33], [x, H * 0.92, z + 0.34]], 0.02, { steps: 34 }))
+  kit.add('handles', disc(0.12, 0.012, 0.004, 40), { at: [x, H * 0.92 - 0.01, z + 0.34] })
+  kit.add('handles', board(0.26, 0.04, 0.045, 0.012), { at: [x, H * 0.5, z + 0.01] })
+  for (const [side, y] of [[-0.09, H * 0.5], [0.09, H * 0.5], [0, H * 0.84]]) kit.add('handles', tube([[x + side, y, wall], [x + side, y, z]], 0.018))
 }

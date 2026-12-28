@@ -98,6 +98,17 @@ const fillShelf = (kit, x, y, w, h, d, next) => {
   }
 }
 
+// Doors open in pairs, with their handles side by side. One that is left over
+// has its hinge at the outside: at the left end on the left, else on the right.
+const hingeOf = (columns, i) => {
+  const isDoor = (column) => column?.cells.some(({ kind }) => kind === 'door')
+  let first = i
+  while (isDoor(columns[first - 1])) first--
+  const second = (i - first) % 2 === 1
+  const alone = !second && !isDoor(columns[i + 1])
+  return second || (alone && i > 0) ? 'right' : 'left'
+}
+
 // columns: [{ w: share of the width, cells: [{ h: share of the height, kind: 'door' | 'drawer' | 'open' }] }]
 const addBox = (kit, { W, D, bottom, top, columns, o }) => {
   const h = top - bottom
@@ -138,7 +149,7 @@ const addBox = (kit, { W, D, bottom, top, columns, o }) => {
         const size = { w: w - GAP, h: ch - GAP }
         const same = { x, y: cy, z: front, ...size, handle: o.handles }
         if (cell.kind === 'drawer') addFront(kit, { ...same, style: o.front === 'shaker' || o.front === 'fluted' ? o.front : 'flat', drawer: true })
-        else addFront(kit, { ...same, style: cell.style || o.front, hinge: i % 2 ? 'right' : 'left' })
+        else addFront(kit, { ...same, style: cell.style || o.front, hinge: hingeOf(columns, i) })
       }
       y += ch
     })
