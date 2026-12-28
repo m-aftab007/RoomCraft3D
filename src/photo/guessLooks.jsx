@@ -20,6 +20,10 @@ export const isWood = ([light, a, b]) => {
 }
 export const isGrey = ([, a, b]) => Math.hypot(a, b) < 9
 
+// Dark wood in a photo is mostly shadow; in the light of a room it shows its
+// brown
+export const woodInLight = (color) => (color[0] < 26 ? color.map((value, i) => (i ? value * 1.25 : 26)) : color)
+
 // The colour of a part in good light, from the colours of its pixels. Folds,
 // shadows and the dark side pull the average down, so the darker pixels do
 // not count, and neither do the brightest, which are reflections or sun.
@@ -85,11 +89,7 @@ const guessLooks = ({ cut, groups, surface, kind, said = {} }) => {
     else if (carries && isGrey(color)) material = color[0] < 32 ? 'iron' : color[0] < 75 ? 'steel' : 'paint'
     else if (isSoft && !carries) material = cloth || 'linen'
     else material = 'paint'
-    // dark wood in a photo is mostly shadow; in the light of a room it shows
-    // its brown
-    const [light] = color
-    const real = material === 'wood' && light < 26 ? color.map((value, i) => (i ? value * 1.25 : 26)) : color
-    return { material, color: toHex(real), carries }
+    return { material, color: toHex(material === 'wood' ? woodInLight(color) : color), carries }
   })
 
   // names the user understands in the colour list, each only once

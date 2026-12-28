@@ -10,7 +10,7 @@ import types from '../maker/types.jsx'
 import readWords from '../maker/readWords.jsx'
 import toItem from '../maker/toItem.jsx'
 import { clamp, completeRecipe } from '../maker/recipe.jsx'
-import { inGoodLight, isGrey, isWood } from './guessLooks.jsx'
+import { inGoodLight, isGrey, isWood, woodInLight } from './guessLooks.jsx'
 import { apart, groupColors, toHex } from './lab.jsx'
 
 // Where in the picture each part of a kind is found, from the top of the
@@ -66,10 +66,12 @@ const cleanCopy = (cut, text) => {
   for (const [name, strip] of Object.entries(places[recipe.type] || {})) {
     // what was said is worth more than what is seen
     const said = JSON.stringify(full.parts[name]) !== JSON.stringify(plain.parts[name])
-    const color = !said && parts[name] && colorAt(cut, strip)
-    if (!color) continue
+    const seen = !said && parts[name] && colorAt(cut, strip)
+    if (!seen) continue
+    const material = materialFor(seen, parts[name])
+    const color = material === 'wood' ? woodInLight(seen) : seen
     found[name] = color
-    full.parts[name] = { ...full.parts[name], material: materialFor(color, parts[name]), color: toHex(color) }
+    full.parts[name] = { ...full.parts[name], material, color: toHex(color) }
   }
   // a seat in the colour of the wooden frame is no cushion
   if (found.seat && found.frame && isWood(found.seat) && apart(found.seat, found.frame) < 9 && full.options.seat === 'padded' && types[recipe.type].options.seat.wood) {
