@@ -45,7 +45,46 @@ compressed with Draco and their textures reduced to 1024 pixels.
 | wooden-cupboard-with-door | [Wooden Cupboard with Door](https://sketchfab.com/3d-models/wooden-cupboard-with-door-72644db8d4914b23b2570f6a2f3b00e2) | [AleixoAlonso](https://sketchfab.com/AleixoAlonso) |
 | wooden-wardrobe-with-hangers-inside-free | [Wooden Wardrobe with hangers inside - Free](https://sketchfab.com/3d-models/wooden-wardrobe-with-hangers-inside-free-15e05828a7f941549388b037b2e94802) | [Manix3D](https://sketchfab.com/manix3d) |
 
+The pieces without a file in public/models are built by our own code (`src/maker/`).
+
+# AI Models
+
+| Used for | Model | Where it runs | Licence |
+| --- | --- | --- | --- |
+| Exact shape from a photo | [Hunyuan3D-2mini](https://huggingface.co/tencent/Hunyuan3D-2mini) by Tencent | The free page [Image-to-3D](https://huggingface.co/spaces/frogleo/Image-to-3D) by frogleo on Hugging Face | [Tencent Hunyuan 3D 2.0 Community License](https://huggingface.co/tencent/Hunyuan3D-2mini/blob/main/LICENSE) |
+| Pictures | [FLUX.1 schnell](https://huggingface.co/black-forest-labs/FLUX.1-schnell) and [FLUX.2 klein](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) by Black Forest Labs | Cloudflare Workers AI | Apache 2.0 |
+| Pictures, if that is not available | [Z-Image Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) by Tongyi-MAI, and FLUX.2 klein | The free pages [Z-Image-Turbo](https://huggingface.co/spaces/Tongyi-MAI/Z-Image-Turbo) and [FLUX.2-klein-4B](https://huggingface.co/spaces/black-forest-labs/FLUX.2-klein-4B) on Hugging Face | Apache 2.0 |
+| Chat about a room | Gemini by Google | Google's Gemini API | Google's terms of service |
+
+Tencent Hunyuan 3D 2.0 is licensed under the Tencent Hunyuan 3D 2.0 Community License Agreement,
+Copyright © 2025 Tencent. All Rights Reserved. The trademark rights of "Tencent Hunyuan" are owned
+by Tencent or its affiliate. Tencent is not affiliated with RoomCraft3D and does not sponsor or
+endorse it. The licence does not apply in the European Union, the United Kingdom and South Korea,
+so "Exact shape" must not be offered there.
+
+# Ideas
+
+The layout engine (`src/planner/arrange.jsx`) judges a room by rules like the ones in
+"Make it Home: Automatic Optimization of Furniture Arrangement" by Yu, Yeung, Tang, Terzopoulos,
+Chan and Osher (SIGGRAPH 2011).
+
 # Code Credits
+
+## Uiverse.io
+
+These buttons and cards are from Uiverse.io (https://uiverse.io, MIT licence), adapted to our
+colours. The address of each one is at the top of its file.
+
+| Files in src/components | Author |
+| --- | --- |
+| AnimatedThemeToggler | andrew-demchenk0 |
+| landing/FeatureCard | Admin12121 |
+| ui/FillButton | Mubashir222 |
+| ui/GlowButton | ParasSalunke |
+| ui/PopButton | augustin_4687 |
+| ui/SaveButton | Peary74 |
+| ui/ShareButton | SalladShooter |
+| ui/SlideButton | adamgiebl |
 
 ## React Bits
 
@@ -62,6 +101,11 @@ Magic UI (https://magicui.design, MIT licence), rewritten in plain JSX and short
 `src/components/ui/Select.jsx` and `src/components/ui/Empty.jsx` are based on the Select and
 Empty components of shadcn/ui (https://ui.shadcn.com, MIT licence), Base UI versions, rewritten
 in plain JSX. The Select is built on Base UI (https://base-ui.com, MIT licence).
+
+## Fonts
+
+Inter by Rasmus Andersson and Archivo by Omnibus-Type, both under the SIL Open Font License 1.1,
+installed through Fontsource (https://fontsource.org).
 
 ## LottieFiles
 
