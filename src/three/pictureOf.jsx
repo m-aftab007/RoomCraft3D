@@ -16,6 +16,7 @@ import { paintPiece } from './paintRoom.jsx'
 import { addLighting, aimSun } from './stage.jsx'
 
 const SIZE = 320 // shown at 160 pixels or less, so it stays sharp on every screen
+const FILLED = 0.9 // of the picture's width or height, whichever is reached first
 const TOP_SCALE = 260 // pixels for a metre seen from above...
 const TOP_LIMITS = [128, 640] // ...but never fewer or more than this for the longest side
 
@@ -35,40 +36,57 @@ const openStudio = () => {
   const camera = new THREE.PerspectiveCamera(26, 1, 0.01, 100)
   const above = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 40)
   above.up.set(0, 0, -1) // the back of the piece is at the top of the picture, like in the plan
-  const fine = (view, steps) => createFine({ renderer, scene, camera: view, lights, steps })
-  return { renderer, scene, lights, floor, camera, above, front: fine(camera, 24), top: fine(above, 16) }
+  const fine = (view) => createFine({ renderer, scene, camera: view, lights })
+  return { renderer, scene, lights, floor, camera, above, front: fine(camera), top: fine(above) }
 }
 
 // Looks at the piece from the front, a little to the right and above, from
-// just far enough away for all of it to fit
+// exactly as far away as it takes to fit in. What a camera sees lies between
+// four slanted planes, so for each of them the point of the piece that reaches
+// out the most is looked for, and the camera steps back until all four are
+// inside.
 const frame = (camera, object) => {
-  const box = new THREE.Box3().setFromObject(object, true)
-  const middle = box.getCenter(new THREE.Vector3())
-  const { radius } = box.getBoundingSphere(new THREE.Sphere())
-  const direction = new THREE.Vector3(0.62, 0.45, 1).normalize()
-  camera.position.copy(middle).addScaledVector(direction, (radius * 0.96) / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)))
-  camera.lookAt(middle)
+  camera.position.set(0.62, 0.45, 1)
+  camera.lookAt(0, 0, 0)
+  const turnBack = camera.quaternion.clone().invert()
+  const slope = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * FILLED
+  let [right, left, top, bottom] = [-Infinity, -Infinity, -Infinity, -Infinity]
+  const point = new THREE.Vector3()
+  object.updateMatrixWorld(true)
+  object.traverse((mesh) => {
+    if (!mesh.isMesh) return
+    for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
+      const { x, y, z } = mesh.getVertexPosition(i, point).applyMatrix4(mesh.matrixWorld).applyQuaternion(turnBack)
+      right = Math.max(right, z * slope + x)
+      left = Math.max(left, z * slope - x)
+      top = Math.max(top, z * slope + y)
+      bottom = Math.max(bottom, z * slope - y)
+    }
+  })
+  const back = Math.max(right + left, top + bottom) / 2 / slope
+  camera.position.set((right - left) / 2, (top - bottom) / 2, back).applyQuaternion(camera.quaternion)
   camera.updateMatrixWorld()
 }
 
-// Puts the piece in the studio, takes one picture and clears up. Returns the
-// picture as a data URL (WebP).
-const take = async (piece, prepare) => {
+// Puts the piece in the studio, takes one picture and clears up. steps is how
+// soft its light gets (fineRender.jsx). Returns the picture as a data URL
+// (WebP).
+const take = async (piece, steps, prepare) => {
   await paintPiece(piece)
   const object = await modelOf(piece)
   studio ??= openStudio()
   studio.scene.add(object)
   aimSun(studio.lights, { x: 0, z: 0, size: Math.max(piece.width, piece.depth, piece.height, 0.5) * 1.35 })
-  prepare(studio, object).finish()
+  prepare(studio, object).finish(steps)
   const picture = studio.renderer.domElement.toDataURL('image/webp', 0.86)
   studio.scene.remove(object)
   dispose(object)
   return picture
 }
 
-const pictureOf = (piece) =>
-  take(piece, ({ renderer, floor, camera, front }, object) => {
-    renderer.setSize(SIZE, SIZE, false)
+const pictureOf = (piece, size = SIZE) =>
+  take(piece, size > SIZE ? 120 : 24, ({ renderer, floor, camera, front }, object) => {
+    renderer.setSize(size, size, false)
     frame(camera, object)
     // lamps and curtains hang in the air, a shadow under them would look odd
     floor.visible = !(piece.lift > 0)
@@ -78,7 +96,7 @@ const pictureOf = (piece) =>
 // Exactly the piece's footprint with PICTURE_EDGE around it, because some
 // models reach a little past their size
 export const topOf = (piece) =>
-  take(piece, ({ renderer, floor, above, top, lights }) => {
+  take(piece, 16, ({ renderer, floor, above, top, lights }) => {
     const [wide, deep] = [piece.width + PICTURE_EDGE * 2, piece.depth + PICTURE_EDGE * 2]
     const longest = Math.max(wide, deep)
     const scale = Math.min(TOP_LIMITS[1], Math.max(TOP_LIMITS[0], longest * TOP_SCALE)) / longest

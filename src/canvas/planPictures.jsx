@@ -46,7 +46,7 @@ const lookOf = (piece) => {
   const item = items.get(kind)
   const { recipe, model, colors, turn, width, depth, height } = piece
   const mm = [width, depth, height].map((side) => Math.round((side || 0) * 1000))
-  const same = item && !recipe && !colors && model === item.model
+  const same = item && !recipe && !colors && model === item.model && (turn || 0) === (item.turn || 0)
   if (same && (model || [item.width, item.depth, item.height].every((side, i) => Math.abs(side * 1000 - mm[i]) < 2))) return item.id
   return JSON.stringify([recipe, model, colors, turn, kind, model ? 0 : mm])
 }

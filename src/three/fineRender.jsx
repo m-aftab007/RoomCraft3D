@@ -228,10 +228,11 @@ const createFine = ({ renderer, scene, camera, lights, steps = 48, maxPixels = 3
     await soft
   }
 
-  // All steps at once, for a picture that is saved
-  const finish = () => {
+  // All steps at once, for a picture that is saved. A large one needs more of
+  // them, or the single shadows can be told apart.
+  const finish = (count = steps) => {
     prepare()
-    while (done < steps) step()
+    while (done < count) step()
     present(1)
   }
 

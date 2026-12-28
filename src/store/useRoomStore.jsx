@@ -26,6 +26,7 @@ import { spotBeside } from '../canvas/clearance.jsx'
 import { wallBands } from '../canvas/wallSides.jsx'
 import { wallsOf } from '../data/roomShapes.jsx'
 import { floorStyleOf } from '../data/finishes.jsx'
+import olderPieces from '../data/olderPieces.jsx'
 
 // A new piece from a catalogue item, a made model or an imported one. Name
 // and size are copied into it, so a saved room still opens if the catalogue
@@ -140,7 +141,7 @@ const useRoomStore = create((set) => ({
         floorStyle: floorStyleOf(design),
         walls: design.walls || [],
         openings: design.openings || [],
-        furniture: design.furniture || [],
+        furniture: olderPieces(design.furniture || []),
         past: [],
         future: [],
       }
