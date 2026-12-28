@@ -23,6 +23,7 @@ const useEditorStore = create((set) => ({
   // outside, 'walk' is a first-person view from inside
   cameraMode: 'orbit',
   showMeasurements: true, // wall length labels in the 3D view
+  showNames: true, // the names and sizes of the furniture on the plan
   seeInside: true, // lower the walls that stand between the camera and the room
   tool:'select', // 'select', 'hand', 'wall', 'door', 'window' or 'furniture'
   zoom: 1, // 1 means 100%
@@ -34,6 +35,7 @@ const useEditorStore = create((set) => ({
   draftStart: null, // first corner of the wall being drawn, or null
   placingItem: null, // the catalogue item the furniture tool places, or null
   selectedId: null, // id of the selected wall, opening or furniture, or null
+  customising: false, // the panel that changes the selected piece (CustomisePanel.jsx)
   // What is being dragged with the select tool, or null. One of:
   //   { kind: 'furniture', id, dx, dy, saved }  dx, dy: how far from its centre it was grabbed
   //   { kind: 'opening', id, saved }            a door or window
@@ -51,6 +53,7 @@ const useEditorStore = create((set) => ({
   setView: (view) => set({ view }),
   setCameraMode: (cameraMode) => set({ cameraMode }),
   toggleMeasurements: () => set((state) => ({ showMeasurements: !state.showMeasurements })),
+  toggleNames: () => set((state) => ({ showNames: !state.showNames })),
   toggleSeeInside: () => set((state) => ({ seeInside: !state.seeInside })),
   // changing tool also drops a half drawn wall, the selection and the furniture in hand
   setTool: (tool) =>
@@ -61,6 +64,7 @@ const useEditorStore = create((set) => ({
   setCursor: (cursor) => set({ cursor }),
   setDraftStart: (point) => set({ draftStart: point }),
   setSelectedId: (id) => set({ selectedId: id }),
+  setCustomising: (customising) => set({ customising }),
   setDragging: (dragging) => set({ dragging }),
 
   // What Esc and the right mouse button do: stop the wall being drawn, or if

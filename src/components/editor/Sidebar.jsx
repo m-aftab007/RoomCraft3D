@@ -23,7 +23,7 @@ const Sidebar = () => {
 
   if (pinned) {
     return (
-      <aside className="flex w-62 shrink-0 flex-col border-r border-slate-700 bg-slate-900">
+      <aside className="flex w-74 shrink-0 flex-col border-r border-slate-700 bg-slate-900">
         <SidebarPanel
           headerButton={{
             icon: 'hidePanel',
@@ -54,17 +54,17 @@ const Sidebar = () => {
       onDragStart={() => setHovered(false)}
     >
       {/* overflow-hidden clips the panel while the width grows from w-14 to
-          w-62, which gives the sliding-out effect */}
+          w-74, which gives the sliding-out effect */}
       <div
         className={
           'absolute inset-y-0 left-0 overflow-hidden border-r border-slate-700 bg-slate-900 transition-[width] duration-300 ease-out motion-reduce:transition-none ' +
-          (hovered ? 'w-62 shadow-2xl shadow-black/40' : 'w-14')
+          (hovered ? 'w-74 shadow-2xl shadow-black/40' : 'w-14')
         }
       >
         {/* the panel keeps its full width all the time, so its text never wraps while it slides */}
         <div
           className={
-            'flex h-full w-62 flex-col transition-opacity duration-300 ' +
+            'flex h-full w-74 flex-col transition-opacity duration-300 ' +
             (hovered ? 'opacity-100' : 'pointer-events-none opacity-0')
           }
         >

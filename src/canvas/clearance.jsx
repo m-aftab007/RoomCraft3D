@@ -54,7 +54,7 @@ export const hitsWall = (piece, bands) => {
 
 // A rug lies under other things, and things hung on a wall (lift) are above
 // what stands below them, so neither takes up floor space.
-const solid = (piece) => piece.height >= 0.05 && !(piece.lift > 0)
+export const solid = (piece) => piece.height >= 0.05 && !(piece.lift > 0)
 
 // The shapes a piece must keep out of: every wall strip, and for a piece
 // that stands on the floor, every other piece that does too.
@@ -65,6 +65,17 @@ export const obstacles = (piece, bands, furniture) =>
 export const hitsAny = (piece, shapes) => {
   const corners = pieceCorners(piece)
   return shapes.some((shape) => overlap(corners, shape, 0.005))
+}
+
+// A place for a copy of a piece: right of it, left of it, in front or behind,
+// whichever is free first. If none is, the right one.
+export const spotBeside = (piece, bands, furniture) => {
+  const angle = (piece.rotation * Math.PI) / 180
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
+  const [along, forward] = [piece.width + 0.05, piece.depth + 0.05]
+  const spots = [[along, 0], [-along, 0], [0, forward], [0, -forward]].map(([a, b]) => ({ x: piece.x + a * cos - b * sin, y: piece.y + a * sin + b * cos }))
+  const shapes = [...obstacles(piece, bands, furniture), pieceCorners(piece)]
+  return spots.find((spot) => !hitsAny({ ...piece, ...spot }, shapes)) || spots[0]
 }
 
 // Where a ray from `origin` going `dir` (length 1) first crosses the side

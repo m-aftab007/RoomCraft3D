@@ -16,7 +16,7 @@ import { fitSize, isOnWall } from '../maker/recipe.jsx'
 import types from '../maker/types.jsx'
 import loadModel, { fitModel } from './loadModel.jsx'
 import dispose from './dispose.jsx'
-import recolour from './recolour.jsx'
+import recolour, { nameParts } from './recolour.jsx'
 import { contactShade } from './softEdges.jsx'
 import { findWallAt } from '../canvas/geometry.jsx'
 
@@ -85,6 +85,25 @@ const buildMade = (recipe, piece) => {
   return holder
 }
 
+// a copy of a loaded model file, in the piece's size and colours
+const buildLoaded = (template, piece) => {
+  const model = fitModel(template, piece)
+  nameParts(model)
+  if (piece.colors) recolour(model, piece.colors)
+  return model
+}
+
+// The model of a piece on its own, standing at the origin: for the Model
+// Maker, the panel that changes a piece, and small pictures. A made piece is
+// ready at once; for a model file this returns a promise.
+export const modelOf = (piece) => {
+  const sized = { ...piece, height: piece.height || 0.8 }
+  const recipe = recipeOf(sized)
+  if (recipe) return buildMade(recipe, sized)
+  if (!piece.model) return buildShape(sized)
+  return loadModel(piece.model).then((template) => buildLoaded(template, sized))
+}
+
 // The catalogue's own things with a lift are a clock and a picture
 const hung = new Set(catalogue.flatMap((group) => group.items).filter((item) => item.lift).map((item) => item.id))
 
@@ -137,9 +156,7 @@ const buildFurniture = (piece, room, walls, onChange) => {
         if (room.userData.disposed) return
         holder.remove(shape)
         dispose(shape)
-        const model = fitModel(template, sized)
-        if (piece.colors) recolour(model, piece.colors)
-        holder.add(model)
+        holder.add(buildLoaded(template, sized))
         onChange()
       })
       .catch(() => {})

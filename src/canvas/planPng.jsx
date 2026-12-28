@@ -10,6 +10,7 @@
 // gives a light picture and a dark editor a dark one.
 
 import drawPlan, { paperColor } from './drawPlan.jsx'
+import { allPictures, floorPicture, topPicture } from './planPictures.jsx'
 import { PIXELS_PER_METRE, getBounds } from './geometry.jsx'
 import useThemeStore from '../store/useThemeStore.jsx'
 import { feet } from '../lib/units.jsx'
@@ -17,8 +18,12 @@ import { feet } from '../lib/units.jsx'
 const MARGIN = feet(3) // empty space around the room
 const SHARPNESS = 2
 
-// design: { walls, openings, furniture }. Returns a promise of a PNG Blob.
-const planPng = ({ walls, openings, furniture }) => {
+const nothing = () => {}
+
+// design is the whole design. Returns a promise of a PNG Blob.
+const planPng = async (design) => {
+  const { walls, openings, furniture, floorColor } = design
+  await allPictures(design)
   const box = getBounds({ walls, furniture })
   const size = {
     width: (box.maxX - box.minX + MARGIN * 2) * PIXELS_PER_METRE,
@@ -36,6 +41,9 @@ const planPng = ({ walls, openings, furniture }) => {
     // on screen the plan is see-through over the editor's backdrop; a
     // picture needs a background of its own
     background: paperColor(theme),
+    pictureOf: (piece) => topPicture(piece, nothing),
+    floor: floorPicture(design, nothing),
+    floorColor,
   })
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))

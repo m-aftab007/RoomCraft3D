@@ -14,14 +14,44 @@
 //              offset is the distance from the wall's start to the middle of
 //              the opening. Storing it this way keeps a door attached to its
 //              wall instead of floating at its own x and y.
-//   furniture: { id, itemId, name, width, depth, height, model, turn, lift, x, y, rotation }
+//   furniture: { id, itemId, name, width, depth, height, model, turn, lift, recipe, colors, x, y, rotation }
 //              x and y are the centre of the piece, rotation is in degrees.
 //              height, model, turn and lift are only used by the 3D view.
+//              recipe is how the furniture maker builds it (maker/recipe.jsx);
+//              colors are new colours for the parts of a model file.
 
 import { create } from 'zustand'
 import { samePoint } from '../canvas/geometry.jsx'
+import { spotBeside } from '../canvas/clearance.jsx'
+import { wallBands } from '../canvas/wallSides.jsx'
 import { wallsOf } from '../data/roomShapes.jsx'
 import { floorStyleOf } from '../data/finishes.jsx'
+
+// A new piece from a catalogue item, a made model or an imported one. Name
+// and size are copied into it, so a saved room still opens if the catalogue
+// changes later.
+const pieceFrom = (item, x, y, rotation = 0) => ({
+  id: crypto.randomUUID(),
+  itemId: item.kind || item.id, // My Models have an id of their own
+  name: item.name,
+  width: item.width,
+  depth: item.depth,
+  height: item.height,
+  model: item.model,
+  turn: item.turn,
+  lift: item.lift,
+  recipe: item.recipe,
+  colors: item.colors,
+  x,
+  y,
+  rotation,
+})
+
+// Sliders and colour pickers send many changes for one movement of the hand.
+// Changes to the same piece that follow each other this quickly are undone
+// together, in one step.
+const BURST = 900 // ms
+let lastChange = { id: null, time: 0 } // any other change ends the burst, see remember
 
 // the part of the state that undo and redo put back
 const snapshot = (state) => ({
@@ -33,7 +63,10 @@ const snapshot = (state) => ({
 // Called at the start of every change: it stores how the room looked before.
 // The arrays are never edited in place (we always build new ones), so a
 // snapshot is only three references and costs almost nothing.
-const remember = (state) => ({ past: [...state.past, snapshot(state)], future: [] })
+const remember = (state) => {
+  lastChange = { id: null, time: 0 }
+  return { past: [...state.past, snapshot(state)], future: [] }
+}
 
 // The parts of the design as they were last saved (or opened). The status
 // bar compares them with the current ones to say "Unsaved changes". The
@@ -130,29 +163,42 @@ const useRoomStore = create((set) => ({
       openings: [...state.openings, { id: crypto.randomUUID(), ...opening }],
     })),
 
-  // item is an entry of the catalogue. Its name and size are copied into the
-  // piece, so a saved room still opens if the catalogue changes later.
-  addFurniture: (item, x, y) =>
+  // puts a new piece in the room and returns its id
+  addFurniture: (item, x, y, rotation) => {
+    const piece = pieceFrom(item, x, y, rotation)
+    set((state) => ({ ...remember(state), furniture: [...state.furniture, piece] }))
+    return piece.id
+  },
+
+  // Gives a piece another size, look, recipe or name. The back of a piece
+  // stays where it is, because that is usually the side at the wall: a
+  // deeper sofa grows into the room.
+  changeFurniture: (id, changes) => {
+    const now = Date.now()
+    const again = lastChange.id === id && now - lastChange.time < BURST
     set((state) => ({
-      ...remember(state),
-      furniture: [
-        ...state.furniture,
-        {
-          id: crypto.randomUUID(),
-          itemId: item.id,
-          name: item.name,
-          width: item.width,
-          depth: item.depth,
-          height: item.height,
-          model: item.model,
-          turn: item.turn,
-          lift: item.lift,
-          x,
-          y,
-          rotation: 0,
-        },
-      ],
-    })),
+      ...(again ? {} : remember(state)),
+      furniture: state.furniture.map((piece) => {
+        if (piece.id !== id) return piece
+        const angle = (piece.rotation * Math.PI) / 180
+        const grow = 'x' in changes ? 0 : ((changes.depth ?? piece.depth) - piece.depth) / 2
+        return { ...piece, x: piece.x - Math.sin(angle) * grow, y: piece.y + Math.cos(angle) * grow, ...changes }
+      }),
+    }))
+    lastChange = { id, time: now }
+  },
+
+  // a second piece like this one, on a free side of it. Returns its id.
+  duplicateFurniture: (id) => {
+    const { furniture, walls } = useRoomStore.getState()
+    const piece = furniture.find((p) => p.id === id)
+    const copy = { ...piece, id: crypto.randomUUID(), ...spotBeside(piece, wallBands(walls), furniture) }
+    set((state) => ({ ...remember(state), furniture: [...state.furniture, copy] }))
+    return copy.id
+  },
+
+  // all furniture at once, for a room that was arranged by the planner
+  setFurniture: (furniture) => set((state) => ({ ...remember(state), furniture })),
 
   // Dragging calls the move actions below many times a second. If each call
   // was remembered, one drag would fill the undo history. So moving does not
@@ -254,6 +300,7 @@ const useRoomStore = create((set) => ({
   undo: () =>
     set((state) => {
       if (state.past.length === 0) return state
+      lastChange = { id: null, time: 0 }
       return {
         ...state.past.at(-1),
         past: state.past.slice(0, -1),

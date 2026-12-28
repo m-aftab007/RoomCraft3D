@@ -1,15 +1,18 @@
 // Small bar at the bottom of the plan or the 3D view, shown while something is selected.
 // It gives the selected item its actions as buttons, so deleting or rotating
 // does not depend on knowing the keyboard shortcuts. It also shows the
-// item's size. Doors and windows get - and + to make them narrower or wider,
-// and a wall gets a box to type its length into, with - and + for an inch.
+// item's size. Furniture can be opened in the panel that changes its look
+// and size (CustomisePanel). Doors and windows get - and + to make them
+// narrower or wider, and a wall gets a box to type its length into, with -
+// and + for an inch.
 // (A new length moves the next wall along, see setWallLength in the store.)
 
 import Icon from '../Icon.jsx'
+import LengthBox from '../ui/LengthBox.jsx'
 import useRoomStore from '../../store/useRoomStore.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
 import { resizedOpening, wallLength } from '../../canvas/geometry.jsx'
-import { formatLength, inches, parseLength } from '../../lib/units.jsx'
+import { formatLength, inches } from '../../lib/units.jsx'
 
 const button = 'flex items-center gap-2 rounded px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-700'
 const small = 'rounded p-1.5 text-slate-200 hover:bg-slate-700 disabled:opacity-30 disabled:hover:bg-transparent'
@@ -18,36 +21,14 @@ const label = 'px-2 text-sm text-slate-400'
 const STEP = inches(3) // how much one click on - or + changes a door or window
 const WALL_STEP = inches(1) // and a wall
 
-// The length box: shows the wall's length, and on Enter (or leaving the box)
-// gives the wall what was typed. Something it cannot read puts the old
-// length back. key makes React start a fresh box whenever the length changes.
-const LengthBox = ({ length, onChange }) => {
-  const apply = (input) => {
-    const value = parseLength(input.value)
-    if (value !== null && Math.abs(value - length) > 1e-6) onChange(value)
-    else input.value = formatLength(length)
-  }
-  return (
-    <input
-      key={length}
-      defaultValue={formatLength(length)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') apply(e.target)
-        if (e.key === 'Escape') e.target.value = formatLength(length)
-      }}
-      onBlur={(e) => apply(e.target)}
-      aria-label="Wall length in feet and inches"
-      title={`Type a length, like 13' 2" or 13 2`}
-      className="w-20 rounded border border-slate-600 bg-slate-900 px-2 py-1 text-center text-sm text-slate-100 outline-none focus:border-brand-400"
-    />
-  )
-}
-
 const SelectionBar = () => {
   const selectedId = useEditorStore((state) => state.selectedId)
   const setSelectedId = useEditorStore((state) => state.setSelectedId)
   const remove = useRoomStore((state) => state.remove)
   const rotateFurniture = useRoomStore((state) => state.rotateFurniture)
+  const duplicateFurniture = useRoomStore((state) => state.duplicateFurniture)
+  const customising = useEditorStore((state) => state.customising)
+  const setCustomising = useEditorStore((state) => state.setCustomising)
   const resizeOpening = useRoomStore((state) => state.resizeOpening)
   const setWallLength = useRoomStore((state) => state.setWallLength)
   const walls = useRoomStore((state) => state.walls)
@@ -71,15 +52,28 @@ const SelectionBar = () => {
   }
 
   return (
-    <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 p-1 shadow-xl">
+    <div className="absolute bottom-4 left-1/2 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-xl border border-slate-700 bg-slate-800 p-1 whitespace-nowrap shadow-xl">
       {piece && (
         <>
           <span className={label}>
             {piece.name} · {formatLength(piece.width)} × {formatLength(piece.depth)}
           </span>
-          <button type="button" onClick={() => rotateFurniture(selectedId)} className={button}>
+          <button
+            type="button"
+            aria-pressed={customising}
+            onClick={() => setCustomising(!customising)}
+            className={customising ? button + ' bg-brand-500/15 text-brand-300' : button}
+          >
+            <Icon name="wand" className="h-4 w-4" />
+            Customise
+          </button>
+          <button type="button" onClick={() => rotateFurniture(selectedId)} title="Rotate (R)" className={button}>
             <Icon name="rotate" className="h-4 w-4" />
             Rotate
+          </button>
+          <button type="button" onClick={() => setSelectedId(duplicateFurniture(selectedId))} title="Place another one like this" className={button}>
+            <Icon name="copy" className="h-4 w-4" />
+            Copy
           </button>
         </>
       )}
@@ -89,7 +83,7 @@ const SelectionBar = () => {
           <button type="button" onClick={() => setWallLength(wall.id, wallLength(wall) - WALL_STEP)} className={small} title="Shorter by an inch">
             <Icon name="minus" className="h-4 w-4" />
           </button>
-          <LengthBox key={wall.id} length={wallLength(wall)} onChange={(length) => setWallLength(wall.id, length)} />
+          <LengthBox key={wall.id} label="Wall length" length={wallLength(wall)} onChange={(length) => setWallLength(wall.id, length)} />
           <button type="button" onClick={() => setWallLength(wall.id, wallLength(wall) + WALL_STEP)} className={small} title="Longer by an inch">
             <Icon name="plus" className="h-4 w-4" />
           </button>

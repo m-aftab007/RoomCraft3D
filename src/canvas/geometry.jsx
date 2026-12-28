@@ -178,23 +178,32 @@ const isOnOpening = (point, wall, opening) => {
   return opening.type === 'door' && onSwingSide && Math.abs(across) <= opening.width + 0.1
 }
 
+// The furniture in the order it is seen from above: rugs at the bottom, a
+// television on its unit, lamps on top. Used for drawing and for clicking.
+const topOf = (piece) => (piece.lift || 0) + (piece.height || 0.8)
+export const fromBelow = (furniture) => [...furniture].sort((a, b) => topOf(a) - topOf(b))
+
 // Is the point inside a piece of furniture? The point is turned back by the
 // piece's rotation first, after that it is a plain rectangle check.
+// A picture on the wall is very thin, so it can be hit a little beside it.
+// Of a fan or lamp at the ceiling only the middle counts, so that the table
+// below it can still be picked up.
 const isOnFurniture = (point, piece) => {
   const angle = (-piece.rotation * Math.PI) / 180
   const dx = point.x - piece.x
   const dy = point.y - piece.y
   const x = dx * Math.cos(angle) - dy * Math.sin(angle)
   const y = dx * Math.sin(angle) + dy * Math.cos(angle)
-  return Math.abs(x) <= piece.width / 2 && Math.abs(y) <= piece.depth / 2
+  const part = piece.lift > 1.5 && piece.depth > 0.3 ? 0.3 : 1
+  return Math.abs(x) <= (piece.width / 2) * part && Math.abs(y) <= Math.max((piece.depth / 2) * part, 0.07)
 }
 
 // The id of whatever is under the mouse, or null.
 // The order matters: furniture is checked first, then doors and windows,
 // and walls last, because the smaller things sit on top of the bigger ones.
 export const findItemAt = (point, { walls, openings, furniture }) => {
-  // the piece added last is drawn on top, so look from the end of the list
-  const piece = furniture.findLast((p) => isOnFurniture(point, p))
+  // what is drawn on top is found first, so look from the end of the list
+  const piece = fromBelow(furniture).findLast((p) => isOnFurniture(point, p))
   if (piece) return piece.id
 
   const opening = openings.find((o) =>

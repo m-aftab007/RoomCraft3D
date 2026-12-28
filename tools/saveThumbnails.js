@@ -1,15 +1,16 @@
-// Makes the hover pictures for the furniture sidebar.
+// Makes the pictures of the furniture catalogue and the floors.
 // Run it after adding or changing a catalogue item:   npm run thumbnails
+// or for some of them only:                           npm run thumbnails -- tv vase
 //
 // It starts a Vite server, opens tools/thumbnails.html in headless Chrome
 // (through the Chrome DevTools protocol), waits for the page to render every
-// item, and writes the pictures to public/thumbnails/<item id>.webp.
+// item, and writes the pictures to public/thumbnails.
 // Set CHROME to Chrome's path if it is not installed in the usual place.
 
 import { spawn } from 'node:child_process'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { createServer } from 'vite'
 
 const chromePath = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
@@ -20,8 +21,8 @@ await server.listen()
 
 const chrome = spawn(chromePath, [
   '--headless=new',
-  '--use-angle=swiftshader', // software WebGL, works without a graphics card
-  '--enable-unsafe-swiftshader',
+  '--ignore-gpu-blocklist', // use the graphics card if there is one...
+  '--enable-unsafe-swiftshader', // ...and draw in software if there is none
   '--remote-debugging-port=9334',
   `--user-data-dir=${mkdtempSync(join(tmpdir(), 'thumbs-'))}`,
   'about:blank',
@@ -55,7 +56,8 @@ const send = (method, params = {}) =>
 const evaluate = async (expression) =>
   (await send('Runtime.evaluate', { expression, returnByValue: true }))?.result?.value
 
-await send('Page.navigate', { url: 'http://localhost:5198/tools/thumbnails.html' })
+const only = process.argv.slice(2).join(',')
+await send('Page.navigate', { url: 'http://localhost:5198/tools/thumbnails.html' + (only && '?only=' + only) })
 
 // the page sets its title to "done" (or "error: ...") when it has finished
 let title = ''
@@ -66,9 +68,10 @@ for (let i = 0; i < 600 && title !== 'done' && !title.startsWith('error'); i++) 
 
 if (title === 'done') {
   const pictures = await evaluate('window.pictures')
-  mkdirSync('public/thumbnails', { recursive: true })
-  for (const [id, dataUrl] of Object.entries(pictures)) {
-    writeFileSync(`public/thumbnails/${id}.webp`, Buffer.from(dataUrl.split(',')[1], 'base64'))
+  for (const [name, dataUrl] of Object.entries(pictures)) {
+    const file = `public/thumbnails/${name}.webp`
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, Buffer.from(dataUrl.split(',')[1], 'base64'))
   }
   console.log(`Saved ${Object.keys(pictures).length} pictures to public/thumbnails`)
 } else {

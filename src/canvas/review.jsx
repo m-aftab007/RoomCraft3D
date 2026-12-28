@@ -18,7 +18,7 @@ const swing = (door, wall) => {
 // These are design preferences, not building regulations.
 const radius = inches(15)
 const step = 0.1
-const isObstacle = p => p.itemId !== 'rug' && !(p.lift > 0)
+const isObstacle = p => p.itemId !== 'rug' && p.itemId !== 'made-rug' && !(p.lift > 0)
 const label = p => (p.name || 'Item') + ' (#' + p.number + ')'
 
 function inside({ x, y }, walls) {

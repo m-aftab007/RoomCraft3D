@@ -1,8 +1,9 @@
-// The small picture that pops up next to a furniture row while the mouse is
-// over it, so the user can see what a piece looks like before placing it.
+// The larger picture that pops up next to a furniture card while the mouse is
+// over it, with all three sizes of the piece.
 //
 // The pictures are ready-made images in public/thumbnails, one per item,
-// made by `npm run thumbnails` (see tools/saveThumbnails.js).
+// made by `npm run thumbnails` (see tools/saveThumbnails.js). Made models
+// carry their own picture with them.
 //
 // The card is position: fixed, placed from the row's position on screen.
 // It cannot be absolute inside the sidebar, because the sidebar scrolls and
@@ -30,10 +31,9 @@ const FurniturePreview = ({ item, row }) => {
       style={{ top, left: row.right + 12 }}
       className="pointer-events-none fixed z-50 w-48 rounded-lg border border-slate-700 bg-slate-900 p-2 shadow-2xl"
     >
-      {/* a light background, so dark pieces like the black sofa stay visible */}
-      <div className="rounded-md bg-gradient-to-b from-slate-100 to-slate-300 p-2">
+      <div className="piece-photo rounded-md p-2">
         <img
-          src={`/thumbnails/${item.id}.webp`}
+          src={item.picture || `/thumbnails/${item.id}.webp`}
           alt={item.name}
           width={160}
           height={160}

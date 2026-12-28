@@ -68,6 +68,17 @@ export const partsOf = (template) => {
     .sort((a, b) => b.covers - a.covers)
 }
 
+// Writes the name of its part on every mesh of a copied model, so a click in
+// the 3D view knows what it hit
+export const nameParts = (model) => {
+  const materials = materialsOf(model)
+  model.traverse((object) => {
+    if (!object.isMesh) return
+    const [material] = [object.material].flat()
+    object.userData.part = keyOf(material, materials.indexOf(material))
+  })
+}
+
 // colors = { [part]: '#rrggbb' }. The model is a copy from fitModel; its
 // materials are shared with the original, so the changed ones are copied.
 const recolour = (model, colors) => {

@@ -157,6 +157,24 @@ const patternOf = (style) => {
   return made.get(style)
 }
 
+// The pattern of a finish as a small picture, painted around white: for the
+// 2D plan, which draws its floors without Three.js (canvas/planPictures.jsx)
+export const floorTile = (style, size = 512) => {
+  const { data, width, height } = patternOf(style).map.image
+  const full = document.createElement('canvas')
+  Object.assign(full, { width, height })
+  full.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(data), width, height), 0, 0)
+  const small = document.createElement('canvas')
+  small.width = small.height = size
+  const ctx = small.getContext('2d')
+  ctx.imageSmoothingQuality = 'high'
+  // The rows of a texture start at the bottom, those of a picture at the top
+  ctx.translate(0, size)
+  ctx.scale(1, -1)
+  ctx.drawImage(full, 0, 0, size, size)
+  return small.toDataURL('image/webp', 0.8)
+}
+
 // Dresses an existing material, so changing the floor does not need the room
 // to be built again
 export const layFloor = (material, design) => {

@@ -8,7 +8,9 @@ const round = number => Math.round(number * 1000) / 1000
 
 // Build an allowlist instead of sending the store, project IDs or custom labels.
 export function roomContext({ walls, openings, furniture }) {
-  const pieces = furniture.map(p => ({ ...p, name: names.get(p.itemId) || 'Item' }))
+  // a made piece is called by its kind ("made-sofa"), never by its own name
+  const kind = id => names.get(id) || /^made-([a-z]+)$/.exec(id || '')?.[1] || 'Item'
+  const pieces = furniture.map(p => ({ ...p, name: kind(p.itemId) }))
   const { score, occupied, reachable, note, issues, move } = analyze({ walls, openings, furniture: pieces })
   return {
     units: 'metres, clockwise degrees, x right, y down. Give advice in feet and inches.',

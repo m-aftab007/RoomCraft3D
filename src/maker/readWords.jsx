@@ -18,6 +18,9 @@ import { clamp, completeRecipe, fitSize, optionSize } from './recipe.jsx'
 const FOOT = 0.3048
 const INCH = 0.0254
 
+// small letters, straight quotes, and not a whole novel
+export const tidy = (text) => String(text).toLowerCase().replace(/[“”]/g, '"').replace(/[‘’]/g, "'").slice(0, 400)
+
 // ---------- sizes ----------
 
 const units = [
@@ -40,7 +43,7 @@ const SIDES = [
 
 // Takes the sizes out of the text. Returns them and the text without them.
 // "7 ft 6 in wide", "6x4 feet", "200 cm long", "5 by 3 by 2.5 ft"
-const readSizes = (text) => {
+export const readSizes = (text) => {
   const found = []
   const keep = (value, after) => {
     const next = after.trim().split(/\s+/)[0] || ''
@@ -112,7 +115,7 @@ const guess = (word) => {
 
 const shades = { dark: 'dark', deep: 'dark', gehra: 'dark', gehri: 'dark', gehray: 'dark', light: 'light', pale: 'light', halka: 'light', halki: 'light', soft: 'light' }
 
-const readMeanings = (text) => {
+export const readMeanings = (text) => {
   const words = text.replace(/[^\p{L}\p{M}\d.\s]/gu, ' ').split(/\s+/).filter(Boolean)
   const out = []
   const unknown = []
@@ -155,7 +158,7 @@ const readMeanings = (text) => {
   return { out, unknown }
 }
 
-const mixColor = (color, target, share) => {
+export const mixColor = (color, target, share) => {
   const part = (hex, k) => parseInt(hex.slice(1 + k * 2, 3 + k * 2), 16)
   return '#' + [0, 1, 2].map((k) => Math.round(part(color, k) + (part(target, k) - part(color, k)) * share).toString(16).padStart(2, '0')).join('')
 }
@@ -247,7 +250,7 @@ const bedSizes = [
 // no kind of furniture was named. previous is { recipe, size } of the model
 // to change.
 const readWords = (text, previous) => {
-  const clean = String(text).toLowerCase().replace(/[“”]/g, '"').replace(/[‘’]/g, "'").slice(0, 400)
+  const clean = tidy(text)
   const { sizes, rest } = readSizes(clean)
   const { out, unknown } = readMeanings(rest)
   const all = out.flatMap(({ meanings }) => meanings)
@@ -311,6 +314,8 @@ const readWords = (text, previous) => {
     if (look.material === 'glass' && rule.options.front?.glass) options.front = 'glass'
     const target = part || partFor(type, look)
     if (dress(type, parts, target, look)) {
+      // "a cane chair with a green seat": a coloured seat is a cushion
+      if (part === 'seat' && rule.options.seat?.padded && !['wood', 'paint'].includes(look.material)) options.seat = 'padded'
       if (look.words) say(look.words.join(' ') + (part && rule.parts[target]?.label ? ' ' + rule.parts[target].label.toLowerCase() : ''))
       // wood asked for on a padded bed means a wooden headboard
       if (type === 'bed' && target === 'frame' && ['panel', 'channels', 'tufted'].includes(options.head)) options.head = 'wood'

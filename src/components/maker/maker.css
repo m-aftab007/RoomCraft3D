@@ -1,0 +1,73 @@
+/* The parts of the Model Maker that Tailwind classes cannot describe well:
+   the slider, the showroom behind a model, and where the panel stands. */
+
+/* A slim slider whose left side is filled as far as --filled says */
+.maker-range {
+  height: 1.25rem;
+  width: 100%;
+  cursor: pointer;
+  appearance: none;
+  background: transparent;
+}
+.maker-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--color-brand-500) var(--filled, 50%), var(--color-slate-700) var(--filled, 50%));
+}
+.maker-range::-moz-range-track {
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--color-brand-500) var(--filled, 50%), var(--color-slate-700) var(--filled, 50%));
+}
+.maker-range::-webkit-slider-thumb {
+  appearance: none;
+  height: 16px;
+  width: 16px;
+  margin-top: -6px;
+  border-radius: 50%;
+  border: 3px solid var(--color-brand-400);
+  background: #fffaf0;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+}
+.maker-range::-moz-range-thumb {
+  height: 11px;
+  width: 11px;
+  border-radius: 50%;
+  border: 3px solid var(--color-brand-400);
+  background: #fffaf0;
+}
+.maker-range:focus-visible {
+  outline: 2px solid var(--color-brand-400);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* The wall and floor of a photo studio, light falling from above */
+.model-stage {
+  background:
+    radial-gradient(90% 70% at 50% 22%, rgb(255 236 200 / 0.16), transparent 70%),
+    linear-gradient(180deg, #2b433b 0%, #1b2e28 58%, #14231e 100%);
+}
+html:not(.dark) .model-stage {
+  background:
+    radial-gradient(90% 70% at 50% 18%, #ffffff, transparent 72%),
+    linear-gradient(180deg, #eef1ec 0%, #dfe5de 60%, #cfd8d0 100%);
+}
+
+/* The panel in the editor: at the right side, below the camera buttons */
+.customise {
+  top: 4.75rem;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  width: 19.5rem;
+}
+@media (max-width: 767px) {
+  .customise {
+    top: auto;
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: 4.25rem;
+    width: auto;
+    max-height: 55%;
+  }
+}

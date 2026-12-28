@@ -7,10 +7,14 @@
 // drawPlan gets everything it needs as arguments and reads no store. The
 // React component decides when to draw, this file only knows how. Because of
 // that the same function also paints the PNG export.
+//
+// Rooms have their real floor and the furniture is shown as it looks from
+// above (planPictures.jsx), so the plan and the 3D view are clearly the same
+// room. While a picture is not there yet, a piece is its outline.
 
-import { GRID_LINE, MAJOR_EVERY, PIXELS_PER_METRE, pointOnWall, wallLength } from './geometry.jsx'
+import { GRID_LINE, MAJOR_EVERY, PIXELS_PER_METRE, fromBelow, pointOnWall, wallLength } from './geometry.jsx'
 import { formatLength } from '../lib/units.jsx'
-import wallSides, { acrossRange, wallBand, wallBands } from './wallSides.jsx'
+import wallSides, { acrossRange, roomOutlines, wallBand, wallBands } from './wallSides.jsx'
 import { gaps, hitsAny, obstacles } from './clearance.jsx'
 
 // One set of colours for each theme (see useThemeStore), matching the rest
@@ -28,12 +32,16 @@ const COLORS = {
     gridMinor: 'rgb(154 177 167 / 0.07)',
     gridMajor: 'rgb(154 177 167 / 0.18)',
     wall: '#eaf1ed',
+    wallFill: '#53665e',
+    floorShade: 'rgb(8 16 13 / 0.22)', // a room at night: its floor is a little darker
     preview: '#63bd9f', // jade: what is being drawn
     opening: '#8fdbe0', // glass
     furniture: '#9ab1a7',
     furnitureFill: 'rgb(154 177 167 / 0.1)',
     selected: '#ebb14f', // brass: what is chosen
     label: '#9ab1a7',
+    tag: 'rgb(10 20 17 / 0.78)', // behind a name, so it can be read on any picture
+    tagText: '#eaf1ed',
     warning: '#f87171', // red-400: furniture standing in a wall
     gap: '#34d399', // emerald-400: free space around the selected piece
   },
@@ -43,12 +51,16 @@ const COLORS = {
     gridMinor: 'rgb(31 48 41 / 0.06)',
     gridMajor: 'rgb(31 48 41 / 0.16)',
     wall: '#13211c',
+    wallFill: '#8b9a92',
+    floorShade: null,
     preview: '#1f6b55',
     opening: '#0e7c86',
     furniture: '#32453c',
     furnitureFill: 'rgb(255 255 255 / 0.75)',
     selected: '#bf7e1f',
     label: '#32453c',
+    tag: 'rgb(255 255 255 / 0.82)',
+    tagText: '#1f3029',
     warning: '#dc2626', // red-600
     gap: '#059669', // emerald-600
   },
@@ -97,18 +109,43 @@ const drawGrid = (ctx, size, scale, center, colors) => {
   }
 }
 
-// A wall is its solid strip, lightly filled (the thickness grows outward
-// from the drawn line, see wallSides.jsx), and the drawn line itself, which
-// is the inside face of the room.
-const drawWall = (ctx, wall, side, color, px) => {
-  const band = wallBand(wall, side)
-  ctx.fillStyle = color
-  ctx.globalAlpha = 0.3
-  ctx.beginPath()
-  band.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)))
+const trace = (ctx, corners) => {
+  corners.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)))
   ctx.closePath()
+}
+
+// The floor of every closed room, in its pattern and colour. floor comes
+// from floorPicture; its grid is drawn again on top in a darker colour,
+// because it still helps to see where a foot ends.
+const drawFloors = (ctx, rooms, floor, drawLines, colors) => {
+  if (!rooms.length) return
+  ctx.save()
+  ctx.beginPath()
+  for (const corners of rooms) trace(ctx, corners)
+  if (floor) {
+    const pattern = ctx.createPattern(floor.image, 'repeat')
+    const pixel = floor.metres / floor.image.width
+    pattern.setTransform(new DOMMatrix().rotate(floor.turned ? 45 : 0).scale(pixel, pixel))
+    ctx.fillStyle = pattern
+  } else ctx.fillStyle = colors.floor
   ctx.fill()
-  ctx.globalAlpha = 1
+  if (colors.floorShade) {
+    ctx.fillStyle = colors.floorShade
+    ctx.fill()
+  }
+  ctx.clip()
+  drawLines({ gridMinor: 'rgb(20 14 6 / 0.07)', gridMajor: 'rgb(20 14 6 / 0.2)' })
+  ctx.restore()
+}
+
+// A wall is its solid strip (the thickness grows outward from the drawn
+// line, see wallSides.jsx), and the drawn line itself, which is the inside
+// face of the room.
+const drawWall = (ctx, wall, side, color, px, fill) => {
+  ctx.fillStyle = fill
+  ctx.beginPath()
+  trace(ctx, wallBand(wall, side))
+  ctx.fill()
 
   ctx.strokeStyle = color
   ctx.lineWidth = 2 * px
@@ -182,8 +219,25 @@ const drawOpening = (ctx, wall, side, opening, color, px, colors) => {
   ctx.stroke()
 }
 
+// The piece seen from above. Its shadow falls the same way for every piece,
+// however it is turned, and a taller one throws a longer one. (A canvas
+// measures shadows in real pixels, so they need the scale.)
+const drawPicture = (ctx, piece, { image, wide, deep }, pixels) => {
+  const [w, d] = [piece.width * wide, piece.depth * deep]
+  const tall = Math.min(1, (piece.height + (piece.lift || 0)) / 1.2)
+  ctx.shadowColor = 'rgb(12 8 2 / 0.5)'
+  ctx.shadowBlur = (0.02 + tall * 0.07) * pixels
+  ctx.shadowOffsetX = tall * 0.022 * pixels
+  ctx.shadowOffsetY = tall * 0.045 * pixels
+  // what hangs from the ceiling must not hide what stands below it
+  if (piece.lift > 1.5 && piece.depth > 0.3) ctx.globalAlpha = 0.5
+  ctx.drawImage(image, -w / 2, -d / 2, w, d)
+  ctx.globalAlpha = 1
+  ctx.shadowColor = 'transparent'
+}
+
 // a piece standing inside a wall gets a red outline and a red tint
-const drawFurniture = (ctx, piece, color, px, colors, warn = false) => {
+const drawFurniture = (ctx, piece, color, px, colors, warn = false, picture = null, pixels = 1) => {
   const w = piece.width
   const d = piece.depth
 
@@ -191,6 +245,24 @@ const drawFurniture = (ctx, piece, color, px, colors, warn = false) => {
   ctx.save()
   ctx.translate(piece.x, piece.y)
   ctx.rotate((piece.rotation * Math.PI) / 180)
+
+  if (picture) {
+    drawPicture(ctx, piece, picture, pixels)
+    // only a chosen piece and one that is in the way get an outline
+    if (warn) {
+      ctx.globalAlpha = 0.28
+      ctx.fillStyle = colors.warning
+      ctx.fillRect(-w / 2, -d / 2, w, d)
+      ctx.globalAlpha = 1
+    }
+    if (warn || color !== colors.furniture) {
+      ctx.strokeStyle = warn ? colors.warning : color
+      ctx.lineWidth = 2 * px
+      ctx.strokeRect(-w / 2, -d / 2, w, d)
+    }
+    ctx.restore()
+    return
+  }
 
   ctx.fillStyle = warn ? colors.warning : colors.furnitureFill
   if (warn) ctx.globalAlpha = 0.18
@@ -233,25 +305,53 @@ const drawLength = (ctx, wall, side, toScreen, scale) => {
   ctx.restore()
 }
 
-const drawName = (ctx, piece, toScreen, scale) => {
-  // a piece turned 90 degrees is as wide on screen as it is deep
-  const sideways = piece.rotation % 180 !== 0
-  const room = (sideways ? piece.depth : piece.width) * scale
-  if (room < 30) return
+// The names of the furniture on small tags, with the size below when there
+// is room for it. Tags never cover each other: a coffee table lies on a rug,
+// so the rug's tag moves to another place on the rug, or is left out.
+const drawNames = (ctx, furniture, toScreen, scale, colors, selectedId) => {
+  const taken = []
+  const isFree = (tag) => !taken.some((other) => Math.abs(tag.x - other.x) < (tag.w + other.w) / 2 + 2 && Math.abs(tag.y - other.y) < (tag.h + other.h) / 2 + 2)
+  // the chosen piece first, then the small ones: a large one can give way
+  const chosen = (piece) => (piece.id === selectedId ? 1 : 0)
+  const order = [...furniture].sort((a, b) => chosen(b) - chosen(a) || a.width * a.depth - b.width * b.depth)
 
-  const centre = toScreen(piece)
-  // the size goes under the name when the piece is big enough on screen
-  const tall = (sideways ? piece.width : piece.depth) * scale
-  const withSize = room >= 70 && tall >= 36
-  ctx.font = '500 11px Inter, sans-serif'
-  // the last argument squeezes a long name to fit inside the piece
-  ctx.fillText(piece.name, centre.x, centre.y - (withSize ? 7 : 0), room - 8)
-  if (withSize) {
+  for (const piece of order) {
+    const angle = (piece.rotation * Math.PI) / 180
+    const [cos, sin] = [Math.abs(Math.cos(angle)), Math.abs(Math.sin(angle))]
+    // how much of the screen the piece takes, also when it stands at an angle
+    const wide = (piece.width * cos + piece.depth * sin) * scale
+    const tall = (piece.width * sin + piece.depth * cos) * scale
+    if (Math.max(wide, tall) < 44 && !chosen(piece)) continue
+
+    ctx.font = '500 11px Inter, sans-serif'
+    const name = ctx.measureText(piece.name).width
     ctx.font = '400 10px Inter, sans-serif'
-    ctx.globalAlpha = 0.75
     const size = `${formatLength(piece.width)} × ${formatLength(piece.depth)}`
-    ctx.fillText(size, centre.x, centre.y + 8, room - 8)
-    ctx.globalAlpha = 1
+    const withSize = tall >= 46 && wide >= 74
+    const w = Math.max(name, withSize ? ctx.measureText(size).width : 0) + 12
+    const h = withSize ? 30 : 17
+    // a tag may be wider than a narrow piece, but not by much
+    if (w > wide + 46 && !chosen(piece)) continue
+
+    const centre = toScreen(piece)
+    const reach = Math.max(0, tall / 2 - h / 2 - 4)
+    const tag = [0, reach, -reach, reach / 2, -reach / 2].map((dy) => ({ x: centre.x, y: centre.y + dy, w, h })).find(isFree)
+    if (!tag) continue
+    taken.push(tag)
+
+    ctx.fillStyle = colors.tag
+    ctx.beginPath()
+    ctx.roundRect(tag.x - w / 2, tag.y - h / 2, w, h, 5)
+    ctx.fill()
+    ctx.fillStyle = colors.tagText
+    ctx.font = '500 11px Inter, sans-serif'
+    ctx.fillText(piece.name, tag.x, tag.y - (withSize ? 6 : -0.5))
+    if (withSize) {
+      ctx.font = '400 10px Inter, sans-serif'
+      ctx.globalAlpha = 0.75
+      ctx.fillText(size, tag.x, tag.y + 7.5)
+      ctx.globalAlpha = 1
+    }
   }
 }
 
@@ -291,7 +391,11 @@ const drawGapLabel = (ctx, gap, toScreen, colors) => {
 //   ghostPiece  the furniture that a click would place
 //   snapPoint   the grid point the next wall corner would land on
 //   showCorners true to draw the grab rings on the wall corners
+//   showNames   false to name only the chosen piece
 //   theme       'dark' (the default) or 'light'
+//   pictureOf   (piece) => its picture from above, see planPictures.jsx
+//   floor       the pattern of the floor, from floorPicture
+//   floorColor  its colour, until the pattern is there
 //   background  a colour to fill the canvas with first; the PNG export
 //               uses it (paperColor), on screen it is left out
 //   dpr         real pixels per CSS pixel; the export sets its own, the
@@ -300,7 +404,8 @@ const drawPlan = (ctx, size, scene) => {
   const { walls, openings, furniture, zoom, selectedId, draft, ghost, ghostPiece, snapPoint, showCorners } =
     scene
   const center = scene.center || { x: 0, y: 0 }
-  const colors = { ...(COLORS[scene.theme] || COLORS.dark), background: scene.background || null }
+  const pictureOf = scene.pictureOf || (() => null)
+  const colors = { ...(COLORS[scene.theme] || COLORS.dark), background: scene.background || null, floor: scene.floorColor || 'transparent' }
   const scale = PIXELS_PER_METRE * zoom
   const px = 1 / scale
   // On sharp screens one CSS pixel is 2 or 3 real pixels. The canvas is made
@@ -326,6 +431,7 @@ const drawPlan = (ctx, size, scene) => {
   ctx.translate(-center.x, -center.y)
 
   drawGrid(ctx, size, scale, center, colors)
+  drawFloors(ctx, roomOutlines(walls), scene.floor, (lines) => drawGrid(ctx, size, scale, center, lines), colors)
 
   // which side every wall's thickness is on, and the walls as solid strips
   const sides = wallSides(walls)
@@ -334,10 +440,11 @@ const drawPlan = (ctx, size, scene) => {
 
   // furniture first, so walls are drawn over it where they touch; a piece
   // standing in a wall or in another piece is red (clearance.jsx)
-  for (const piece of furniture) {
-    drawFurniture(ctx, piece, colorOf(piece, colors.furniture), px, colors, hitsAny(piece, obstacles(piece, bands, furniture)))
+  for (const piece of fromBelow(furniture)) {
+    const warn = hitsAny(piece, obstacles(piece, bands, furniture))
+    drawFurniture(ctx, piece, colorOf(piece, colors.furniture), px, colors, warn, pictureOf(piece), scale * dpr)
   }
-  for (const wall of walls) drawWall(ctx, wall, sideOf(wall), colorOf(wall, colors.wall), px)
+  for (const wall of walls) drawWall(ctx, wall, sideOf(wall), colorOf(wall, colors.wall), px, colors.wallFill)
   if (draft) drawDraft(ctx, draft, colors.preview, px)
 
   // openings come after the walls because they paint a gap over them
@@ -346,7 +453,10 @@ const drawPlan = (ctx, size, scene) => {
     drawOpening(ctx, wall, sideOf(wall), opening, colorOf(opening, colors.opening), px, colors)
   }
   if (ghost) drawOpening(ctx, wallOf(ghost), sideOf(wallOf(ghost)), ghost, colors.preview, px, colors)
-  if (ghostPiece) drawFurniture(ctx, ghostPiece, colors.preview, px, colors, hitsAny(ghostPiece, obstacles(ghostPiece, bands, furniture)))
+  if (ghostPiece) {
+    const warn = hitsAny(ghostPiece, obstacles(ghostPiece, bands, furniture))
+    drawFurniture(ctx, ghostPiece, colors.preview, px, colors, warn, pictureOf(ghostPiece), scale * dpr)
+  }
 
   // the free space around the selected piece, to the nearest wall or piece
   const selectedPiece = furniture.find((piece) => piece.id === selectedId)
@@ -388,7 +498,8 @@ const drawPlan = (ctx, size, scene) => {
   ctx.textBaseline = 'middle'
   for (const wall of walls) drawLength(ctx, wall, sideOf(wall)?.side ?? 0, toScreen, scale)
   if (draft) drawLength(ctx, draft, 0, toScreen, scale)
-  for (const piece of furniture) drawName(ctx, piece, toScreen, scale)
+  const named = scene.showNames === false ? furniture.filter((piece) => piece.id === selectedId) : furniture
+  drawNames(ctx, named, toScreen, scale, colors, selectedId)
   for (const gap of spaces) drawGapLabel(ctx, gap, toScreen, colors)
 }
 

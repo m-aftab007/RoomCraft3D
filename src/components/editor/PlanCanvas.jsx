@@ -7,11 +7,12 @@
 // store. The 3D view listens to the same store, which is what keeps the two
 // views in sync.
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useReducer, useRef, useState } from 'react'
 import { useDrop } from 'react-dnd'
 import useRoomStore from '../../store/useRoomStore.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
 import drawPlan from '../../canvas/drawPlan.jsx'
+import { floorPicture, topPicture } from '../../canvas/planPictures.jsx'
 import useThemeStore from '../../store/useThemeStore.jsx'
 import { feet } from '../../lib/units.jsx'
 import {
@@ -44,6 +45,8 @@ const PlanCanvas = () => {
   const walls = useRoomStore((state) => state.walls)
   const openings = useRoomStore((state) => state.openings)
   const furniture = useRoomStore((state) => state.furniture)
+  const floorColor = useRoomStore((state) => state.floorColor)
+  const floorStyle = useRoomStore((state) => state.floorStyle)
   const addWall = useRoomStore((state) => state.addWall)
   const addOpening = useRoomStore((state) => state.addOpening)
   const addFurniture = useRoomStore((state) => state.addFurniture)
@@ -51,6 +54,9 @@ const PlanCanvas = () => {
   const moveOpening = useRoomStore((state) => state.moveOpening)
   const moveCorner = useRoomStore((state) => state.moveCorner)
   const checkpoint = useRoomStore((state) => state.checkpoint)
+
+  // draws the plan once more, when a picture of a piece has arrived
+  const [, repaint] = useReducer((times) => times + 1, 0)
 
   // the plan is drawn in other colours in the light theme
   const theme = useThemeStore((state) => state.theme)
@@ -70,6 +76,7 @@ const PlanCanvas = () => {
   const setDragging = useEditorStore((state) => state.setDragging)
   const panBy = useEditorStore((state) => state.panBy)
   const cancel = useEditorStore((state) => state.cancel)
+  const showNames = useEditorStore((state) => state.showNames)
   const fitPending = useEditorStore((state) => state.fitPending)
   const showArea = useEditorStore((state) => state.showArea)
 
@@ -164,6 +171,10 @@ const PlanCanvas = () => {
       snapPoint,
       showCorners: tool === 'select',
       theme,
+      pictureOf: (piece) => topPicture(piece, repaint),
+      floor: floorPicture({ floorColor, floorStyle }, repaint),
+      floorColor,
+      showNames,
     })
   })
 

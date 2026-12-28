@@ -187,6 +187,16 @@ html:not(.dark) .app-backdrop {
   background: radial-gradient(120% 80% at 50% -10%, #f8fbf8 0%, #eff4ef 40%, #e6ece7 100%);
 }
 
+/* The wall behind a picture of a piece of furniture (the pictures are
+   see-through): light, so that dark pieces like a black sofa stay visible. */
+.piece-photo {
+  background: linear-gradient(180deg, #dfe6e0, #aebbb2);
+}
+
+html:not(.dark) .piece-photo {
+  background: linear-gradient(180deg, #f7f9f6, #d9e1da);
+}
+
 /* A keyboard key, for shortcuts in the hints and the shortcuts panel. */
 .kbd {
   display: inline-flex;
