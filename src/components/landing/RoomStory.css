@@ -1,9 +1,27 @@
 /* The 3D story at the top of the landing page (RoomStory.jsx).
-   --p is the moment of the story, from 0 to --last. useScrollStory.jsx sets
-   it while the page is scrolled, and everything here follows from it. */
+   --moment is the moment of the story, from 0 to --last. useScrollStory.jsx
+   sets it while the page is scrolled, and everything here follows from it.
+
+   A variable normally goes on to everything inside an element. With one that
+   changes with every step of the mouse wheel, the browser would have to look
+   at the whole story again each time, which took longer than drawing the 3D
+   room. So these two stay on the element they are set on, and whatever moves
+   with the story says so with data-moves. */
+
+@property --moment {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+/* how far words are shown, from 0 to 1 */
+@property --shown {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
 
 .story {
-  --p: 0;
   --pitch: 95svh; /* the scrolling from one chapter to the next */
   position: relative;
   height: calc(100svh - 3.5rem + var(--last) * var(--pitch));
@@ -86,7 +104,7 @@
 .is-still .story__hero,
 .is-still .story__chapter {
   translate: none;
-  transition: opacity 0.22s calc(var(--on) * 0.24s);
+  transition: opacity 0.22s calc(var(--shown) * 0.24s);
 }
 
 /* the last picture is taken inside the room and fills everything */
@@ -98,10 +116,12 @@
   object-fit: cover;
 }
 
-/* keeps the words readable in front of the room */
+/* keeps the words and the ruler readable in front of the room */
 .story__shade {
-  opacity: clamp(0, calc((var(--p) - 4.1) * 2.5), 1);
-  background: linear-gradient(90deg, rgb(7 19 16 / 0.86), rgb(7 19 16 / 0.62) 26%, transparent 58%);
+  opacity: clamp(0, calc((var(--moment) - 4.1) * 2.5), 1);
+  background:
+    radial-gradient(28rem 9rem at max(15rem, 50cqw - 21rem) 100%, rgb(7 19 16 / 0.86) 35%, transparent),
+    linear-gradient(90deg, rgb(7 19 16 / 0.86), rgb(7 19 16 / 0.62) 26%, transparent 58%);
   pointer-events: none;
 }
 
@@ -134,20 +154,18 @@
   font-size: clamp(1.75rem, min(3.4cqw, 6.8cqh), 3.2rem);
 }
 
-/* --on: how far these words are shown, from 0 to 1 */
 .story__hero {
-  --on: clamp(0, calc((0.42 - var(--p)) * 5), 1);
-  opacity: var(--on);
-  translate: 0 calc(var(--p) * -5rem);
+  --shown: clamp(0, calc((0.42 - var(--moment)) * 5), 1);
+  opacity: var(--shown);
+  translate: 0 calc(var(--moment) * -5rem);
   pointer-events: auto;
 }
 
-/* far: how far the story is from the middle of this chapter */
+/* the max is how far the story is from the middle of this chapter */
 .story__chapter {
-  --far: max(var(--p) - var(--at), var(--at) - var(--p));
-  --on: clamp(0, calc((var(--hold) - var(--far)) * 9 + 1), 1);
-  opacity: var(--on);
-  translate: 0 calc((var(--at) - var(--p)) * 4rem);
+  --shown: clamp(0, calc((var(--hold) - max(var(--moment) - var(--at), var(--at) - var(--moment))) * 9 + 1), 1);
+  opacity: var(--shown);
+  translate: 0 calc((var(--at) - var(--moment)) * 4rem);
 }
 
 .story__chapter a {
@@ -162,10 +180,11 @@
 /* ---------- the tape measure ---------- */
 
 .story__ruler {
+  --wide: min(27rem, 40cqw);
   position: absolute;
   bottom: 1.6rem;
   left: max(1.5rem, calc(50cqw - 34.5rem));
-  width: min(27rem, 40cqw);
+  width: var(--wide);
   height: 2.6rem;
 }
 
@@ -188,23 +207,25 @@
 
 /* the part that has been pulled out already */
 .story__tape::before {
+  --moment: inherit;
   --tone: var(--color-brand-400);
   content: '';
   top: -1px;
-  clip-path: inset(0 calc(100% - var(--p) / var(--last) * 100% - 1px) 0 0);
+  clip-path: inset(0 calc(100% - var(--moment) / var(--last) * 100% - 1px) 0 0);
 }
 
 /* its end */
 .story__tape::after {
+  --moment: inherit;
   content: '';
   position: absolute;
   top: -3px;
-  left: calc(var(--p) / var(--last) * 100%);
+  left: -1px;
   width: 3px;
   height: 1.15rem;
-  margin-left: -1px;
   border-radius: 2px;
   background: var(--color-brand-300);
+  translate: calc(var(--moment) / var(--last) * var(--wide));
 }
 
 .story__ruler button {
@@ -242,7 +263,7 @@
      moves up */
   .story__spot {
     --side: min(106cqw, 58cqh);
-    top: calc(95cqh - var(--side) - clamp(0, calc((var(--p) - 0.35) * 3), 1) * 7cqh);
+    top: calc(95cqh - var(--side) - clamp(0, calc((var(--moment) - 0.35) * 3), 1) * 7cqh);
     left: calc(50cqw - var(--side) / 2);
   }
 
@@ -281,9 +302,9 @@
 
   /* beside it is the button that goes back to the top */
   .story__ruler {
+    --wide: min(27rem, calc(100cqw - 7rem));
     bottom: 0.9rem;
     left: 1.5rem;
-    width: min(27rem, calc(100cqw - 7rem));
   }
 
   .story__ruler button {

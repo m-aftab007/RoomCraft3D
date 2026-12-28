@@ -87,7 +87,7 @@ const RoomStory = ({ still, onFail }) => {
     <section ref={track} className={'story' + (still ? ' is-still' : '')} style={{ '--last': LAST }}>
       <div className="story__stage" onPointerMove={look}>
         <div ref={view} className={'story__view' + (ready ? ' is-ready' : '')}>
-          <div ref={spot} className="story__spot">
+          <div ref={spot} data-moves className="story__spot">
             {pictures.slice(0, still ? -1 : 1).map(
               (name, i) =>
                 i <= seen + 1 && (
@@ -107,10 +107,10 @@ const RoomStory = ({ still, onFail }) => {
             <img src={`/landing/${pictures.at(-1)}.webp`} alt="" className={'story__inside' + (chapter === pictures.length - 1 ? ' is-shown' : '')} />
           )}
         </div>
-        <div className="story__shade" />
+        <div data-moves className="story__shade" />
 
         <div className="story__words">
-          <div className="story__hero" inert={chapter > 0}>
+          <div data-moves className="story__hero" inert={chapter > 0}>
             <h1 className="leading-[1.08] font-bold">
               {/* nowrap keeps "in 3D." together when the headline wraps */}
               Design your room <span className="whitespace-nowrap">in 3D.</span>
@@ -132,7 +132,7 @@ const RoomStory = ({ still, onFail }) => {
           </div>
 
           {chapters.map(({ at, hold, label, title, text }, i) => (
-            <div key={label} className="story__chapter" style={{ '--at': at, '--hold': hold }}>
+            <div key={label} data-moves className="story__chapter" style={{ '--at': at, '--hold': hold }}>
               <h2 className="leading-[1.12] font-bold text-balance">{title}</h2>
               <p className="mt-4 max-w-sm text-slate-200">{text}</p>
               {i === chapters.length - 1 && (
@@ -146,7 +146,7 @@ const RoomStory = ({ still, onFail }) => {
 
         {/* a tape measure that comes out as the page is scrolled */}
         <nav aria-label="Chapters" className="story__ruler">
-          <div className="story__tape" />
+          <div data-moves className="story__tape" />
           <button type="button" onClick={() => goTo(0)} aria-current={chapter === 0 ? 'true' : undefined} style={{ '--at': 0 }}>
             Scroll
           </button>

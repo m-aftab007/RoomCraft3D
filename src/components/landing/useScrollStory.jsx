@@ -6,9 +6,10 @@
 // 100 pixels at a time. So that the picture does not jump with it, p glides
 // towards where the page really is.
 //
-// p is written to the section as the CSS variable --p, for the words, and
-// handed to onMove, for the 3D scene. React only hears about it when another
-// chapter begins, so nothing is redrawn on every frame.
+// p is written as the CSS variable --moment to everything in the section that
+// has the attribute data-moves, and handed to onMove, for the 3D scene. React
+// only hears about it when another chapter begins, so nothing is redrawn on
+// every frame.
 //
 // stops are for the still version, which has one picture for each chapter and
 // nothing in between: p jumps from one stop to the next.
@@ -31,6 +32,7 @@ const useScrollStory = ({ last, starts, stops, onMove }) => {
 
   useEffect(() => {
     const section = track.current
+    const moving = section.querySelectorAll('[data-moves]')
     let frame = 0
     let before = 0
     let p = null // null until the page was measured once
@@ -48,7 +50,7 @@ const useScrollStory = ({ last, starts, stops, onMove }) => {
       const gone = Math.min(50, now - before)
       before = now
       p = p === null || stops || Math.abs(to - p) < 0.0006 ? to : p + (to - p) * (1 - Math.exp(-gone / GLIDE))
-      section.style.setProperty('--p', p.toFixed(4))
+      for (const each of moving) each.style.setProperty('--moment', p.toFixed(4))
       move.current(p)
       setChapter(chapterAt(p)) // React skips the redraw when it is the same
       frame = p === to ? 0 : requestAnimationFrame(step)
