@@ -23,7 +23,7 @@ const buildSurroundings = () => {
   const scene = new THREE.Scene()
   const quarter = Math.PI / 2
   const wall = glow('#d9d4c9', 0.62)
-  panel(scene, [12, 12], [0, -2, 0], [-quarter, 0, 0], glow('#8d7a63', 0.42)) // floor
+  panel(scene, [12, 12], [0, -2, 0], [-quarter, 0, 0], glow('#c4b199', 0.8)) // floor, lit by the windows
   panel(scene, [12, 12], [0, 4, 0], [quarter, 0, 0], glow('#f3f0ea', 0.95)) // ceiling
   panel(scene, [12, 6], [0, 1, -6], [0, 0, 0], wall)
   panel(scene, [12, 6], [0, 1, 6], [0, Math.PI, 0], glow('#cfc8bb', 0.5))

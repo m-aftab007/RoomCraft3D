@@ -55,8 +55,10 @@ const fill = (cells, size, toCell, a, b, c, cell) => {
 
 // Adds the finished grey as a colour to every geometry in the list. They are
 // handled together, because a cushion must also be darkened by the frame.
-// solid says which of them block light (glass does not).
-const softShade = (geometries, solid, THREE) => {
+//   solid   which of them block light (glass does not)
+//   shiny   which of them are bare metal. Metal shows what is around it and
+//           not how much light reaches it, so it is darkened much less.
+const softShade = (geometries, { solid, shiny }, THREE) => {
   const box = new THREE.Box3()
   for (const geometry of geometries) box.union(new THREE.Box3().setFromBufferAttribute(geometry.attributes.position))
   const span = box.getSize(new THREE.Vector3())
@@ -111,8 +113,9 @@ const softShade = (geometries, solid, THREE) => {
   }
   const [nearby, around] = [blur(1), blur(4)]
 
-  for (const geometry of geometries) {
+  geometries.forEach((geometry, g) => {
     const { position, normal, shade } = geometry.attributes
+    const strength = shiny[g] ? 0.35 : 1
     const colors = new Float32Array(position.count * 3)
     for (let i = 0; i < position.count; i++) {
       a.fromBufferAttribute(position, i)
@@ -121,12 +124,12 @@ const softShade = (geometries, solid, THREE) => {
       const far = around(a, b)
       // close to the floor and facing down or sideways: a little darker too
       const low = Math.max(0, 1 - a.y / 0.22) * (1 - Math.max(0, b.y)) * 0.34
-      const light = Math.max(0.32, 1 - near * 0.95 - far * 1.35 - low) * shade.getX(i)
+      const light = Math.max(0.32, 1 - (near * 0.95 + far * 1.35 + low) * strength) * shade.getX(i)
       colors.fill(light, i * 3, i * 3 + 3)
     }
     geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
     geometry.deleteAttribute('shade')
-  }
+  })
 }
 
 export default softShade

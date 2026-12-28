@@ -43,6 +43,15 @@ const materials = {
   screen: { label: 'Screen', roughness: 0.12, metalness: 0.2 },
 }
 
+// The colour of a metal is how it looks in a room. What it reflects has to be
+// lighter than that, because no room is white all around.
+const polished = (color) => {
+  const metal = new THREE.Color(color)
+  const light = metal.r * 0.3 + metal.g * 0.6 + metal.b * 0.1
+  metal.lerp(new THREE.Color('#ffffff'), light * 0.25).multiplyScalar(1.3)
+  return metal.setRGB(...metal.toArray().map((value) => Math.min(1, value)))
+}
+
 // Builds the Three.js material for a part: { material: 'velvet', color: '#...' }
 export const buildMaterial = ({ material, color }) => {
   const look = materials[material] || materials.paint
@@ -50,7 +59,7 @@ export const buildMaterial = ({ material, color }) => {
   // so everything else uses the standard one
   const Kind = look.sheen || look.coat ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial
   const built = new Kind({
-    color,
+    color: look.metalness === 1 ? polished(color) : color,
     roughness: look.roughness,
     metalness: look.metalness || 0,
     vertexColors: true, // the soft shadows between the parts (softShade.jsx)

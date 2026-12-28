@@ -132,7 +132,8 @@ const startKit = (recipe) => {
       return one
     })
     const solid = names.map((name) => !['glass', 'cane'].includes(parts[name].material))
-    softShade(joined, solid, THREE)
+    const shiny = names.map((name) => ['metal', 'chrome', 'mirror'].includes(parts[name].material))
+    softShade(joined, { solid, shiny }, THREE)
 
     names.forEach((name, i) => {
       const material = painted[name] ? painted[name](recipe) : buildMaterial(parts[name])
