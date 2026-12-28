@@ -21,12 +21,12 @@ const SaidPiece = ({ words, children, className = '' }) => {
   }, [words])
   const [shown, setShown] = useState(piece)
   if (piece && piece !== shown) setShown(piece)
-  const { object } = useModel(shown)
+  const { object, of } = useModel(shown)
 
   return (
     <div className={className}>
       {/* another kind of furniture flies together, a new colour just appears */}
-      {object && <ModelStage object={object} size={shown} arriving={shown.recipe.type} turning clear={64} label={shown.name} className="absolute inset-0" />}
+      {object && <ModelStage object={object} size={of} arriving={of.recipe.type} turning clear={64} label={shown.name} className="absolute inset-0" />}
       <div className="absolute inset-x-0 bottom-0 flex justify-center px-3 pb-3" aria-live="polite">
         {words && !piece ? (
           <p className="studio-float px-4 py-2.5 text-center text-sm text-slate-200">Which piece is it? Try a sofa, a bed, a wardrobe or a lamp.</p>

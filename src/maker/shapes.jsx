@@ -9,7 +9,7 @@
 // the legs, which stand on y = 0.
 
 import * as THREE from 'three'
-import { lumps } from './noise.jsx'
+import { lumps } from '../paint/noise.jsx'
 
 // Grid lines across one side of a box: close together near both ends, where
 // the edge is rounded, and `step` apart in between.

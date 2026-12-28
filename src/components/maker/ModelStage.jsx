@@ -67,7 +67,8 @@ const ModelStage = ({ object, size, onPick, nameOf, arriving = false, turning = 
 
     const fine = createFine({ renderer, scene, camera, lights, steps: 56 })
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const state = { movers: [], started: 0, busyUntil: 0, flash: null, calm }
+    // ready: nothing is drawn before the graphics card is ready for it
+    const state = { ready: false, gone: false, movers: [], started: 0, busyUntil: 0, flash: null, calm }
 
     // Pictures are only drawn while something moves: the parts landing, the
     // turntable, or the hand on the mouse. After that the soft light starts.
@@ -100,6 +101,7 @@ const ModelStage = ({ object, size, onPick, nameOf, arriving = false, turning = 
       }
     }
     const wake = () => {
+      if (!state.ready) return
       fine.stop()
       clearTimeout(rest)
       if (!frame && onScreen) frame = requestAnimationFrame(draw)
@@ -165,6 +167,8 @@ const ModelStage = ({ object, size, onPick, nameOf, arriving = false, turning = 
 
     stage.current = { scene, camera, controls, lights, plinth, holder, fine, state, wake, fit, reach: 0 }
     return () => {
+      state.gone = true
+      state.ready = false
       cancelAnimationFrame(frame)
       clearTimeout(rest)
       observer.disconnect()
@@ -187,7 +191,7 @@ const ModelStage = ({ object, size, onPick, nameOf, arriving = false, turning = 
   // 3. a new model takes the place of the old one
   const { width, depth, height } = size
   useEffect(() => {
-    const { camera, controls, lights, plinth, holder, state, wake } = stage.current
+    const { camera, controls, lights, plinth, holder, fine, state, wake } = stage.current
     holder.clear()
     state.flash = null
     if (object) holder.add(object)
@@ -225,7 +229,14 @@ const ModelStage = ({ object, size, onPick, nameOf, arriving = false, turning = 
       })
       state.started = performance.now()
     }
-    wake()
+    if (state.ready) wake()
+    else if (object) {
+      fine.getReady().then(() => {
+        state.ready = !state.gone
+        state.started = performance.now() // the parts have waited in the air
+        wake()
+      })
+    }
     return () => {
       // put the parts back if the model is taken away while they still fly
       for (const { mesh, home } of state.movers) {

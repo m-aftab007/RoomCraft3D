@@ -167,7 +167,10 @@ const Scene3D = ({ onDrawn }) => {
     const fine = createFine({ renderer, scene, camera, lights })
     let nextFrame = 0
     let rest = 0
+    let open = false // nothing is drawn before the graphics card is ready for it
+    let closed = false
     const render = () => {
+      if (!open) return
       fine.stop()
       clearTimeout(rest)
       cancelAnimationFrame(nextFrame)
@@ -203,7 +206,18 @@ const Scene3D = ({ onDrawn }) => {
     // a piece that is still on its way cannot be grabbed, so it arrives first
     box.addEventListener('pointerdown', moves.finish, { capture: true })
 
-    three.current = { scene, lights, outdoors, camera, controls, render, frame, moves, comeDown, labels, canvas: renderer.domElement, room: null }
+    // Shows the first picture, when the room is in the scene. The plan stays
+    // where it is until then, and the view fades in over it.
+    const show = async (onShown) => {
+      await fine.getReady()
+      if (closed) return
+      open = true
+      comeDown()
+      render()
+      box.animate({ opacity: [0, 1] }, FADE).onfinish = onShown
+    }
+
+    three.current = { scene, lights, outdoors, camera, controls, render, frame, moves, show, labels, canvas: renderer.domElement, room: null }
 
     // clicking and dragging furniture. getRoom is a function because the
     // room is replaced on every rebuild.
@@ -216,6 +230,7 @@ const Scene3D = ({ onDrawn }) => {
 
     // leaving the 3D view: give the graphics memory back
     return () => {
+      closed = true
       clearTimeout(rest)
       cancelAnimationFrame(nextFrame)
       fine.dispose()
@@ -253,7 +268,7 @@ const Scene3D = ({ onDrawn }) => {
       three.current.moves.follow(old, room)
       scene.remove(old)
       disposeRoom(old)
-    } else three.current.comeDown()
+    }
     // the new room has no selection box yet, so give the selected piece its box again
     showSelection(room, useEditorStore.getState().selectedId)
     // A wall may have been moved or added, so the labels are made again too.
@@ -266,9 +281,8 @@ const Scene3D = ({ onDrawn }) => {
     aimSun(lights, measure({ walls, furniture }))
     outdoors.fit(measure({ walls, furniture }), getBounds({ walls, furniture }))
 
-    render()
-    // only now, with a picture in it, the view fades in over the plan
-    if (!old) boxRef.current.animate({ opacity: [0, 1] }, FADE).onfinish = () => onDrawn(true)
+    if (old) render()
+    else three.current.show(() => onDrawn(true))
   }, [walls, openings, furniture, onDrawn])
 
   // 3. new wall paint or another floor only changes the shared materials,

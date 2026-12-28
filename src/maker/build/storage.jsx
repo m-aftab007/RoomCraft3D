@@ -7,7 +7,7 @@
 
 import addLegs, { corners } from './legs.jsx'
 import { bar, board, softProfile, tube, turned } from '../shapes.jsx'
-import { random } from '../noise.jsx'
+import { random } from '../../paint/noise.jsx'
 
 const BOARD = 0.02 // thickness of the boards
 const GAP = 0.003 // the line between two doors

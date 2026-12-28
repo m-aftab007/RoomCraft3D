@@ -2,11 +2,11 @@
 // pictures, a clock.
 
 import * as THREE from 'three'
-import { random } from '../noise.jsx'
+import { random } from '../../paint/noise.jsx'
 import { bar, board, disc, mould, outline, slab, softProfile, tube, turned } from '../shapes.jsx'
 
 // A rug is a thin slab. Its pattern is painted from the recipe's colours
-// (see paintings.jsx), so the shape only has to be laid out from edge to edge.
+// (paint/paintings.jsx), so the shape only has to be laid out from edge to edge.
 export const buildRug = (kit, { width: W, depth: D, options: o }) => {
   const thick = o.pattern === 'shaggy' ? 0.028 : 0.012
   const rug = slab(outline(o.shape, W, D, 0.02), thick, 0.006)
@@ -108,7 +108,7 @@ export const buildTv = (kit, { width: W, height: H, depth: D, options: o }) => {
   if (foot) for (const s of [-1, 1]) kit.add('case', bar([[s * W * 0.37, 0.004, 0], [s * W * 0.37, 0.004, -D / 2 + 0.02]], 0.022, 0.008))
 }
 
-// A framed picture. The painting itself comes from paintings.jsx.
+// A framed picture. The painting itself comes from paint/paintings.jsx.
 export const buildPicture = (kit, { width: W, height: H, depth: D }) => {
   const frame = Math.min(0.03, W * 0.06)
   const z = -D / 2 + 0.014

@@ -23,13 +23,15 @@ const smooth = (t) => t * t * (3 - 2 * t)
 // a texture made from it repeats without a visible line.
 //
 // Random numbers are put on a coarse grid and the pixels between are blended.
-// Working row by row like this is many times faster than asking a noise
-// function for every pixel, which matters because the textures are made in
-// the browser while the visitor waits.
-export const blotches = (width, height, across, down, seed) => {
+// The pixel rows between two lines of the grid all blend the same two lines,
+// so a line is stretched to the full width once and used for all of them.
+// That is many times faster than asking a noise function for every pixel,
+// which matters because the patterns are made while the visitor waits.
+//
+// addBlotches puts the layer on top of what is already in `out`.
+const addBlotches = (out, strength, width, height, across, down, seed) => {
   const next = random(seed)
   const grid = Float32Array.from({ length: across * down }, next)
-  const out = new Float32Array(width * height)
 
   // for every column: which two grid columns it lies between, and how far
   const left = new Uint16Array(width)
@@ -41,20 +43,36 @@ export const blotches = (width, height, across, down, seed) => {
     right[x] = (left[x] + 1) % across
     mix[x] = smooth(gx - Math.floor(gx))
   }
+  const stretched = (row) => {
+    const start = (row % down) * across
+    const line = new Float64Array(width)
+    for (let x = 0; x < width; x++) {
+      const from = grid[start + left[x]]
+      line[x] = from + (grid[start + right[x]] - from) * mix[x]
+    }
+    return line
+  }
 
+  let row = -1
+  let above
+  let below
   for (let y = 0; y < height; y++) {
     const gy = (y / height) * down
-    const top = (Math.floor(gy) % down) * across
-    const bottom = ((Math.floor(gy) + 1) % down) * across
-    const my = smooth(gy - Math.floor(gy))
-    for (let x = 0; x < width; x++) {
-      const a = grid[top + left[x]] + (grid[top + right[x]] - grid[top + left[x]]) * mix[x]
-      const b = grid[bottom + left[x]] + (grid[bottom + right[x]] - grid[bottom + left[x]]) * mix[x]
-      out[y * width + x] = a + (b - a) * my
+    const at = Math.floor(gy)
+    if (at !== row) {
+      above = below && at === row + 1 ? below : stretched(at)
+      below = stretched(at + 1)
+      row = at
     }
+    const my = smooth(gy - at)
+    const start = y * width
+    for (let x = 0; x < width; x++) out[start + x] += Math.fround(above[x] + (below[x] - above[x]) * my) * strength
   }
   return out
 }
+
+export const blotches = (width, height, across, down, seed) =>
+  addBlotches(new Float32Array(width * height), 1, width, height, across, down, seed)
 
 // Several layers on top of each other, each twice as fine and half as strong
 // as the one before: the classic recipe for clouds, stone and wood.
@@ -63,8 +81,7 @@ export const clouds = (width, height, across, down, layers, seed) => {
   let strength = 0.5
   let total = 0
   for (let i = 0; i < layers; i++) {
-    const layer = blotches(width, height, across << i, down << i, seed + i * 17)
-    for (let p = 0; p < out.length; p++) out[p] += layer[p] * strength
+    addBlotches(out, strength, width, height, across << i, down << i, seed + i * 17)
     total += strength
     strength /= 2
   }

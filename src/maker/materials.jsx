@@ -1,15 +1,17 @@
 // What a part can be made of. Each entry says which pattern it uses
-// (textures.jsx) and how it behaves in the light:
+// (paint/patterns.jsx) and how it behaves in the light:
 //   roughness  0 is a mirror, 1 is chalk
 //   metalness  1 for bare metal, 0 for everything else
 //   bump       how strongly the small bumps of the pattern are felt
 //   sheen      the soft glow at the edges of velvet and wool
 //   coat       a layer of clear lacquer on top
 //   see        how solid it is, for glass
+//   holes      the pattern has holes you can look through
 //   glow       lit from inside, for lamp shades
 // group sorts them in the material picker of the Model Maker page.
 
 import * as THREE from 'three'
+import { sizes } from '../paint/patterns.jsx'
 import texture from './textures.jsx'
 
 const materials = {
@@ -22,7 +24,7 @@ const materials = {
   wood: { label: 'Wood', group: 'Hard', pattern: 'wood', roughness: 0.52, bump: 0.5 },
   paint: { label: 'Painted wood', group: 'Hard', roughness: 0.42 },
   gloss: { label: 'High gloss', group: 'Hard', roughness: 0.3, coat: 1 },
-  cane: { label: 'Cane', group: 'Hard', pattern: 'cane', roughness: 0.6, bump: 0.8 },
+  cane: { label: 'Cane', group: 'Hard', pattern: 'cane', roughness: 0.6, bump: 0.8, holes: true },
   wicker: { label: 'Wicker', group: 'Hard', pattern: 'wicker', roughness: 0.8, bump: 1 },
   marble: { label: 'Marble', group: 'Hard', pattern: 'marble', roughness: 0.16 },
   stone: { label: 'Stone', group: 'Hard', pattern: 'stone', roughness: 0.85, bump: 0.6 },
@@ -66,13 +68,13 @@ export const buildMaterial = ({ material, color }) => {
   })
 
   if (look.pattern) {
-    const { map, normalMap, holes } = texture(look.pattern)
+    const { map, normalMap } = texture(look.pattern)
     built.map = map
     if (normalMap) {
       built.normalMap = normalMap
       built.normalScale.setScalar(look.bump)
     }
-    if (holes) {
+    if (look.holes) {
       // blending the edges of the holes looks softer than cutting them out;
       // alphaTest still stops the empty middles from hiding what is behind
       built.transparent = true
@@ -104,9 +106,6 @@ export const buildMaterial = ({ material, color }) => {
 }
 
 // how many metres one repeat of a material's pattern covers
-export const patternSize = (name) => {
-  const look = materials[name]
-  return look?.pattern ? texture(look.pattern).size : [1, 1]
-}
+export const patternSize = (name) => sizes[materials[name]?.pattern] || [1, 1]
 
 export default materials

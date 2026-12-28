@@ -12,6 +12,7 @@ import { PICTURE_EDGE } from '../canvas/planPictures.jsx'
 import { modelOf } from './buildFurniture.jsx'
 import dispose from './dispose.jsx'
 import createFine from './fineRender.jsx'
+import { paintPiece } from './paintRoom.jsx'
 import { addLighting, aimSun } from './stage.jsx'
 
 const SIZE = 320 // shown at 160 pixels or less, so it stays sharp on every screen
@@ -53,6 +54,7 @@ const frame = (camera, object) => {
 // Puts the piece in the studio, takes one picture and clears up. Returns the
 // picture as a data URL (WebP).
 const take = async (piece, prepare) => {
+  await paintPiece(piece)
   const object = await modelOf(piece)
   studio ??= openStudio()
   studio.scene.add(object)

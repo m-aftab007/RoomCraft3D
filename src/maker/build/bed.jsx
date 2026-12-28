@@ -4,7 +4,7 @@
 import * as THREE from 'three'
 import addLegs, { corners } from './legs.jsx'
 import { bar, board, channels, cushion, disc, fancyLeg, mould, piping, pillow, tufted } from '../shapes.jsx'
-import { lumps } from '../noise.jsx'
+import { lumps } from '../../paint/noise.jsx'
 
 // A duvet or blanket lying over the mattress: flat on top and falling down
 // at the sides in soft folds. y is measured from the middle of the cloth.

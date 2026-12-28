@@ -9,6 +9,7 @@
 
 import { useEffect, useRef } from 'react'
 import createLiveRoom from '../../three/liveRoom.jsx'
+import { paintHouse } from '../../three/paintRoom.jsx'
 
 const RoomStage = ({ design, selected = null, onPick, className = '' }) => {
   const box = useRef(null)
@@ -28,7 +29,12 @@ const RoomStage = ({ design, selected = null, onPick, className = '' }) => {
   }, [])
 
   useEffect(() => {
-    if (design) live.current.show(design)
+    if (!design) return
+    let gone = false
+    paintHouse(design).then(() => !gone && live.current.show(design))
+    return () => {
+      gone = true
+    }
   }, [design])
 
   useEffect(() => {

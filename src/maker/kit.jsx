@@ -9,9 +9,9 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { buildMaterial, patternSize } from './materials.jsx'
-import painted from './paintings.jsx'
+import painted from './paintedMaterials.jsx'
 import softShade from './softShade.jsx'
-import { random } from './noise.jsx'
+import { random } from '../paint/noise.jsx'
 
 const AXES = ['x', 'y', 'z']
 const UP = new THREE.Vector3(0, 1, 0)
@@ -136,7 +136,7 @@ const startKit = (recipe) => {
     softShade(joined, { solid, shiny }, THREE)
 
     names.forEach((name, i) => {
-      const material = painted[name] ? painted[name](recipe) : buildMaterial(parts[name])
+      const material = painted[name] ? painted[name].make(recipe) : buildMaterial(parts[name])
       if (thin[name]) {
         material.emissive = material.color.clone()
         material.emissiveIntensity = thin[name]

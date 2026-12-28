@@ -19,6 +19,7 @@
 import * as THREE from 'three'
 import buildRoom, { disposeRoom } from './buildRoom.jsx'
 import loadModel from './loadModel.jsx'
+import paintRoom from './paintRoom.jsx'
 import lowerWalls, { moveWalls, nearWalls } from './cutaway.jsx'
 import { measure, addLighting, aimSun } from './stage.jsx'
 import createFine from './fineRender.jsx'
@@ -30,7 +31,7 @@ const renderRoom = async (design, { width, height, pixelRatio = 1, background = 
   // same finished downloads and does not draw plain boxes in their place.
   // allSettled: a model that fails to load just stays a box.
   const models = furniture.filter((piece) => piece.model).map((piece) => loadModel(piece.model))
-  await Promise.allSettled(models)
+  await Promise.allSettled([paintRoom(design), ...models])
 
   // preserveDrawingBuffer keeps the picture on the canvas after it is drawn,
   // so capture can still read it when it works in the background (toBlob)

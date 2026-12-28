@@ -1,6 +1,9 @@
 // The 3D model of a piece for the ModelStage, kept up to date while the
-// piece is being changed. Made pieces are there at once; a model file has to
-// be loaded first, until then the old model (or null) stays.
+// piece is being changed.
+//
+// A made piece is there at once if the patterns on it have been painted
+// before. New ones are painted in the background first, and a model file has
+// to be loaded. Until then the old model (or null) stays.
 //
 // Returns { object, failed, of }: of is the piece the object belongs to, so
 // its size is known while the next one is still on its way.
@@ -8,6 +11,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { modelOf, recipeOf } from '../../three/buildFurniture.jsx'
 import dispose from '../../three/dispose.jsx'
+import { isPiecePainted, paintPiece } from '../../three/paintRoom.jsx'
+
+const nothing = { object: null, failed: false, of: null }
+
+const isReady = (look) => (recipeOf(look) ? isPiecePainted(look) : !look.model)
 
 const useModel = (piece) => {
   const { recipe, model, itemId, turn, colors, width, depth, height } = piece || {}
@@ -16,24 +24,32 @@ const useModel = (piece) => {
     () => (width ? { recipe, model, itemId, turn, colors, width, depth, height } : null),
     [recipe, model, itemId, turn, colors, width, depth, height],
   )
-  const made = useMemo(() => (look && (recipeOf(look) || !look.model) ? modelOf(look) : null), [look])
-  const [loaded, setLoaded] = useState({ object: null, failed: false, of: null })
+  const made = useMemo(() => (look && isReady(look) ? modelOf(look) : null), [look])
+  const [shown, setShown] = useState(nothing)
+  if (made && shown.object !== made) setShown({ object: made, failed: false, of: look })
+  if (!look && shown !== nothing) setShown(nothing)
+
+  // what takes a moment
+  useEffect(() => {
+    if (!look || made) return
+    const stop = new AbortController()
+    const { signal } = stop
+    const build = async () => {
+      await paintPiece(look, signal)
+      if (signal.aborted) return
+      const object = await modelOf(look)
+      if (signal.aborted) dispose(object)
+      else setShown({ object, failed: false, of: look })
+    }
+    build().catch(() => signal.aborted || setShown({ object: null, failed: true, of: look }))
+    return () => stop.abort()
+  }, [look, made])
 
   // a slider makes many models a second, so the old ones are cleared away
-  useEffect(() => () => made && dispose(made), [made])
+  const { object } = shown
+  useEffect(() => () => object && dispose(object), [object])
 
-  useEffect(() => {
-    if (!look?.model || recipeOf(look)) return
-    let gone = false
-    modelOf(look)
-      .then((object) => (gone ? dispose(object) : setLoaded({ object, failed: false, of: look })))
-      .catch(() => !gone && setLoaded({ object: null, failed: true, of: look }))
-    return () => {
-      gone = true
-    }
-  }, [look])
-
-  return made ? { object: made, failed: false, of: look } : look?.model ? loaded : { object: null, failed: false, of: null }
+  return shown
 }
 
 export default useModel

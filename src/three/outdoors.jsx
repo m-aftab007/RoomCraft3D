@@ -6,18 +6,22 @@
 // rebuilt. Only the editor's 3D view uses it: the project card pictures and
 // the export photo show the house on its own.
 //
-// All pictures are painted here in code, so no image files have to be
-// downloaded.
+// All pictures are painted in code, so no image files have to be downloaded.
+// The sky and the slabs take a while, so they can be painted beforehand, see
+// paintHouse in paintRoom.jsx.
 
 import * as THREE from 'three'
-import { blotches, clouds } from '../maker/noise.jsx'
+import { clouds } from '../paint/noise.jsx'
+import paint from '../paint/paint.jsx'
 import { layFloor } from './floors.jsx'
 
 const LAWN_SIZE = 1000 // metres across; the haze hides its edge long before that
 const TILE = 2.4 // metres of lawn one grass picture covers
 const LAWN = -0.05 // the lawn lies a little lower than the terrace
 const TERRACE = 1.2 // metres of paving around everything
-const HORIZON = '#dbe7ee' // the sky's lowest colour, and the colour of the haze
+const HORIZON = '#dbe7ee' // the colour of the haze, the same as the sky's lowest one (paint/sky.jsx)
+
+const REACH = 12 // no blade of grass is longer than this, in pixels
 
 // A square of grass: a green base with thousands of short blade strokes, from
 // fresh green to dry straw. It repeats across the ground without a seam,
@@ -41,17 +45,20 @@ const grassPicture = () => {
     const lean = (Math.random() - 0.5) * 6
     ctx.strokeStyle = greens[i % greens.length]
     ctx.globalAlpha = 0.35 + Math.random() * 0.5
-    for (const dx of [-size, 0, size]) {
-      for (const dy of [-size, 0, size]) {
-        ctx.beginPath()
+    const beside = [0, ...(x < REACH ? [size] : x > size - REACH ? [-size] : [])]
+    const over = [0, ...(y < REACH ? [size] : y > size - REACH ? [-size] : [])]
+    ctx.beginPath()
+    for (const dx of beside) {
+      for (const dy of over) {
         ctx.moveTo(x + dx, y + dy)
         ctx.lineTo(x + dx + lean, y + dy - length)
-        ctx.stroke()
       }
     }
+    ctx.stroke()
   }
   return canvas
 }
+let grassOnce = null // painted when it is needed for the first time
 
 // Large soft patches of light and dark. One small picture repeated over a
 // whole garden shows as a pattern; these patches, laid over it at another
@@ -68,68 +75,14 @@ const patchPicture = () => {
   return texture
 }
 
-const smooth = (low, high, x) => {
-  const t = Math.min(1, Math.max(0, (x - low) / (high - low)))
-  return t * t * (3 - 2 * t)
-}
-
-// The sky all the way round, as a map of the world unrolled: left to right
-// is the way you face, top to bottom from straight up to straight down. The
-// clouds are one flat layer high above the house, so they get smaller and
-// closer together towards the horizon, like real ones.
-const skyPicture = () => {
-  const [w, h] = [2048, 1024]
-  const n = 512
-  const shape = clouds(n, n, 4, 4, 5, 19)
-  const cover = blotches(n, n, 3, 3, 5)
-  const at = (list, u, v) => {
-    const [x, y] = [((u % n) + n) % n, ((v % n) + n) % n]
-    const [x0, y0] = [x | 0, y | 0]
-    const [fx, fy] = [x - x0, y - y0]
-    const [x1, y1] = [(x0 + 1) % n, (y0 + 1) % n]
-    return (list[y0 * n + x0] * (1 - fx) + list[y0 * n + x1] * fx) * (1 - fy) + (list[y1 * n + x0] * (1 - fx) + list[y1 * n + x1] * fx) * fy
-  }
-
-  const canvas = document.createElement('canvas')
-  canvas.width = w
-  canvas.height = h
-  const ctx = canvas.getContext('2d')
-  const picture = ctx.createImageData(w, h)
-  const low = [219, 231, 238] // HORIZON
-  const high = [92, 145, 200]
-  for (let y = 0; y < h; y++) {
-    const up = Math.PI / 2 - ((y + 0.5) / h) * Math.PI // how far above the horizon, as an angle
-    const blue = smooth(-0.02, 0.95, up)
-    const far = up > 0.02 ? 1 / Math.tan(up) : 0
-    for (let x = 0; x < w; x++) {
-      const p = (y * w + x) * 4
-      let white = 0
-      let shade = 0
-      if (up > 0.02) {
-        const turn = (x / w) * Math.PI * 2
-        const [u, v] = [Math.cos(turn) * far * 95 + 40, Math.sin(turn) * far * 95 + 160]
-        const thick = at(shape, u, v) * 0.72 + at(cover, u * 0.35, v * 0.35) * 0.4
-        white = smooth(0.54, 0.78, thick) * smooth(0.03, 0.2, up)
-        shade = smooth(0.7, 0.95, thick) * 22 // the middle of a cloud is a little grey
-      }
-      for (let k = 0; k < 3; k++) {
-        const sky = low[k] + (high[k] - low[k]) * blue
-        picture.data[p + k] = sky + (252 - shade - sky) * white * 0.92
-      }
-      picture.data[p + 3] = 255
-    }
-  }
-  ctx.putImageData(picture, 0, 0)
-  return canvas
-}
-
 // Adds the terrace, lawn, sky and haze to the scene. Returns
 //   fit(view, box)  puts the lawn and the terrace around the house and moves
 //                   the haze to start well past it; called again whenever
 //                   the room changes, with stage.measure and getBounds
 //   remove()        takes everything away again
 const addOutdoors = (scene, renderer) => {
-  const grass = new THREE.CanvasTexture(grassPicture())
+  grassOnce ??= grassPicture()
+  const grass = new THREE.CanvasTexture(grassOnce)
   grass.colorSpace = THREE.SRGBColorSpace
   grass.wrapS = THREE.RepeatWrapping
   grass.wrapT = THREE.RepeatWrapping
@@ -176,9 +129,12 @@ const addOutdoors = (scene, renderer) => {
   terrace.receiveShadow = true
   scene.add(terrace)
 
-  const sky = new THREE.CanvasTexture(skyPicture())
+  const { width, height, colors } = paint('sky')
+  const sky = new THREE.DataTexture(colors, width, height)
   sky.colorSpace = THREE.SRGBColorSpace
   sky.mapping = THREE.EquirectangularReflectionMapping
+  sky.magFilter = sky.minFilter = THREE.LinearFilter
+  sky.needsUpdate = true
   scene.background = sky
   scene.fog = Object.assign(new THREE.Fog(HORIZON), { fade })
 

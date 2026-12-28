@@ -5,7 +5,7 @@
 // younger than others, is enough to make a believable plant.
 
 import * as THREE from 'three'
-import { random } from '../noise.jsx'
+import { random } from '../../paint/noise.jsx'
 import { roundProfile, tube, turned } from '../shapes.jsx'
 
 // shape says how wide the leaf is at every place along its length, 0 to 1

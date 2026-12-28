@@ -95,6 +95,7 @@ const createFine = ({ renderer, scene, camera, lights, steps = 48, maxPixels = 3
   const [aside, above, towards] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
   let done = 0
   let frame = 0
+  let gone = false
 
   // Draws the room once more and adds it to the average
   const step = () => {
@@ -209,6 +210,24 @@ const createFine = ({ renderer, scene, camera, lights, steps = 48, maxPixels = 3
     frame = 0
   }
 
+  // For every kind of surface the graphics card needs a small program, and
+  // building one takes a moment. Normally the page stands still for each of
+  // them, when the surface is drawn for the first time. This has them all
+  // built at the same time and lets the page go on: first the ones for the
+  // quick picture, then the ones for the soft light, which has one lamp more
+  // and is drawn into a texture. what: only this object, if the rest of the
+  // scene has been drawn before.
+  const getReady = async (what = scene) => {
+    await renderer.compileAsync(what, camera, scene)
+    if (gone) return
+    lights.sky.visible = true
+    renderer.setRenderTarget(picture)
+    const soft = renderer.compileAsync(what, camera, scene)
+    renderer.setRenderTarget(null)
+    lights.sky.visible = false
+    await soft
+  }
+
   // All steps at once, for a picture that is saved
   const finish = () => {
     prepare()
@@ -217,11 +236,12 @@ const createFine = ({ renderer, scene, camera, lights, steps = 48, maxPixels = 3
   }
 
   const dispose = () => {
+    gone = true
     stop()
     quick?.dispose()
     for (const each of [picture, average, next, mixer, screen, sheet.geometry]) each.dispose()
   }
-  return { start, stop, finish, dispose }
+  return { getReady, start, stop, finish, dispose }
 }
 
 export default createFine

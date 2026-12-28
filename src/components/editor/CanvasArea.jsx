@@ -9,7 +9,7 @@
 // Behind both views is the soft backdrop .app-backdrop (index.css): the plan
 // and the 3D view are see-through, so it shows around the room.
 
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import Icon from '../Icon.jsx'
 import PlanCanvas from './PlanCanvas.jsx'
 import SelectionBar from './SelectionBar.jsx'
@@ -23,11 +23,19 @@ import ShortcutsPanel from './ShortcutsPanel.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
 import useRoomStore from '../../store/useRoomStore.jsx'
 
-// Three.js is a large library. lazy() keeps it out of the first download and
-// only fetches it when the 3D view is opened for the first time.
-const Scene3D = lazy(() => import('./Scene3D.jsx'))
+// Three.js is a large library, so it is kept out of the first download. The
+// patterns of wood, cloth and floor are painted along with it, in the
+// background (three/paintRoom.jsx), so the room can be built in one go.
+const get3DReady = async () => {
+  const [scene, { paintHouse }] = await Promise.all([import('./Scene3D.jsx'), import('../../three/paintRoom.jsx')])
+  await paintHouse(useRoomStore.getState())
+  return scene
+}
+const Scene3D = lazy(get3DReady)
 const CustomisePanel = lazy(() => import('./CustomisePanel.jsx'))
 const ArrangePanel = lazy(() => import('./ArrangePanel.jsx'))
+
+const REST = 1500 // ms without a change
 
 // the card shown by the 3D view of an empty room
 const Message = ({ icon, title, text }) => {
@@ -59,6 +67,17 @@ const CanvasArea = () => {
   const [drawn, setDrawn] = useState(false)
 
   const in3D = view === '3d'
+
+  // Sooner or later everybody looks at the plan in 3D. When the hand rests
+  // for a moment, that is prepared, so the switch does not have to wait.
+  const furniture = useRoomStore((state) => state.furniture)
+  const floorStyle = useRoomStore((state) => state.floorStyle)
+  useEffect(() => {
+    if (in3D || isEmpty || navigator.connection?.saveData) return
+    const rest = setTimeout(() => get3DReady().catch(() => {}), REST)
+    return () => clearTimeout(rest)
+  }, [in3D, isEmpty, furniture, floorStyle])
+
   // the start card is only shown until a tool is picked, so it never covers the drawing
   const showStart = isEmpty && tool === 'select' && !arranging
 

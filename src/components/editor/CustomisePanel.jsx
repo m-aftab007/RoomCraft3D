@@ -41,7 +41,7 @@ const Panel = ({ piece }) => {
   const space = usePanelSpace()
   const [answer, setAnswer] = useState(null) // { good, text } about the last words
   const parts = useParts(recipe ? null : piece.model)
-  const { object } = useModel(view === '2d' ? piece : null)
+  const { object, of } = useModel(view === '2d' ? piece : null)
 
   const say = (event) => {
     event.preventDefault()
@@ -85,7 +85,7 @@ const Panel = ({ piece }) => {
 
       <div className="thin-scroll flex-1 overflow-y-auto">
         {/* in 3D the room itself shows the change */}
-        {view === '2d' && object && <ModelStage object={object} size={size} onPick={setPart} nameOf={nameOf} label={piece.name} className="model-stage h-52" />}
+        {view === '2d' && object && <ModelStage object={object} size={of} onPick={setPart} nameOf={nameOf} label={piece.name} className="model-stage h-52" />}
 
         <form onSubmit={say} className="px-4 pt-3.5 pb-3">
           <label className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-950/50 pr-1.5 pl-3 focus-within:border-brand-500">

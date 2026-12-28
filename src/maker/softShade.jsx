@@ -11,46 +11,91 @@
 
 const LONGEST = 56 // cells along the longest side
 
-// Counts how full any box of the grid is with only 8 look-ups, however large
-// the box: each cell of `sums` holds the total of everything before it.
-const sumUp = (cells, [nx, ny, nz]) => {
-  const [sx, sy] = [nx + 1, ny + 1]
-  const sums = new Float32Array(sx * sy * (nz + 1))
-  const at = (x, y, z) => (z * sy + y) * sx + x
-  for (let z = 1; z <= nz; z++) {
-    for (let y = 1; y <= ny; y++) {
-      let row = 0
-      for (let x = 1; x <= nx; x++) {
-        row += cells[((z - 1) * ny + y - 1) * nx + x - 1]
-        sums[at(x, y, z)] = row + sums[at(x, y - 1, z)] + sums[at(x, y, z - 1)] - sums[at(x, y - 1, z - 1)]
-      }
+const BORDER = 2 // empty cells around the piece
+
+// Marks the cells a triangle passes through, by walking over it in steps
+// smaller than a cell. A piece can have a hundred thousand triangles, so
+// there are only plain numbers here, no vectors.
+//   at       the points of the shape, [x, y, z, x, y, z...] in metres
+//   a, b, c  where the triangle's three corners start in that list
+const fill = ({ cells, size, start, cell }, at, a, b, c) => {
+  const [nx, ny] = size
+  const [sx, sy, sz] = start
+  const [ax, ay, az] = [at[a], at[a + 1], at[a + 2]]
+  const [bx, by, bz] = [at[b], at[b + 1], at[b + 2]]
+  const [cx, cy, cz] = [at[c], at[c + 1], at[c + 2]]
+  const far = (x, y, z) => Math.sqrt(x * x + y * y + z * z)
+  const longest = Math.max(far(ax - bx, ay - by, az - bz), far(bx - cx, by - cy, bz - cz), far(cx - ax, cy - ay, cz - az))
+  const steps = Math.min(200, Math.ceil(longest / (cell * 0.7)) || 1)
+  for (let i = 0; i <= steps; i++) {
+    for (let j = 0; j <= steps - i; j++) {
+      const u = i / steps
+      const v = j / steps
+      const w = 1 - u - v
+      const x = Math.floor((ax * w + bx * u + cx * v - sx) / cell) + BORDER
+      const y = Math.floor((ay * w + by * u + cy * v - sy) / cell) + BORDER
+      const z = Math.floor((az * w + bz * u + cz * v - sz) / cell) + BORDER
+      cells[(z * ny + y) * nx + x] = 1
     }
-  }
-  return (x0, y0, z0, x1, y1, z1) => {
-    const [a, b, c] = [Math.max(0, x0), Math.max(0, y0), Math.max(0, z0)]
-    const [d, e, f] = [Math.min(nx, x1), Math.min(ny, y1), Math.min(nz, z1)]
-    if (d <= a || e <= b || f <= c) return 0
-    const total =
-      sums[at(d, e, f)] - sums[at(a, e, f)] - sums[at(d, b, f)] - sums[at(d, e, c)] +
-      sums[at(a, b, f)] + sums[at(a, e, c)] + sums[at(d, b, c)] - sums[at(a, b, c)]
-    return total / ((x1 - x0) * (y1 - y0) * (z1 - z0))
   }
 }
 
-// Marks the cells a triangle passes through, by walking over it in steps
-// smaller than a cell
-const fill = (cells, size, toCell, a, b, c, cell) => {
-  const steps = Math.min(200, Math.ceil(Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) / (cell * 0.7)) || 1)
-  for (let i = 0; i <= steps; i++) {
-    for (let j = 0; j <= steps - i; j++) {
-      const [u, v] = [i / steps, j / steps]
-      const w = 1 - u - v
-      const x = toCell(a.x * w + b.x * u + c.x * v, 0)
-      const y = toCell(a.y * w + b.y * u + c.y * v, 1)
-      const z = toCell(a.z * w + b.z * u + c.z * v, 2)
-      cells[(z * size[1] + y) * size[0] + x] = 1
+// For every cell, how full the box of `reach` cells around it is, from 0 to
+// 1. However large the box is, it only takes 8 look-ups: `sums` holds for
+// each cell the total of everything before it, and a box is what is left when
+// the totals beside it are taken away.
+const sumUp = ({ cells, size: [nx, ny, nz] }) => {
+  const sx = nx + 1
+  const layer = sx * (ny + 1)
+  const sums = new Float32Array(layer * (nz + 1))
+  let cell = 0
+  for (let z = 1; z <= nz; z++) {
+    for (let y = 1; y <= ny; y++) {
+      let row = 0
+      let at = z * layer + y * sx + 1
+      for (let x = 1; x <= nx; x++, at++) {
+        row += cells[cell++]
+        sums[at] = row + sums[at - sx] + sums[at - layer] - sums[at - layer - sx]
+      }
     }
   }
+  return (reach) => {
+    const full = new Float32Array(cells.length)
+    const whole = (reach * 2 + 1) ** 3
+    let at = 0
+    for (let z = 0; z < nz; z++) {
+      const back = Math.max(0, z - reach) * layer
+      const front = Math.min(nz, z + reach + 1) * layer
+      for (let y = 0; y < ny; y++) {
+        const low = Math.max(0, y - reach) * sx
+        const high = Math.min(ny, y + reach + 1) * sx
+        for (let x = 0; x < nx; x++) {
+          const left = Math.max(0, x - reach)
+          const right = Math.min(nx, x + reach + 1)
+          const total =
+            sums[front + high + right] - sums[front + high + left] - sums[front + low + right] - sums[back + high + right] +
+            sums[front + low + left] + sums[back + high + left] + sums[back + low + right] - sums[back + low + left]
+          full[at++] = total / whole
+        }
+      }
+    }
+    return full
+  }
+}
+
+// How full it is at a place between the cells (counted in cells): the eight
+// around it, blended. This is what keeps the shadows free of steps.
+const between = (full, [nx, ny, nz], x, y, z) => {
+  const [ix, iy, iz] = [Math.floor(x), Math.floor(y), Math.floor(z)]
+  let sum = 0
+  for (let i = 0; i < 8; i++) {
+    const cx = ix + (i & 1)
+    const cy = iy + ((i >> 1) & 1)
+    const cz = iz + (i >> 2)
+    if (cx < 0 || cy < 0 || cz < 0 || cx >= nx || cy >= ny || cz >= nz) continue
+    sum += full[(cz * ny + cy) * nx + cx] * (1 - Math.abs(x - cx)) * (1 - Math.abs(y - cy)) * (1 - Math.abs(z - cz))
+  }
+  return sum
 }
 
 // Adds the finished grey as a colour to every geometry in the list. They are
@@ -63,69 +108,35 @@ const softShade = (geometries, { solid, shiny }, THREE) => {
   for (const geometry of geometries) box.union(new THREE.Box3().setFromBufferAttribute(geometry.attributes.position))
   const span = box.getSize(new THREE.Vector3())
   const cell = Math.max(0.012, Math.max(span.x, span.y, span.z) / LONGEST)
-  const border = 2
   const start = [box.min.x, Math.min(0, box.min.y), box.min.z]
-  const size = [span.x, box.max.y - start[1], span.z].map((length) => Math.ceil(length / cell) + border * 2 + 1)
-  const toCell = (value, axis) => Math.floor((value - start[axis]) / cell) + border
+  const size = [span.x, box.max.y - start[1], span.z].map((length) => Math.ceil(length / cell) + BORDER * 2 + 1)
+  const grid = { cells: new Uint8Array(size[0] * size[1] * size[2]), size, start, cell }
 
-  const cells = new Float32Array(size[0] * size[1] * size[2])
-  const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
-  geometries.forEach((geometry, g) => {
+  geometries.forEach(({ attributes, index }, g) => {
     if (!solid[g]) return
-    const { position } = geometry.attributes
-    const { index } = geometry
-    for (let i = 0; i < index.count; i += 3) {
-      a.fromBufferAttribute(position, index.getX(i))
-      b.fromBufferAttribute(position, index.getX(i + 1))
-      c.fromBufferAttribute(position, index.getX(i + 2))
-      fill(cells, size, toCell, a, b, c, cell)
-    }
+    const corner = index.array
+    for (let i = 0; i < corner.length; i += 3) fill(grid, attributes.position.array, corner[i] * 3, corner[i + 1] * 3, corner[i + 2] * 3)
   })
-  const fullness = sumUp(cells, size)
-  const [nx, ny, nz] = size
-
-  // For every cell, how full the box of `reach` cells around it is. Asked
-  // once per cell, so each point of the surface afterwards only has to blend
-  // the eight cells around it, which also keeps the shadows free of steps.
-  const blur = (reach) => {
-    const out = new Float32Array(cells.length)
-    for (let z = 0; z < nz; z++) {
-      for (let y = 0; y < ny; y++) {
-        for (let x = 0; x < nx; x++) {
-          out[(z * ny + y) * nx + x] = fullness(x - reach, y - reach, z - reach, x + reach + 1, y + reach + 1, z + reach + 1)
-        }
-      }
-    }
-    return (p, n) => {
-      // looked at from just in front of the surface
-      const away = (reach + 1.1) * cell
-      const [fx, fy, fz] = [p.x + n.x * away, p.y + n.y * away, p.z + n.z * away].map((v, axis) => (v - start[axis]) / cell + border - 0.5)
-      const [ix, iy, iz] = [Math.floor(fx), Math.floor(fy), Math.floor(fz)]
-      let sum = 0
-      for (let i = 0; i < 8; i++) {
-        const [dx, dy, dz] = [i & 1, (i >> 1) & 1, i >> 2]
-        const [x, y, z] = [ix + dx, iy + dy, iz + dz]
-        if (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz) continue
-        sum += out[(z * ny + y) * nx + x] * Math.abs(1 - dx - (fx - ix)) * Math.abs(1 - dy - (fy - iy)) * Math.abs(1 - dz - (fz - iz))
-      }
-      return sum
-    }
-  }
-  const [nearby, around] = [blur(1), blur(4)]
+  const fullness = sumUp(grid)
+  const [small, large] = [1, 4] // how far the two boxes reach, in cells
+  const [nearby, around] = [fullness(small), fullness(large)]
 
   geometries.forEach((geometry, g) => {
     const { position, normal, shade } = geometry.attributes
+    const [at, n] = [position.array, normal.array]
     const strength = shiny[g] ? 0.35 : 1
     const colors = new Float32Array(position.count * 3)
-    for (let i = 0; i < position.count; i++) {
-      a.fromBufferAttribute(position, i)
-      b.fromBufferAttribute(normal, i)
-      const near = nearby(a, b)
-      const far = around(a, b)
+    // looked at from just in front of the point that starts at i
+    const seen = (full, reach, i) => {
+      const away = (reach + 1.1) * cell
+      const place = (k) => (at[i + k] + n[i + k] * away - start[k]) / cell + BORDER - 0.5
+      return between(full, size, place(0), place(1), place(2))
+    }
+    for (let i = 0; i < colors.length; i += 3) {
       // close to the floor and facing down or sideways: a little darker too
-      const low = Math.max(0, 1 - a.y / 0.22) * (1 - Math.max(0, b.y)) * 0.34
-      const light = Math.max(0.32, 1 - (near * 0.95 + far * 1.35 + low) * strength) * shade.getX(i)
-      colors.fill(light, i * 3, i * 3 + 3)
+      const low = Math.max(0, 1 - at[i + 1] / 0.22) * (1 - Math.max(0, n[i + 1])) * 0.34
+      const dark = seen(nearby, small, i) * 0.95 + seen(around, large, i) * 1.35 + low
+      colors.fill(Math.max(0.32, 1 - dark * strength) * shade.array[i / 3], i, i + 3)
     }
     geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
     geometry.deleteAttribute('shade')

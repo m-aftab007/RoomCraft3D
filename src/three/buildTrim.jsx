@@ -13,6 +13,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { wallLength } from '../canvas/geometry.jsx'
 import wallSides, { acrossRange } from '../canvas/wallSides.jsx'
+import { sizes } from '../paint/patterns.jsx'
 import texture from '../maker/textures.jsx'
 import { inches } from '../lib/units.jsx'
 
@@ -45,7 +46,7 @@ const grainUp = (geometry, [long, wide]) => {
 let veneer = null
 const doorWood = () => {
   if (!veneer) {
-    const { map, size } = texture('wood')
+    const { map } = texture('wood')
     const { width, height, data } = map.image
     const quiet = data.map((value, i) => (i % 4 === 3 ? 255 : 255 * 0.62 + value * 0.38))
     const picture = new THREE.DataTexture(quiet, width, height)
@@ -56,7 +57,7 @@ const doorWood = () => {
     picture.generateMipmaps = true
     picture.anisotropy = map.anisotropy
     picture.needsUpdate = true
-    veneer = { map: picture, size: [size[0] * 1.3, size[1] * 0.6] }
+    veneer = { map: picture, size: [sizes.wood[0] * 1.3, sizes.wood[1] * 0.6] }
   }
   return veneer
 }

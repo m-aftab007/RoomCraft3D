@@ -56,6 +56,8 @@ const createLiveRoom = (box, { onPick } = {}) => {
   let picked = null
   let grown = 1 // how far the walls have come out of the ground
   let moved = false // has the user turned the room? Then the view is left alone
+  let ready = false // nothing is drawn before the graphics card is ready for it
+  let gone = false
   const down = new Map() // see cutaway.jsx
   const moves = createMoves(scene) // what is on its way
 
@@ -80,6 +82,7 @@ const createLiveRoom = (box, { onPick } = {}) => {
     else rest = setTimeout(fine.start, REST)
   }
   const wake = () => {
+    if (!ready) return
     fine.stop()
     clearTimeout(rest)
     if (!frame) frame = requestAnimationFrame(draw)
@@ -167,7 +170,11 @@ const createLiveRoom = (box, { onPick } = {}) => {
       disposeRoom(old)
     }
     showSelection(room, picked)
-    wake()
+    if (ready) return wake()
+    fine.getReady().then(() => {
+      ready = !gone
+      wake()
+    })
   }
 
   const select = (id) => {
@@ -204,6 +211,8 @@ const createLiveRoom = (box, { onPick } = {}) => {
     // back to the first view of the room
     home: () => design && (goHome(true), wake()),
     dispose: () => {
+      gone = true
+      ready = false
       cancelAnimationFrame(frame)
       clearTimeout(rest)
       moves.clear()

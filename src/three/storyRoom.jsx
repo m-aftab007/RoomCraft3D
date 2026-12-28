@@ -15,7 +15,7 @@ import { getBounds } from '../canvas/geometry.jsx'
 import showRoom, { showRoomToo } from '../data/showRoom.jsx'
 import { LAST } from '../data/storyChapters.jsx'
 import makePiece from '../maker/makePiece.jsx'
-import { random } from '../maker/noise.jsx'
+import { random } from '../paint/noise.jsx'
 import { WALL_HEIGHT } from './buildWalls.jsx'
 import buildRoom, { disposeRoom } from './buildRoom.jsx'
 import { recipeOf } from './buildFurniture.jsx'
@@ -23,6 +23,7 @@ import lowerWalls from './cutaway.jsx'
 import dispose from './dispose.jsx'
 import createFine, { QUICK_ONLY } from './fineRender.jsx'
 import landPiece, { inOrder, piecesOf } from './landPiece.jsx'
+import paintRoom from './paintRoom.jsx'
 import aimPhotoCamera from './photoCamera.jsx'
 import planSheet from './planSheet.jsx'
 import { addLighting, aimSun, measure } from './stage.jsx'
@@ -193,12 +194,9 @@ const ownRoom = (design, plane, onChange) => {
 // gets for each one of the page, if that is not to be worked out here.
 const createStory = async (box, spot, { signal, pixels }) => {
   const rest = () => new Promise((done) => setTimeout(done, 0))
-  // The furniture is made one by one, so the page stays smooth meanwhile
-  for (const piece of [...showRoom.furniture, ...showRoomToo.furniture]) {
-    makePiece(recipeOf(piece), piece)
-    await rest()
-    if (signal.aborted) return null
-  }
+  // The patterns are painted by workers, beside the page. The plan is drawn
+  // and the lights are put up while they are busy.
+  const painted = Promise.all([paintRoom(showRoom), paintRoom(showRoomToo)])
   const plan = await planSheet(showRoom)
   if (signal.aborted) return null
 
@@ -230,6 +228,14 @@ const createStory = async (box, spot, { signal, pixels }) => {
   shadow.receiveShadow = true
   const garden = buildGarden(stage.x, stage.z)
   scene.add(plan.group, shadow, garden)
+
+  // The furniture is made one by one, so the page stays smooth meanwhile
+  await painted
+  for (const piece of [...showRoom.furniture, ...showRoomToo.furniture]) {
+    if (signal.aborted) return null
+    makePiece(recipeOf(piece), piece)
+    await rest()
+  }
 
   // two versions of the room, and the wave between them: the first one is
   // shown on one side of a moving plane and the second on the other

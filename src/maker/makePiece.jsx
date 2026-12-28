@@ -7,6 +7,8 @@
 import * as THREE from 'three'
 import types from './types.jsx'
 import { completeRecipe, fitSize } from './recipe.jsx'
+import materials from './materials.jsx'
+import painted from './paintedMaterials.jsx'
 import startKit from './kit.jsx'
 
 // yes/no choices are easier for the builders as true and false
@@ -37,13 +39,29 @@ const build = (recipe, size) => {
 const KEEP = 80
 const cache = new Map()
 
-// recipe: { type, options, parts }, size: { width, depth, height } in metres.
-// Returns a group that must not be changed: use a clone (see fitModel).
-const makePiece = (recipe, size = {}) => {
+const read = (recipe, size) => {
   const full = completeRecipe(recipe)
   if (!full) throw new Error('Unknown kind of furniture: ' + recipe?.type)
   const real = fitSize(full.type, size)
-  const key = JSON.stringify([full, real])
+  return { full, real, key: JSON.stringify([full, real]) }
+}
+
+// The patterns a piece is going to need, as a list for paintAhead. A piece
+// that was built before needs none.
+export const patternsFor = (recipe, size = {}) => {
+  const { full, real, key } = read(recipe, size)
+  if (cache.has(key)) return []
+  return Object.entries(full.parts).flatMap(([name, { material }]) => {
+    if (painted[name]) return painted[name].needs({ ...full, ...real })
+    const { pattern } = materials[material] || {}
+    return pattern ? [[pattern]] : []
+  })
+}
+
+// recipe: { type, options, parts }, size: { width, depth, height } in metres.
+// Returns a group that must not be changed: use a clone (see fitModel).
+const makePiece = (recipe, size = {}) => {
+  const { full, real, key } = read(recipe, size)
   if (!cache.has(key)) {
     cache.set(key, build(full, real))
     if (cache.size > KEEP) cache.delete(cache.keys().next().value)
