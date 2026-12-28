@@ -15,7 +15,7 @@
 // or less data. tools/makeLanding.jsx makes all of these pictures.
 
 import { useEffect, useRef, useState } from 'react'
-import chapters, { LAST } from '../../data/storyChapters.jsx'
+import chapters, { LAST, evenly, slowDrawing } from '../../data/storyChapters.jsx'
 import Icon from '../Icon.jsx'
 import FillButton from '../ui/FillButton.jsx'
 import GlowButton from '../ui/GlowButton.jsx'
@@ -37,8 +37,9 @@ const RoomStory = ({ still, onFail }) => {
   const spot = useRef(null)
   const story = useRef(null)
   const moment = useRef(0)
+  const way = still ? evenly : slowDrawing
   const [track, chapter, goTo] = useScrollStory({
-    last: LAST,
+    way,
     starts,
     stops: still ? stops : undefined,
     onMove: (p) => {
@@ -84,7 +85,7 @@ const RoomStory = ({ still, onFail }) => {
   }
 
   return (
-    <section ref={track} className={'story' + (still ? ' is-still' : '')} style={{ '--last': LAST }}>
+    <section ref={track} className={'story' + (still ? ' is-still' : '')} style={{ '--last': LAST, '--length': way.length }}>
       <div className="story__stage" onPointerMove={look}>
         <div ref={view} className={'story__view' + (ready ? ' is-ready' : '')}>
           <div ref={spot} data-moves className="story__spot">
@@ -159,7 +160,7 @@ const RoomStory = ({ still, onFail }) => {
       </div>
 
       {/* where the "How it works" link of the navbar goes */}
-      <div id="how-it-works" className="story__draw" style={{ '--at': chapters[0].at }} />
+      <div id="how-it-works" className="story__draw" style={{ '--at': way.placeOf(chapters[0].at) }} />
       <DemoVideo open={demoOpen} onClose={() => setDemoOpen(false)} />
     </section>
   )

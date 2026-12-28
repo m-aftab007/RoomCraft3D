@@ -7,6 +7,24 @@
 
 export const LAST = 5.5
 
+// The pencil draws the plan between these two moments. That is a short part
+// of the story with many lines in it, so it gets this many times the
+// scrolling of the other parts. Otherwise the pencil races over the paper.
+export const DRAWING = { from: 0.86, to: 1.22 }
+const SLOWER = 4.5
+
+// The way that is scrolled, measured in chapters: how long it is, how far
+// along it a moment is, and the other way round.
+const drawn = DRAWING.to - DRAWING.from
+const within = (t, length) => Math.min(length, Math.max(0, t))
+export const slowDrawing = {
+  length: LAST + drawn * (SLOWER - 1),
+  placeOf: (moment) => moment + within(moment - DRAWING.from, drawn) * (SLOWER - 1),
+  momentAt: (place) => place - within(place - DRAWING.from, drawn * SLOWER) * (1 - 1 / SLOWER),
+}
+// for the pictures of the still version, where no pencil moves
+export const evenly = { length: LAST, placeOf: (moment) => moment, momentAt: (place) => place }
+
 const chapters = [
   {
     at: 1,

@@ -13,7 +13,7 @@
 import * as THREE from 'three'
 import { getBounds } from '../canvas/geometry.jsx'
 import showRoom, { showRoomToo } from '../data/showRoom.jsx'
-import { LAST } from '../data/storyChapters.jsx'
+import { DRAWING, LAST } from '../data/storyChapters.jsx'
 import makePiece from '../maker/makePiece.jsx'
 import { random } from '../paint/noise.jsx'
 import { WALL_HEIGHT } from './buildWalls.jsx'
@@ -301,7 +301,7 @@ const createStory = async (box, spot, { signal, pixels }) => {
     const grown = p < 1 ? 1 - between(p, 0.38, 0.78) : between(p, 1.22, 1.92)
     const furnished = p < 1 ? 1 - clamp((p - 0.03) / 0.5) : clamp((p - 2.12) / 0.8)
     const wave = between(p, 3.15, 3.92)
-    plan.draw(p < 0.86 ? 1 : clamp((p - 0.86) / 0.36))
+    plan.draw(p < DRAWING.from ? 1 : clamp((p - DRAWING.from) / (DRAWING.to - DRAWING.from)))
     const edge = mix(reach[0], reach[1], wave)
     first.constant = -edge
     second.constant = edge

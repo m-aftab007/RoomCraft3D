@@ -24,7 +24,7 @@
 .story {
   --pitch: 95svh; /* the scrolling from one chapter to the next */
   position: relative;
-  height: calc(100svh - 3.5rem + var(--last) * var(--pitch));
+  height: calc(100svh - 3.5rem + var(--length) * var(--pitch));
   color: #ffffff;
   background: var(--color-slate-950);
 }
