@@ -124,9 +124,13 @@ const verbs = [
 const LIKES = /^(want|need|like|have|add|put|place|give|include|chahiye|also|with|prefer|keep|love)$/
 
 // Does a word after "with" belong to this piece, like the mirror of a
-// wardrobe, or is it a piece of its own?
+// wardrobe or the shelves of a bookcase, or is it a piece of its own? The
+// chairs at a table are pieces, although they say how large the table is.
+const isCounted = (type, phrase) => dictionary.get(phrase)?.some((m) => m.count && m.count !== 'seats' && types[type]?.counts?.[m.count]) || false
 const isFeature = (type, phrase) =>
-  dictionary.get(phrase)?.some((m) => (m.option && Object.hasOwn(types[type]?.options[m.option] || {}, m.value)) || (m.part && types[type]?.parts[m.part]) || (m.type && types[type]?.has?.includes(m.type))) || false
+  isCounted(type, phrase) ||
+  dictionary.get(phrase)?.some((m) => (m.option && Object.hasOwn(types[type]?.options[m.option] || {}, m.value)) || (m.part && types[type]?.parts[m.part]) || (m.type && types[type]?.has?.includes(m.type))) ||
+  false
 
 const isLook = (word) => dictionary.get(word)?.some((m) => m.color || m.material || m.scale || m.option || m.style || m.part || m.shade !== undefined)
 
@@ -166,6 +170,12 @@ const readFurniture = (text, own) => {
   for (let i = 0; i < words.length; i++) {
     const word = words[i]
     if (BREAKS.has(word)) {
+      // "with 3 doors, 2 drawers and a mirror": still about the wardrobe
+      if (feature && amountOf(words[i + 1]) !== null && isCounted(current.type, words[i + 2])) {
+        current.tail.push('and', words[i + 1], words[i + 2])
+        i += 2
+        continue
+      }
       if (before.length && fresh && current && !(word === 'and' && words[i - before.length - 1] === ',' && nounBeforeBreak(i + 1))) {
         // "a sofa in blue and white": the white belongs to the sofa
         current.tail.push('and', ...before)

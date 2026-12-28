@@ -3,7 +3,7 @@
 // something.
 
 import changeByWords from './change.jsx'
-import dictionary from './words.jsx'
+import dictionary, { nameOfWood } from './words.jsx'
 import types from './types.jsx'
 import { completeRecipe } from './recipe.jsx'
 
@@ -28,9 +28,13 @@ const looks = {
 }
 const lookFor = ({ kinds = [] }) => looks[Object.keys(looks).find((kind) => kinds.includes(kind))] || ['dark green', 'white', 'black']
 
+// For comparing. A recipe leaves out what is usual, so it is filled in first,
+// and woods count by their names: "walnut" is no idea for a chair that is
+// called a walnut chair already, even if its brown is a little different.
+const inFull = (field, value) => JSON.stringify(field === 'recipe' ? completeRecipe(value) : value, (key, part) => (part?.material === 'wood' ? nameOfWood(part.color) : part))
 const works = (piece, idea) => {
   const { problem, unknown, changes } = changeByWords(piece, idea)
-  return !problem && !unknown.length && Object.entries(changes).some(([field, value]) => field !== 'name' && JSON.stringify(value) !== JSON.stringify(piece[field]))
+  return !problem && !unknown.length && Object.entries(changes).some(([field, value]) => field !== 'name' && inFull(field, value) !== inFull(field, piece[field]))
 }
 
 // n makes the next answer offer something else

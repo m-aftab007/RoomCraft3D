@@ -43,6 +43,20 @@ try {
   assert.deepEqual(kinds(read('7 seater sofa set and a center table')), ['armchair', 'armchair', 'coffee', 'sofa', 'sofa'])
   assert.deepEqual(kinds(read('dining table with 6 chairs')), ['chair', 'chair', 'chair', 'chair', 'chair', 'chair', 'table'])
   assert.deepEqual(kinds(read('soffa, tabel and wardrob')), ['sofa', 'table', 'wardrobe'])
+  // the shelves of a bookcase are no pieces of their own
+  assert.deepEqual(kinds(read('a bookshelf with 4 shelves and a desk')), ['desk', 'shelf'])
+  const [almari, ...others] = read('wardrobe with 3 doors, 2 drawers and a mirror').pieces
+  assert.deepEqual([others.length, almari.said.options.doors, almari.said.options.drawers, almari.said.options.mirror], [0, 3, 2, 'yes'])
+
+  // ---------- which tool of the Studio a sentence is for ----------
+  const { default: toolFor } = await load('/src/components/studio/toolFor.jsx')
+  const goals = {
+    models: ['blue velvet sofa', 'dining table 6 by 3 feet', 'carpet 10 by 8 feet', 'bathroom basin', 'living room sofa', 'safed almari with 4 darwaze', 'bookshelf with 5 shelves'],
+    designer: ['bedroom', 'my room is 12 by 14 feet', 'room 10 by 12 with a bed near the window', 'bed, wardrobe and desk', 'table with 6 chairs', 'a blue sofa for my living room', 'suggest the best layout for my kitchen'],
+    images: ['draw a cane chair', 'a picture of a red sofa', 'Draw me a cosy living room with plants'],
+  }
+  for (const [tool, sentences] of Object.entries(goals)) for (const text of sentences) assert.equal(toolFor(text).tool, tool, text)
+  assert.deepEqual(goals.images.map((text) => toolFor(text).about), ['furniture', 'furniture', 'room'])
   const without = read('dressing table without stool, wardrobe without mirror').pieces
   assert.deepEqual(without.map(({ said }) => said.options.stool || said.options.mirror), ['no', 'no'])
   const [plain] = read('dressing table with no lights and no stool').pieces
