@@ -14,6 +14,7 @@ import buildRoom, { disposeRoom } from './buildRoom.jsx'
 import lowerWalls, { moveWalls, nearWalls } from './cutaway.jsx'
 import dispose from './dispose.jsx'
 import createFine, { QUICK_ONLY } from './fineRender.jsx'
+import landPiece, { inOrder, piecesOf } from './landPiece.jsx'
 import addOutdoors from './outdoors.jsx'
 import aimPhotoCamera from './photoCamera.jsx'
 import showSelection from './selectionBox.jsx'
@@ -31,10 +32,6 @@ const VIEW = { elevation: 46, turn: 28, fill: 0.9 } // see photoCamera.jsx
 
 const easeOut = (t) => 1 - (1 - t) ** 3
 const easeInOut = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
-// a little too large, then back
-const pop = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2
-
-const pieces = (room) => (room ? room.children.filter((child) => child.userData.pieceId) : [])
 
 // box is the element the canvas is put in. onPick is called with the id of
 // the piece that was clicked, or null for a click beside every piece.
@@ -168,24 +165,9 @@ const createLiveRoom = (box, { onPick } = {}) => {
 
   // ---------- the furniture ----------
 
-  // Falls to the floor and gives way a little when it hits it. What hangs or
-  // lies flat grows in its place instead.
   const land = (holder, delay) => {
-    const { height, lift = 0 } = holder.userData.piece
     const home = holder.position.y
-    const hangs = height < 0.06 || holder.userData.wallBlock || lift > 1
-    move(
-      LAND,
-      (t) => {
-        if (hangs) return holder.scale.setScalar(Math.max(0.001, pop(t)))
-        const fall = Math.min(1, t / 0.72)
-        const hit = Math.max(0, (t - 0.72) / 0.28)
-        holder.position.y = home + (1 - fall * fall) * 1.3
-        const size = t === 0 ? 0.001 : Math.min(1, 0.6 + fall * 0.55)
-        holder.scale.set(size, size * (1 - Math.sin(hit * Math.PI) * 0.06), size)
-      },
-      { delay },
-    )
+    move(LAND, (t) => landPiece(holder, home, t), { delay })
   }
 
   const fly = (holder, from) => {
@@ -219,18 +201,11 @@ const createLiveRoom = (box, { onPick } = {}) => {
     })
   }
 
-  // from the floor up, the large pieces first, what stands on them last
-  const inOrder = (holders) =>
-    [...holders].sort((a, b) => {
-      const [one, two] = [a.userData.piece, b.userData.piece]
-      return (one.lift || 0) - (two.lift || 0) || (one.height < 0.06 ? 0 : 1) - (two.height < 0.06 ? 0 : 1) || two.width * two.depth - one.width * one.depth
-    })
-
   // Shows another design. The same walls stay, everything else moves.
   const show = (next) => {
     const newRoom = !design || next.walls !== design.walls || next.openings !== design.openings
     const old = room
-    const stood = new Map(pieces(old).map((holder) => [holder.userData.pieceId, holder]))
+    const stood = new Map(piecesOf(old).map((holder) => [holder.userData.pieceId, holder]))
     // moves that are under way go on from where their piece is now
     moves.clear()
     swing = null
@@ -244,17 +219,17 @@ const createLiveRoom = (box, { onPick } = {}) => {
 
     if (newRoom) {
       down.clear()
-      for (const [i, holder] of inOrder(pieces(room)).entries()) land(holder, GROW * 0.75 + Math.min(i * 85, 1500))
+      for (const [i, holder] of inOrder(piecesOf(room)).entries()) land(holder, GROW * 0.75 + Math.min(i * 85, 1500))
       move(GROW, (t) => (grown = Math.max(0.001, easeOut(t))))
       goHome(false)
     } else {
       let fresh = 0
-      for (const holder of inOrder(pieces(room))) {
+      for (const holder of inOrder(piecesOf(room))) {
         const before = stood.get(holder.userData.pieceId)
         if (before) fly(holder, { position: before.position.clone(), turn: before.rotation.y })
         else land(holder, 200 + fresh++ * 90)
       }
-      const here = new Set(pieces(room).map((holder) => holder.userData.pieceId))
+      const here = new Set(piecesOf(room).map((holder) => holder.userData.pieceId))
       for (const [id, holder] of stood) if (!here.has(id)) leave(holder)
       if (moved) goHome(true)
     }
@@ -279,7 +254,7 @@ const createLiveRoom = (box, { onPick } = {}) => {
   const pieceAt = (e) => {
     const rect = canvas.getBoundingClientRect()
     ray.setFromCamera(new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, 1 - ((e.clientY - rect.top) / rect.height) * 2), camera)
-    const hit = ray.intersectObjects(pieces(room), true).find(({ object }) => object.isMesh && object.visible)
+    const hit = ray.intersectObjects(piecesOf(room), true).find(({ object }) => object.isMesh && object.visible)
     let holder = hit?.object
     while (holder && !holder.userData.pieceId) holder = holder.parent
     return holder?.userData.pieceId || null

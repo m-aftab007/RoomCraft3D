@@ -1,10 +1,11 @@
-// Makes the pictures of the furniture catalogue and the floors.
+// Makes the pictures of the furniture catalogue, the floors and the landing page.
 // Run it after adding or changing a catalogue item:   npm run thumbnails
 // or for some of them only:                           npm run thumbnails -- tv vase
+// or for the landing page, all or some:               npm run thumbnails -- landing story
 //
 // It starts a Vite server, opens tools/thumbnails.html in headless Chrome
 // (through the Chrome DevTools protocol), waits for the page to render every
-// item, and writes the pictures to public/thumbnails.
+// item, and writes the pictures to public/.
 // Set CHROME to Chrome's path if it is not installed in the usual place.
 
 import { spawn } from 'node:child_process'
@@ -69,11 +70,11 @@ for (let i = 0; i < 600 && title !== 'done' && !title.startsWith('error'); i++) 
 if (title === 'done') {
   const pictures = await evaluate('window.pictures')
   for (const [name, dataUrl] of Object.entries(pictures)) {
-    const file = `public/thumbnails/${name}.webp`
+    const file = `public/${name}.webp`
     mkdirSync(dirname(file), { recursive: true })
     writeFileSync(file, Buffer.from(dataUrl.split(',')[1], 'base64'))
   }
-  console.log(`Saved ${Object.keys(pictures).length} pictures to public/thumbnails`)
+  console.log(`Saved ${Object.keys(pictures).length} pictures to public/`)
 } else {
   console.error('Could not make the pictures:', title || 'timed out')
 }

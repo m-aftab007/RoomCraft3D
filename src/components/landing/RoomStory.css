@@ -1,0 +1,325 @@
+/* The 3D story at the top of the landing page (RoomStory.jsx).
+   --p is the moment of the story, from 0 to --last. useScrollStory.jsx sets
+   it while the page is scrolled, and everything here follows from it. */
+
+.story {
+  --p: 0;
+  --pitch: 95svh; /* the scrolling from one chapter to the next */
+  position: relative;
+  height: calc(100svh - 3.5rem + var(--last) * var(--pitch));
+  color: #ffffff;
+  background: var(--color-slate-950);
+}
+
+/* pinned below the navbar while the rest of the section scrolls past */
+.story__stage {
+  position: sticky;
+  top: 3.5rem;
+  height: calc(100svh - 3.5rem);
+  overflow: hidden;
+  container-type: size;
+  /* a warm lamp over the drawing table */
+  background: radial-gradient(75cqw 85cqh at 72% 45%, #17463a, rgb(17 50 42 / 0.55) 45%, transparent 78%);
+}
+
+.story__view,
+.story__shade {
+  position: absolute;
+  inset: 0;
+}
+
+/* The square the room stands in; storyRoom.jsx measures it. Beside the words
+   on a wide screen, below them on a tall one. */
+.story__spot {
+  --side: min(100cqh, 57cqw);
+  position: absolute;
+  top: calc(50cqh - var(--side) / 2);
+  left: calc(71cqw - var(--side) / 2);
+  width: var(--side);
+  height: var(--side);
+}
+
+/* the picture shows more than the square: the mat reaches out of it */
+.story__poster {
+  position: absolute;
+  top: -25%;
+  left: -25%;
+  width: 150%;
+  max-width: none;
+  height: 150%;
+  transition: opacity 0.4s 0.5s;
+}
+
+.story__view canvas {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+.story__view.is-ready canvas {
+  opacity: 1;
+}
+
+.story__view.is-ready .story__poster {
+  opacity: 0;
+}
+
+/* The still version: pictures that fade into each other. Fading is fine for
+   people who asked for less motion, only moving things are not. */
+.story.is-still {
+  --pitch: 70svh;
+}
+
+.is-still .story__poster,
+.is-still .story__inside {
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+
+.is-still .story__poster.is-shown,
+.is-still .story__inside.is-shown {
+  opacity: 1;
+}
+
+.is-still .story__hero,
+.is-still .story__chapter {
+  translate: none;
+  transition: opacity 0.4s;
+}
+
+/* the last picture is taken inside the room and fills everything */
+.story__inside {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* keeps the words readable in front of the room */
+.story__shade {
+  opacity: clamp(0, calc((var(--p) - 4.1) * 2.5), 1);
+  background: linear-gradient(90deg, rgb(7 19 16 / 0.86), rgb(7 19 16 / 0.62) 26%, transparent 58%);
+  pointer-events: none;
+}
+
+/* ---------- the words ---------- */
+
+/* the same width as the navbar, and everything in the same place */
+.story__words {
+  position: absolute;
+  inset: 0 0 5rem;
+  display: grid;
+  align-items: center;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: 1.5rem;
+  pointer-events: none;
+}
+
+.story__words > * {
+  grid-area: 1 / 1;
+  width: min(40cqw, 30rem);
+}
+
+/* the letters grow with the window, whichever way it is short */
+.story__words h1 {
+  font-size: clamp(1.9rem, min(4.3cqw, 8.4cqh), 4.25rem);
+}
+
+.story__words h2 {
+  max-width: 25rem;
+  font-size: clamp(1.75rem, min(3.4cqw, 6.8cqh), 3.2rem);
+}
+
+.story__hero {
+  opacity: clamp(0, calc((0.42 - var(--p)) * 5), 1);
+  translate: 0 calc(var(--p) * -5rem);
+  pointer-events: auto;
+}
+
+/* far: how far the story is from the middle of this chapter */
+.story__chapter {
+  --far: max(var(--p) - var(--at), var(--at) - var(--p));
+  opacity: clamp(0, calc((var(--hold) - var(--far)) * 9 + 1), 1);
+  translate: 0 calc((var(--at) - var(--p)) * 4rem);
+}
+
+.story__chapter a {
+  pointer-events: auto;
+}
+
+.story__draw {
+  position: absolute;
+  top: calc(var(--at) * var(--pitch));
+}
+
+/* ---------- the tape measure ---------- */
+
+.story__ruler {
+  position: absolute;
+  bottom: 1.6rem;
+  left: max(1.5rem, calc(50cqw - 34.5rem));
+  width: min(27rem, 40cqw);
+  height: 2.6rem;
+}
+
+/* a tick for every tenth of a chapter, a long one for every half */
+.story__tape,
+.story__tape::before {
+  --tick: calc(100% / var(--last) / 10);
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0.75rem;
+  border-top: 1px solid var(--tone);
+  background:
+    repeating-linear-gradient(90deg, var(--tone) 0 1px, transparent 1px calc(var(--tick) * 5)),
+    repeating-linear-gradient(90deg, var(--tone) 0 1px, transparent 1px var(--tick)) 0 0 / 100% 45% no-repeat;
+}
+
+.story__tape {
+  --tone: rgb(191 207 199 / 0.42);
+}
+
+/* the part that has been pulled out already */
+.story__tape::before {
+  --tone: var(--color-brand-400);
+  content: '';
+  top: -1px;
+  clip-path: inset(0 calc(100% - var(--p) / var(--last) * 100% - 1px) 0 0);
+}
+
+/* its end */
+.story__tape::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: calc(var(--p) / var(--last) * 100%);
+  width: 3px;
+  height: 1.15rem;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--color-brand-300);
+}
+
+.story__ruler button {
+  position: absolute;
+  top: 0;
+  left: calc(var(--at) / var(--last) * 100%);
+  padding: 1.35rem 0.4rem 0;
+  translate: -50% 0;
+  color: var(--color-slate-400);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.3s;
+}
+
+.story__ruler button:first-of-type {
+  padding-left: 0;
+  translate: 0 0;
+}
+
+.story__ruler button:hover {
+  color: #ffffff;
+}
+
+.story__ruler button[aria-current] {
+  color: var(--color-brand-300);
+}
+
+/* ---------- tall screens: the words above the room ---------- */
+
+@media (max-width: 859px), (max-aspect-ratio: 1 / 1) {
+  /* the first words need more space than the others, so afterwards the room
+     moves up */
+  .story__spot {
+    --side: min(106cqw, 58cqh);
+    top: calc(95cqh - var(--side) - clamp(0, calc((var(--p) - 0.35) * 3), 1) * 7cqh);
+    left: calc(50cqw - var(--side) / 2);
+  }
+
+  .story__stage {
+    background: radial-gradient(110cqw 60cqh at 50% 72%, #17463a, rgb(17 50 42 / 0.55) 45%, transparent 78%);
+  }
+
+  .story__words {
+    inset: 0;
+    align-items: start;
+    padding-top: clamp(1.5rem, 5cqh, 3.5rem);
+  }
+
+  .story__words > * {
+    width: min(100%, 32rem);
+    justify-self: center;
+    text-align: center;
+  }
+
+  .story__words p,
+  .story__words h2 {
+    margin-inline: auto;
+  }
+
+  .story__words h1 {
+    font-size: clamp(1.9rem, min(8cqw, 6cqh), 3.6rem);
+  }
+
+  .story__words h2 {
+    font-size: clamp(1.75rem, min(7cqw, 5cqh), 3rem);
+  }
+
+  .story__hero > div {
+    justify-content: center;
+  }
+
+  /* beside it is the button that goes back to the top */
+  .story__ruler {
+    bottom: 0.9rem;
+    left: 1.5rem;
+    width: min(27rem, calc(100cqw - 7rem));
+  }
+
+  .story__ruler button {
+    font-size: 0.75rem;
+  }
+
+  .story__stage::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 7rem;
+    background: linear-gradient(transparent, var(--color-slate-950) 75%);
+    pointer-events: none;
+  }
+
+  .story__ruler {
+    z-index: 1;
+  }
+
+  .story__shade {
+    background: linear-gradient(180deg, rgb(7 19 16 / 0.88), rgb(7 19 16 / 0.66) 30%, transparent 55%, transparent 82%, rgb(7 19 16 / 0.7));
+  }
+}
+
+/* a phone has no room for the line about whom it is for */
+@media (max-width: 639px) {
+  .story__whom {
+    display: none;
+  }
+
+  .story__hero p {
+    margin-top: 1rem;
+  }
+
+  .story__hero > div {
+    margin-top: 1.25rem;
+  }
+
+  .story__ruler button {
+    padding-inline: 0.2rem;
+    font-size: 0.6875rem;
+  }
+}

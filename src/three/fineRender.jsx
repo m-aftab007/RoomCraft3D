@@ -124,7 +124,10 @@ const createFine = ({ renderer, scene, camera, lights, steps = 48, maxPixels = 3
     scene.environmentIntensity = oldGlow * 0.8
     sky.visible = true
     camera.layers.disable(QUICK_ONLY)
-    camera.setViewOffset(width, height, a - 0.5, b - 0.5, width, height)
+    // a camera may already show only a cut-out of its picture (storyRoom.jsx)
+    const view = camera.view?.enabled ? { ...camera.view } : null
+    if (view) camera.setViewOffset(view.fullWidth, view.fullHeight, view.offsetX + ((a - 0.5) * view.width) / width, view.offsetY + ((b - 0.5) * view.height) / height, view.width, view.height)
+    else camera.setViewOffset(width, height, a - 0.5, b - 0.5, width, height)
     // and the sky picture and the background are left out, see `show`
     const { background, fog } = scene
     scene.background = null
@@ -141,7 +144,8 @@ const createFine = ({ renderer, scene, camera, lights, steps = 48, maxPixels = 3
     renderer.setClearColor(clear, alpha)
     if (fog?.fade) fog.fade.value = 0
     scene.background = background
-    camera.clearViewOffset()
+    if (view) camera.setViewOffset(view.fullWidth, view.fullHeight, view.offsetX, view.offsetY, view.width, view.height)
+    else camera.clearViewOffset()
     camera.layers.enable(QUICK_ONLY)
     sky.visible = false
     ambient.intensity = oldAmbient
