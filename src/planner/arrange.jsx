@@ -476,11 +476,13 @@ const arrange = async ({ walls, openings }, items, { wishes = [], before = null,
       next.push({ spots: state.spots, without: [...state.without, ...membersOf(group)], cost: state.cost + 5 + group.weight * 0.13 })
     }
     next.sort((a, b) => a.cost - b.cost)
+    // every wall for the main piece gets its share, or a wall with hundreds
+    // of good places would leave no room for another option
     const perKey = new Map()
-    states = next.filter((state, i) => {
+    states = next.filter((state) => {
       const n = perKey.get(keyOf(state)) || 0
       perKey.set(keyOf(state), n + 1)
-      return i < 700 && n < BEAM / 2.4
+      return state.cost < next[0].cost + 14 && n < BEAM / 2.4
     }).slice(0, BEAM * 1.6)
     await pause()
   }
@@ -512,6 +514,9 @@ const arrange = async ({ walls, openings }, items, { wishes = [], before = null,
   const missing = (state) => state.without.reduce((sum, item) => sum + (importance[item.type] ?? 40), 0)
   const least = Math.min(...finalists.map(missing))
   finalists = finalists.filter((state) => missing(state) < least + 60)
+  // Nor is one where something stands in the way of a door
+  const wrong = (state) => state.review.issues.some(({ penalty }) => penalty >= 25)
+  if (!finalists.every(wrong)) finalists = finalists.filter((state) => !wrong(state))
 
   // The best one of every kind: another wall for the main piece first, then
   // another wall for the second one

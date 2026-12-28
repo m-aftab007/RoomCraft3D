@@ -84,7 +84,7 @@ const sentences = {
   toilet: (spot) => `The toilet is at ${wallAt(spot)}, not in line with the door.`,
 }
 
-const storage = ['wardrobe', 'cabinet', 'shelf', 'showcase', 'drawers', 'rack']
+const storage = ['wardrobe', 'dressing', 'cabinet', 'shelf', 'showcase', 'drawers', 'rack']
 const storageSentence = (spot, room, pieces) => {
   const piece = spot.pieces[0]
   const free = freeAround(piece, room, pieces).front

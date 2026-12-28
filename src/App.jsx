@@ -6,10 +6,12 @@ import useAuthStore from './store/useAuthStore.jsx'
 import Toaster from './components/ui/Toast.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 
-// My Projects and the editor are downloaded only when someone goes to them,
-// so a visitor who only reads the landing page does not wait for their code.
+// My Projects, the Studio and the editor are downloaded only when someone
+// goes to them, so a visitor who only reads the landing page does not wait
+// for their code.
 const ProjectsPage = lazy(() => import('./pages/ProjectsPage.jsx'))
 const EditorPage = lazy(() => import('./pages/EditorPage.jsx'))
+const DesignerPage = lazy(() => import('./pages/DesignerPage.jsx'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage.jsx'))
 
 // shown for the moment a page's code is downloading: the same backdrop the
@@ -41,6 +43,14 @@ const App = () => {
               element={
                 <RequireAuth>
                   <ProjectsPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/studio/designer"
+              element={
+                <RequireAuth>
+                  <DesignerPage />
                 </RequireAuth>
               }
             />

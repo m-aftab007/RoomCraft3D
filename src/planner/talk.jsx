@@ -19,7 +19,8 @@ import readRequest from './readRequest.jsx'
 import toRoom, { drawRoom } from './room.jsx'
 import { opposite, roomName } from './roomWords.jsx'
 import typicalSet, { kindFrom, normalSize, sizeFor } from './sets.jsx'
-import styles, { dress, styleFloor } from './styles.jsx'
+import dress from './dress.jsx'
+import styles, { styleFloor } from './styles.jsx'
 import tipFor from './tips.jsx'
 
 export const newSession = () => ({ kind: null, style: 'warm', size: null, guessed: null, openings: [], none: [], plan: null, fixed: false, wallColor: null, floor: null, items: [], wishes: [], options: [], picked: 0, last: null })
@@ -119,8 +120,9 @@ const changeItem = (item, text, session) => {
   return { ...item, name: describe(recipe), ...size, lift: item.lift ? liftOf(recipe, size) : 0, recipe: shortRecipe(recipe), flexible: item.flexible && !resized }
 }
 
-// Pieces that need something else: a table chairs, a TV unit a TV
-const companions = (items, session, refused) => {
+// Pieces that need something else: a table chairs, a TV unit a TV, and a
+// sofa set a table in the middle
+const companions = (items, session, refused, set) => {
   const has = (...names) => items.some((item) => names.includes(item.type))
   const out = []
   const notes = []
@@ -136,6 +138,7 @@ const companions = (items, session, refused) => {
   }
   if (has('desk') && !has('office') && !items.some((item) => ['chair', 'stool'].includes(item.type) && !table)) add('office', items.filter((item) => item.type === 'desk').length, 'a chair for the desk')
   if (has('tvunit') && !has('tv')) add('tv', 1, 'a TV on the TV unit')
+  if (set && !has('coffee')) add('coffee', 1, 'a coffee table for the sofas')
   return { out, notes }
 }
 
@@ -193,6 +196,10 @@ const isGranted = (wish, layout) => {
 
 // ---------- the answer ----------
 
+// What the page shows: a title, the reasons (points), what else is good to
+// know (notes), what did not work out (problems) and what to say next (chips)
+const say = (title, more) => ({ title, points: [], notes: [], problems: [], chips: [], ...more })
+
 const NEXT = /\b(another|other|different|next|new|dusra|doosra|more)\s+(option|options|layout|layouts|arrangement|idea|ideas|version|way|plan)\b|^(next|another one|show (me )?another|try again|something else|dusra dikhao|aur dikhao)\b/
 const PICK = /\b(?:option|layout|number|plan)\s*(\d)\b|\b(first|second|third)\s+(?:one|option|layout)\b/
 const WHY = /^(why|how come|kyun|kyu|kiyun)\b|\bexplain\b|\breasons?\b/
@@ -223,8 +230,8 @@ const chipsFor = (session, layout) => {
 const movedTitle = (session) => {
   const done = session.wishes.filter((wish) => wish.now && isGranted(wish, session.options[session.picked]))
   if (!done.length) return 'I tried another arrangement.'
-  const say = (wish) => `the ${small(types[wish.who]?.label || wish.who)} is ${wish.beside ? `${wish.opposite ? 'opposite' : 'beside'} the ${small(types[wish.beside]?.label || wish.beside)}` : placeWords[wish.said || wish.where]}`
-  const text = list(done.map(say))
+  const place = (wish) => `the ${small(types[wish.who]?.label || wish.who)} is ${wish.beside ? `${wish.opposite ? 'opposite' : 'beside'} the ${small(types[wish.beside]?.label || wish.beside)}` : placeWords[wish.said || wish.where]}`
+  const text = list(done.map(place))
   return `${text[0].toUpperCase()}${text.slice(1)} now.`
 }
 
@@ -234,19 +241,32 @@ const pick = (item) => (item ? { name: item.name, recipe: item.recipe, colors: i
 
 const sizeText = ({ width, depth }) => `${formatLength(width).replace(' 0"', '')} × ${formatLength(depth).replace(' 0"', '')}`
 
-const answer = (session, { title, notes = [] }) => {
+// A piece that stands where it stood and is as large as before is no news
+const isNews = (key, layout, before) => {
+  const [now, then] = [layout, before].map(({ pieces }) => pieces.find((piece) => piece.key === key))
+  return now && (!then || Math.hypot(now.x - then.x, now.y - then.y) > 0.25 || Math.abs(now.rotation - then.rotation) > 5 || Math.abs(now.width - then.width) > 0.08)
+}
+
+// before is the layout the user saw until now; what was said about it is not
+// said again.
+const answer = (session, { title, notes = [], before = null }) => {
   const layout = session.options[session.picked]
-  const { points, left } = explain(layout, session.items)
+  const all = explain(layout, session.items)
+  const points = before ? all.points.filter((point) => point.key && isNews(point.key, layout, before)) : all.points
+  // what I added on my own and did not fit is nobody's loss
+  const left = all.left.filter((item) => !item.auto)
   const missed = session.wishes.filter((wish) => (wish.where || wish.beside) && !isGranted(wish, layout))
   const without = [...new Set(left.map((item) => item.type))].map((type) => {
     const name = small(types[type]?.label || type)
     const [n, all] = [left.filter((item) => item.type === type).length, session.items.filter((item) => item.type === type).length]
     return n < all ? `${plural(n, name)} of ${all}` : n > 1 ? plural(n, name) : `the ${name}`
   })
-  const extra = [...notes]
-  if (missed.length) extra.push(`I could not put ${list(missed.map((wish) => `the ${small(types[wish.who]?.label || wish.who)} ${wish.beside ? `beside the ${small(types[wish.beside]?.label || wish.beside)}` : placeWords[wish.said || wish.where]}`))}: something else would be in the way there.`)
-  if (without.length) extra.push(`There is no good place left for ${list(without)}. Take something out, or tell me the room is larger.`)
-  return { title, points, notes: extra, chips: chipsFor(session, layout), score: layout.score }
+  const problems = []
+  if (missed.length) problems.push(`I could not put ${list(missed.map((wish) => `the ${small(types[wish.who]?.label || wish.who)} ${wish.beside ? `beside the ${small(types[wish.beside]?.label || wish.beside)}` : placeWords[wish.said || wish.where]}`))}: something else would be in the way there.`)
+  if (without.length) problems.push(`There is no good place left for ${list(without)}. Take something out, or tell me the room is larger.`)
+  const told = session.told || []
+  session.told = problems
+  return say(title, { points, notes, problems: problems.filter((problem) => !told.includes(problem)), chips: chipsFor(session, layout), score: layout.score })
 }
 
 // ---------- one message ----------
@@ -263,27 +283,27 @@ const talk = async (old, text, library = {}) => {
   const first = !old.plan
   let session = { ...old }
 
-  if (RESET.test(clean) && clean.split(/\s+/).length < 7) return { session: newSession(), reply: { title: 'A new room. How large is it, and what should be in it?', points: [], notes: [], chips: [] } }
+  if (RESET.test(clean) && clean.split(/\s+/).length < 7) return { session: newSession(), reply: say('A new room. How large is it, and what should be in it?') }
   if (!first) {
     if (OPEN.test(clean)) return { open: true }
     const pick = clean.match(PICK)
     const n = pick ? (pick[1] ? +pick[1] : ['first', 'second', 'third'].indexOf(pick[2]) + 1) - 1 : NEXT.test(clean) ? (session.picked + 1) % session.options.length : -1
     if (n >= 0) {
-      if (session.options.length < 2 || !session.options[n]) return { reply: { title: session.options.length < 2 ? 'This is the only good layout I found for these pieces. Ask for another place for something, and I will build it around that.' : `There are only ${session.options.length} options.`, points: [], notes: [], chips: chipsFor(session, session.options[session.picked]) } }
+      if (session.options.length < 2 || !session.options[n]) return { reply: say(session.options.length < 2 ? 'This is the only good layout I found for these pieces. Ask for another place for something, and I will build it around that.' : `There are only ${session.options.length} options.`, { chips: chipsFor(session, session.options[session.picked]) }) }
       session.picked = n
-      return { session, reply: answer(session, { title: `Option ${n + 1} of ${session.options.length}.` }) }
+      return { session, reply: answer(session, { title: `Option ${n + 1} of ${session.options.length}` }) }
     }
     if (WHY.test(clean)) {
       const layout = session.options[session.picked]
       const said = readRequest(clean, library).pieces[0]?.type
       const { points } = explain(layout, session.items)
       const about = said && points.filter((point) => point.about === said || layout.spots.some((spot) => spot.group.main.key === point.key && spot.pieces.some((piece) => piece.type === said)))
-      return { reply: { title: about?.length ? 'Because of this:' : 'These are the reasons for this layout.', points: about?.length ? about : points, notes: ['I tried every wall for each piece, dropped all layouts with a blocked door or an overlap, and kept the ones with the best walkways, light and views.'], chips: chipsFor(session, layout) } }
+      return { reply: say(about?.length ? 'Because of this:' : 'These are the reasons for this layout.', { points: about?.length ? about : points, notes: ['I tried every wall for each piece, dropped all layouts with a blocked door or an overlap, and kept the ones with the best walkways, light and views.'], chips: chipsFor(session, layout) }) }
     }
   }
   if (QUESTION.test(clean) && !POLITE.test(clean)) {
     const tip = tipFor(clean)
-    return { question: text, reply: tip && { title: tip, points: [], notes: [], chips: [] } }
+    return { question: text, reply: tip && say(tip) }
   }
 
   const said = readRequest(text, { ...library, ...(session.size && !session.fixed ? { sides: { width: session.size[0], depth: session.size[1] } } : {}) })
@@ -291,7 +311,7 @@ const talk = async (old, text, library = {}) => {
   const nothing = !said.pieces.length && !said.size && !said.kind && !said.openings.length && !said.none.length && !said.wallColor && !said.floor && !said.maybeStyle && !said.loose && !said.complete && !said.seating
   if (nothing) {
     const tip = tipFor(clean)
-    return { question: text, reply: tip ? { title: tip, points: [], notes: [], chips: [] } : null }
+    return { question: text, reply: tip ? say(tip) : null }
   }
 
   const notes = []
@@ -333,7 +353,7 @@ const talk = async (old, text, library = {}) => {
 
   // 3. the furniture
   let items = [...session.items]
-  if (restyle && items.length) items = items.map((item) => (item.recipe && !item.said ? { ...makeItem(item.sink ? 'sink' : item.type, session, { size: { width: item.width, depth: item.depth, height: item.height } }), key: item.key, flexible: item.flexible, type: item.type } : item))
+  if (restyle && items.length) items = items.map((item) => (item.recipe && !item.said ? { ...makeItem(item.sink ? 'sink' : item.type, session, { size: { width: item.width, depth: item.depth, height: item.height } }), key: item.key, flexible: item.flexible, type: item.type, auto: item.auto } : item))
   const changed = []
   const added = []
   const removed = []
@@ -419,13 +439,13 @@ const talk = async (old, text, library = {}) => {
     const decor = ['curtain', 'picture', 'tablelamp', 'plant', 'rug', 'fan', 'floorlamp', 'pendant', 'vase']
     const set = typicalSet(session.kind, roomOf(session), roomOf(session).windows).filter((type) => !have.has(type === 'sink' ? 'counter' : type) && !refused.has(type) && (alone || !/\bfinishing touches\b/.test(clean) || decor.includes(type)))
     if (alone || /\bfinishing touches\b/.test(clean) || !wanted.length || /\b(complete|everything|full)\b/.test(clean)) {
-      const fresh = set.map((type) => makeItem(type, session))
+      const fresh = set.map((type) => ({ ...makeItem(type, session), auto: true }))
       items.push(...fresh)
       added.push(...fresh)
     }
   }
   session.items = items
-  const extra = added.length ? companions(items, session, new Set([...refused, ...(session.refused || [])])) : { out: [], notes: [] }
+  const extra = added.length ? companions(items, session, new Set([...refused, ...(session.refused || [])]), wanted.some((piece) => piece.set && piece.type === 'sofa')) : { out: [], notes: [] }
   session.items = refit({ ...session, items: [...items, ...extra.out] })
   session.refused = [...new Set([...(session.refused || []), ...refused])]
   if (extra.notes.length && !alone) notes.push(`I also added ${list(extra.notes)}.`)
@@ -433,7 +453,7 @@ const talk = async (old, text, library = {}) => {
   const kinds = new Set(session.items.map((item) => item.type))
   session.wishes = wishes.filter((wish) => kinds.has(wish.who) && (!wish.beside || kinds.has(wish.beside)))
 
-  if (!session.items.length) return { session: { ...session, options: [], picked: 0 }, reply: { title: `${roomName(session.kind)}, ${sizeText(roomOf(session))}, is empty now. What should be in it?`, points: [], notes, chips: ['Furnish it for me'] } }
+  if (!session.items.length) return { session: { ...session, options: [], picked: 0 }, reply: say(`${roomName(session.kind)}, ${sizeText(roomOf(session))}, is empty now. What should be in it?`, { notes, chips: ['Furnish it for me'] }) }
 
   // 5. the best places for everything
   const real = session.wishes.map((wish) => (wish.where && !['window', 'door', 'corner', 'middle', 'away'].includes(wish.where) ? { ...wish, where: wallOf(wish.where, old.plan ? old : session, wish.who) } : wish))
@@ -450,12 +470,16 @@ const talk = async (old, text, library = {}) => {
     session.picked = 0
   }
   session.wishes = real
-  if (!session.options.length) return { reply: { title: 'I could not fit this furniture into the room. Try a larger room or fewer pieces.', points: [], notes: [], chips: [] } }
+  // what I added on my own and fits nowhere is forgotten again
+  const placed = new Set(session.options.flatMap((option) => option.pieces.map((piece) => piece.key)))
+  session.items = session.items.filter((item) => !item.auto || !session.options.length || placed.has(item.key))
+  if (!session.options.length) return { reply: say('I could not fit this furniture into the room. Try a larger room or fewer pieces.') }
 
   // "two armchairs and the desk"
   const names = (some) => {
     const count = new Map()
-    for (const item of some) count.set(item.type, (count.get(item.type) || 0) + 1)
+    const here = new Set(session.options[0].pieces.map((piece) => piece.key))
+    for (const item of some) if (!item.auto || here.has(item.key)) count.set(item.type, (count.get(item.type) || 0) + 1)
     const all = [...count].map(([type, n]) => (n > 1 ? plural(n, small(types[type]?.label || type)) : `the ${small(types[type]?.label || type)}`))
     return list(all.length > 5 ? [...all.slice(0, 4), `${all.length - 4} more`] : all)
   }
@@ -475,8 +499,14 @@ const talk = async (old, text, library = {}) => {
               : said.wallColor || said.floor
                 ? 'The room has its new colours.'
                 : movedTitle(session)
-  return { session, reply: answer(session, { title, notes }) }
+  return { session, reply: answer(session, { title, notes, before: roomChanged ? null : layout }) }
 }
+
+// The word that means a piece of the session in a message: "the wardrobe"
+export const wordFor = (item) => small(types[item.type]?.label || item.type)
+
+// "Bedroom" and "12' × 14'"
+export const titleOf = (session) => ({ name: roomName(session.kind), size: sizeText(roomOf(session)) })
 
 // ---------- to and from the editor ----------
 

@@ -61,12 +61,13 @@ export const heightNow = (down, wallId) => {
 
 // Cuts everything that belongs to a wall off at the wall's height. Parts
 // marked "whole" (doors, window frames, a picture on the wall) are never cut
-// through: they are there or they are not.
-const lowerWalls = (room, down) => {
+// through: they are there or they are not. grown is for walls that are only
+// just coming out of the ground: 0 is nothing yet, 1 their whole height.
+const lowerWalls = (room, down, grown = 1) => {
   room.traverse((object) => {
     const block = object.userData.wallBlock
     if (!block) return
-    const height = heightNow(down, block.wallId)
+    const height = heightNow(down, block.wallId) * grown
     if (block.whole) {
       object.visible = height >= block.top
       return

@@ -27,7 +27,7 @@ for (const [phrase, meanings] of dictionary) {
 // These mean something else when a whole room is described
 for (const word of ['light', 'frame', 'art', 'canvas', 'hob', 'burner', 'palm', 'dressing', 'library', 'king size', 'queen size', 'sink', 'bathroom sink', 'kitchen sink', 'sink unit', 'low table', 'tubs']) nouns.delete(word)
 for (const [word, type] of Object.entries({
-  lights: 'pendant', lighting: 'pendant', sink: 'sink', 'kitchen sink': 'sink', 'sink unit': 'sink', 'bathroom sink': 'basin', mattress: 'bed', 'king size bed': 'bed', matress: 'bed', 'dressing table': 'drawers',
+  lights: 'pendant', lighting: 'pendant', sink: 'sink', 'kitchen sink': 'sink', 'sink unit': 'sink', 'bathroom sink': 'basin', mattress: 'bed', 'king size bed': 'bed', matress: 'bed',
   'study table': 'desk', 'almirahs': 'wardrobe', beds: 'bed', paintings: 'picture', 'gas cooker': 'stove', 'fire place': 'cabinet', books: 'shelf', 'dining chair': 'chair', seater: 'sofa',
 })) nouns.set(word, type)
 
@@ -82,7 +82,7 @@ const places = [
 const OPPOSITE = /^(?:opposite|opposite to|facing|in front of|across from|across)(?: to| from)?(?: the| my| a)? /
 const BESIDE = /^(?:near|next to|close to|beside|besides|by|around|behind|along with|(?:on|at|to) (?:both|either|each|one|the|the left|the right) sides? of|(?:on|to) the (?:left|right) of|at the (?:foot|end) of)(?: the| my| both| a)? /
 const ON = /^(?:on|on top of|upon|over|above)(?: the| my| a| each| both)? /
-const tables = ['table', 'desk', 'side', 'bedside', 'console', 'drawers', 'cabinet', 'tvunit', 'coffee']
+const tables = ['table', 'desk', 'side', 'bedside', 'console', 'dressing', 'drawers', 'cabinet', 'tvunit', 'coffee']
 
 const count = (text) => text.trim().split(/\s+/).length
 const placeAt = (words, i, own) => {
@@ -126,7 +126,7 @@ const LIKES = /^(want|need|like|have|add|put|place|give|include|chahiye|also|wit
 // Does a word after "with" belong to this piece, like the mirror of a
 // wardrobe, or is it a piece of its own?
 const isFeature = (type, phrase) =>
-  dictionary.get(phrase)?.some((m) => (m.option && Object.hasOwn(types[type]?.options[m.option] || {}, m.value)) || (m.part && types[type]?.parts[m.part])) || false
+  dictionary.get(phrase)?.some((m) => (m.option && Object.hasOwn(types[type]?.options[m.option] || {}, m.value)) || (m.part && types[type]?.parts[m.part]) || (m.type && types[type]?.has?.includes(m.type))) || false
 
 const isLook = (word) => dictionary.get(word)?.some((m) => m.color || m.material || m.scale || m.option || m.style || m.part || m.shade !== undefined)
 
@@ -148,6 +148,7 @@ const readFurniture = (text, own) => {
   let not = false
   let verb = null
   let feature = false // after "with": the words belong to the current piece
+  let goesOn = false // "with a mirror and a stool": the "and" may add to it
   let fresh = true // no noun yet in this part of the sentence
   const loose = []
 
@@ -171,6 +172,7 @@ const readFurniture = (text, own) => {
         before = []
       }
       if (/[,;]/.test(word)) not = false
+      goesOn = feature && /^(and|aur|plus)$/.test(word)
       feature = false
       fresh = true
       continue
@@ -191,8 +193,11 @@ const readFurniture = (text, own) => {
       let k = i + 1
       while (/^(a|an|any|the|want|need|have|like|put|add)$/.test(words[k] || '')) k++
       const next = nounAt(words, k, own)
-      if (current && !fresh && next && isFeature(current.type, next.phrase) && word !== 'remove') current.tail.push(word)
-      else if (current && !fresh && !next) current.tail.push(word)
+      if (current && (goesOn || !fresh) && next && isFeature(current.type, next.phrase) && word !== 'remove') {
+        current.tail.push(word)
+        goesOn = fresh = false
+        feature = true
+      } else if (current && !fresh && !next) current.tail.push(word)
       else not = true
       i = k - 1
       continue
@@ -209,11 +214,15 @@ const readFurniture = (text, own) => {
     const noun = nounAt(words, i, own)
     // "3 seater sofa" is one sofa, "a 3 seater" is too
     if (noun && !(noun.phrase === 'seater' && nounSoon(i + 1))) {
-      if (feature && current && isFeature(current.type, noun.phrase)) {
-        current.tail.push(...words.slice(i, i + noun.length))
+      if ((feature || goesOn) && current && isFeature(current.type, noun.phrase)) {
+        current.tail.push(...(goesOn ? ['with', ...before.filter((w) => !/^(a|an|the)$/.test(w))] : []), ...words.slice(i, i + noun.length))
         i += noun.length - 1
+        if (goesOn) before = []
+        goesOn = fresh = false
+        feature = true
         continue
       }
+      goesOn = false
       // "a table with 6 chairs": the 6 belongs to the chairs
       if (feature && current) before = [...current.tail.splice(current.withAt), ...before].filter((w) => w !== 'with')
       // "sofa chair cum bed": the count and the look stand in front
@@ -368,7 +377,7 @@ const readRequest = (text, { own = [], catalogue = [], sides } = {}) => {
     else {
       const piece = one.phrase === 'seater' ? readPiece({ ...one, phrase: 'seater sofa' }) : readPiece(one)
       pieces.push({ type: one.type, ...wants, amount: one.amount ?? (one.plural && one.type !== 'curtain' && !one.definite ? null : 1), people, ...piece })
-      if (one.set === 'bed') for (const [type, amount] of [['bedside', 2], ['wardrobe', 1], ['drawers', 1], ['mirror', 1]]) pieces.push({ ...wants, wish: null, type, amount })
+      if (one.set === 'bed') for (const [type, amount] of [['bedside', 2], ['wardrobe', 1], ['dressing', 1]]) pieces.push({ ...wants, wish: null, type, amount })
       if (one.set === 'dining') pieces.push({ ...wants, wish: null, type: 'chair', amount: people || null, forTable: true })
     }
   }

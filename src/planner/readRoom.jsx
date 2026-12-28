@@ -29,10 +29,11 @@ export const hasNoun = (text) => {
 export const readKind = (text) => {
   for (const [kind, , words] of roomKinds) {
     for (const word of words) {
-      // "kitchen table" and "office chair" are furniture, not rooms
+      // "kitchen table" and "office chair" are furniture, not rooms. Only
+      // the last word counts: the TV of a "TV lounge" is no furniture here
       const found = [...text.matchAll(new RegExp(`\\b${word}\\b`, 'g'))].find((match) => {
         const next = text.slice(match.index + word.length).trim().split(/\s+/)[0]
-        return !next || !hasNoun(word + ' ' + next.replace(/[^a-z]/g, '')) || /room$|hall$|kamra$/.test(word)
+        return !next || !hasNoun(word.split(' ').at(-1) + ' ' + next.replace(/[^a-z]/g, '')) || /room$|hall$|kamra$/.test(word)
       })
       if (found) return { kind, rest: text.slice(0, found.index) + ' room ' + text.slice(found.index + word.length) }
     }
@@ -68,7 +69,10 @@ export const readSize = (text) => {
     const after = text.slice(match.index + match[0].length).split(/[,;]/)[0].trim().split(/\s+/).slice(0, 4).join(' ')
     const before = clause(match.index)
     if (/^(size |sized )?(room|kamra|space|area|hall)/.test(after)) return false
-    if (!hasNoun(before) && (ROOM.test(before) || readKind(before).kind)) return false
+    const { kind, rest } = readKind(before)
+    if (!hasNoun(rest) && (kind || ROOM.test(before))) return false
+    // "a desk in my office 10 by 12": what stands closest counts
+    if (kind && /\broom\s*(?:is|of|hai|size)?\s*$/.test(rest)) return false
     if (hasNoun(after.split(/\b(with|and|room|aur|mein|main|for|where|i|we)\b/)[0])) return true
     return hasNoun(before) && !ROOM.test(before)
   }

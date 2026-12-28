@@ -327,6 +327,7 @@ const kitchenGroup = (items) => {
 const inFront = {
   wardrobe: [0.9, 3.4, 'in front of the wardrobe'],
   drawers: [0.8, 2.4, 'in front of the drawers'],
+  dressing: [0.85, 2.4, 'in front of the dressing table'],
   cabinet: [0.7, 2, 'in front of the cabinet'],
   shelf: [0.6, 1.6, 'in front of the shelf'],
   rack: [0.6, 1.6, 'in front of the rack'],
@@ -354,7 +355,7 @@ const singleGroup = (item) => {
   }
   const shapes = [make(item, 0)]
   // no size was asked for: a narrower one is better than a blocked door
-  if (item.flexible && !turn && ['wardrobe', 'cabinet', 'shelf', 'showcase', 'drawers', 'console', 'rack', 'counter'].includes(item.type)) {
+  if (item.flexible && !turn && ['wardrobe', 'cabinet', 'shelf', 'showcase', 'drawers', 'dressing', 'console', 'rack', 'counter'].includes(item.type)) {
     for (const [part, cost] of [[0.82, 1], [0.65, 2]]) shapes.push(make({ ...item, width: Math.max(0.6, Math.round(w * part * 20) / 20) }, cost))
   }
   // a toilet needs elbow room on both sides

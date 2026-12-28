@@ -392,6 +392,7 @@ const drawGapLabel = (ctx, gap, toScreen, colors) => {
 //   snapPoint   the grid point the next wall corner would land on
 //   showCorners true to draw the grab rings on the wall corners
 //   showNames   false to name only the chosen piece
+//   showLengths false to leave out the lengths of the walls
 //   theme       'dark' (the default) or 'light'
 //   pictureOf   (piece) => its picture from above, see planPictures.jsx
 //   floor       the pattern of the floor, from floorPicture
@@ -496,7 +497,7 @@ const drawPlan = (ctx, size, scene) => {
   ctx.fillStyle = colors.label
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  for (const wall of walls) drawLength(ctx, wall, sideOf(wall)?.side ?? 0, toScreen, scale)
+  if (scene.showLengths !== false) for (const wall of walls) drawLength(ctx, wall, sideOf(wall)?.side ?? 0, toScreen, scale)
   if (draft) drawLength(ctx, draft, 0, toScreen, scale)
   const named = scene.showNames === false ? furniture.filter((piece) => piece.id === selectedId) : furniture
   drawNames(ctx, named, toScreen, scale, colors, selectedId)

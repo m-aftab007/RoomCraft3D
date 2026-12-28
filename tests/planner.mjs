@@ -7,7 +7,8 @@ const server = await createServer({ configFile: false, server: { middlewareMode:
 const load = (path) => server.ssrLoadModule(path)
 try {
   const { default: readRequest } = await load('/src/planner/readRequest.jsx')
-  const { default: talk, newSession, toDesign, fromDesign } = await load('/src/planner/talk.jsx')
+  const { default: talk, newSession, toDesign, fromDesign, wordFor } = await load('/src/planner/talk.jsx')
+  const { default: types } = await load('/src/maker/types.jsx')
   const { default: arrange } = await load('/src/planner/arrange.jsx')
   const { default: kindOf } = await load('/src/planner/kinds.jsx')
   const { drawRoom, isInside } = await load('/src/planner/room.jsx')
@@ -42,6 +43,20 @@ try {
   assert.deepEqual(kinds(read('7 seater sofa set and a center table')), ['armchair', 'armchair', 'coffee', 'sofa', 'sofa'])
   assert.deepEqual(kinds(read('dining table with 6 chairs')), ['chair', 'chair', 'chair', 'chair', 'chair', 'chair', 'table'])
   assert.deepEqual(kinds(read('soffa, tabel and wardrob')), ['sofa', 'table', 'wardrobe'])
+  const without = read('dressing table without stool, wardrobe without mirror').pieces
+  assert.deepEqual(without.map(({ said }) => said.options.stool || said.options.mirror), ['no', 'no'])
+  const [plain] = read('dressing table with no lights and no stool').pieces
+  assert.deepEqual([plain.said.options.lights, plain.said.options.stool], ['no', 'no'])
+  const lounge = read('TV lounge 16 by 20 feet with an L shaped sofa and a 65 inch TV') // the first TV is the name of the room
+  assert.deepEqual([inFeet(lounge), kinds(lounge)], [[16, 20], ['sofa', 'tv']])
+  assert.deepEqual(inFeet(read('a desk in my office 10 by 12')), [10, 12])
+  // the words of the buttons in the Room Designer, for every kind of furniture
+  for (const type of Object.keys(types)) {
+    const word = wordFor({ type })
+    for (const text of [`Make the ${word} bigger`, `Make the ${word} dark blue`, `Move the ${word} to another wall`, `Remove the ${word}`]) assert.deepEqual(read(text).pieces.map((piece) => piece.type), [type], text)
+  }
+  // no everyday word is taken for a typing mistake
+  assert.deepEqual(kinds(read('please plan it closer to the certain country style, over there')), [])
   const doors = read('living room 18x15, door on the front wall and two windows on the left wall').openings
   assert.deepEqual(doors.map(({ type, wall, count }) => [type, wall, count]), [['door', 'front', 1], ['window', 'left', 2]])
   assert.equal(read('window opposite the door').openings[0].wall, 'back')
@@ -115,6 +130,14 @@ try {
   assert.ok(design.furniture.every((piece) => piece.id && piece.itemId && piece.name))
   const again = fromDesign(design)
   assert.equal(again.items.length, design.furniture.length)
+
+  // a dressing table has its mirror and its stool with it
+  session = newSession()
+  await say('bedroom 12 by 14 with a king bed, a wardrobe and a dressing table with round mirror and stool')
+  assert.equal(placed('dressing').length, 1)
+  assert.equal(placed('mirror').length + placed('stool').length + placed('drawers').length, 0)
+  assert.equal(placed('dressing')[0].recipe.options.shape, 'round')
+  assert.equal(session.options.length, 3) // one wall with many good places does not push out the others
 
   session = newSession()
   await say('dining room for 8 people 16x13')

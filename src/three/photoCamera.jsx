@@ -15,11 +15,11 @@ import * as THREE from 'three'
 import { getBounds } from '../canvas/geometry.jsx'
 import { WALL_HEIGHT } from './buildWalls.jsx'
 
-const ELEVATION = (55 * Math.PI) / 180
-const TURN = (30 * Math.PI) / 180
-const FILL = 0.88 // how much of the picture the room may fill, leaving a margin
-
-const aimPhotoCamera = (camera, _view, design) => {
+// look: how high above the floor and how far from straight in front the
+// camera stands, in degrees, and how much of the picture the room may fill
+// (the rest is a margin). Returns the point the camera looks at.
+const aimPhotoCamera = (camera, _view, design, { elevation = 55, turn = 30, fill = 0.88 } = {}) => {
+  const [ELEVATION, TURN] = [elevation, turn].map((degrees) => (degrees * Math.PI) / 180)
   const box = getBounds(design)
   const middle = new THREE.Vector3((box.minX + box.maxX) / 2, 0, (box.minY + box.maxY) / 2)
   const direction = new THREE.Vector3(
@@ -61,10 +61,11 @@ const aimPhotoCamera = (camera, _view, design) => {
       camera.matrixWorld.extractBasis(right, up, new THREE.Vector3())
       target.addScaledVector(right, ((left + end) / 2) * half * camera.aspect).addScaledVector(up, ((low + high) / 2) * half)
     }
+    return target
   }
   const fits = () => {
     const { left, right: end, low, high } = spread()
-    return Math.max(-left, end, -low, high) <= FILL
+    return Math.max(-left, end, -low, high) <= fill
   }
 
   let near = 1.5
@@ -75,7 +76,7 @@ const aimPhotoCamera = (camera, _view, design) => {
     if (fits()) far = distance
     else near = distance
   }
-  placeAt(far)
+  return placeAt(far)
 }
 
 export default aimPhotoCamera

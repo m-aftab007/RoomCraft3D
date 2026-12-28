@@ -13,7 +13,7 @@ const typicalSet = (kind, { width, depth, area }, windows = 1) => {
   switch (kind) {
     case 'bedroom':
       return ['bed', ...times('bedside', least > 2.7 ? 2 : 1), 'wardrobe', 'rug', ...times('tablelamp', least > 2.7 ? 2 : 1), ...curtains, 'picture', 'fan', 'ac',
-        ...(area > 12.5 ? ['drawers', 'mirror', 'plant'] : []), ...(area > 16 ? ['armchair', 'floorlamp'] : []), ...(area > 20 ? ['bench', 'tvunit', 'tv'] : [])]
+        ...(area > 12.5 ? ['dressing', 'plant'] : []), ...(area > 16 ? ['armchair', 'floorlamp'] : []), ...(area > 20 ? ['bench', 'tvunit', 'tv'] : [])]
     case 'kids':
       return ['bed', ...(area > 11 ? ['bed'] : []), 'bedside', 'wardrobe', 'desk', 'office', 'rug', ...curtains, 'fan', 'picture', ...(area > 12 ? ['shelf', 'basket'] : [])]
     case 'drawing':
@@ -54,6 +54,7 @@ export const sizeFor = (type, { width, depth, area }, kind) => {
     case 'cabinet': case 'console': return [pick([14, type === 'cabinet' ? 1.5 : 1.2], [0, 1])]
     case 'shelf': case 'showcase': return [pick([14, 1], [0, 0.8])]
     case 'drawers': return [pick([14, 1], [0, 0.8])]
+    case 'dressing': return [pick([16, 1.2], [12, 1], [0, 0.85])]
     case 'counter': case 'sink': return [pick([10, 1.2], [0, 1])]
     case 'bathtub': return [Math.min(1.7, least - 0.1)]
     case 'shower': return area < 4 ? [0.8, 0.8] : [0.9, 0.9]
@@ -66,7 +67,7 @@ export const sizeFor = (type, { width, depth, area }, kind) => {
 // The kind of room somebody means who only lists furniture
 export const kindFrom = (types) => {
   const has = (...names) => names.some((name) => types.includes(name))
-  const [sleeping, sitting, cooking] = [has('bed', 'bunk', 'charpai'), has('sofa'), has('stove', 'fridge', 'counter')]
+  const [sleeping, sitting, cooking] = [has('bed', 'bunk', 'charpai', 'dressing'), has('sofa'), has('stove', 'fridge', 'counter')]
   if (sleeping && (sitting || cooking)) return 'studio'
   if (sleeping) return has('bunk') || types.filter((type) => type === 'bed').length > 1 ? 'kids' : 'bedroom'
   if (cooking) return 'kitchen'
