@@ -76,3 +76,14 @@
   opacity: 0.6;
   pointer-events: none;
 }
+
+/* on a phone only the cloud fits into the bar */
+@media (max-width: 639px) {
+  .save-button__label {
+    position: absolute;
+    opacity: 0;
+  }
+  .save-button:hover .save-button__icon {
+    transform: scale(1.1);
+  }
+}

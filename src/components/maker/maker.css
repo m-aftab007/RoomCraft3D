@@ -54,15 +54,30 @@ html:not(.dark) .model-stage {
     linear-gradient(180deg, #eef1ec 0%, #dfe5de 60%, #cfd8d0 100%);
 }
 
-/* The panel in the editor: at the right side, below the camera buttons */
+/* A panel in the editor: at the right side, in 3D below the camera buttons */
 .customise {
-  top: 4.75rem;
+  top: 0.75rem;
   right: 0.75rem;
   bottom: 0.75rem;
   width: 19.5rem;
 }
-@media (max-width: 767px) {
+[data-view='3d'] > .customise {
+  top: 4.75rem;
+}
+@media (prefers-reduced-motion: no-preference) {
   .customise {
+    animation: customise-in 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+}
+@keyframes customise-in {
+  from {
+    opacity: 0;
+    translate: 1.5rem 0;
+  }
+}
+@media (max-width: 767px) {
+  .customise,
+  [data-view='3d'] > .customise {
     top: auto;
     left: 0.5rem;
     right: 0.5rem;

@@ -19,9 +19,14 @@ const ZoomDock = () => {
   const requestFit = useEditorStore((state) => state.requestFit)
   const showNames = useEditorStore((state) => state.showNames)
   const toggleNames = useEditorStore((state) => state.toggleNames)
+  const covered = useEditorStore((state) => state.covered) // by a panel at the right
+  // on a phone a panel leaves room for one bar, and that is the one of the selection
+  const giveWay = useEditorStore((state) => state.covered.bottom > 0 && state.selectedId !== null)
+
+  if (giveWay) return null
 
   return (
-    <div className="absolute right-4 bottom-4 flex items-center gap-0.5 rounded-xl border border-slate-700 bg-slate-900/90 p-1 shadow-lg backdrop-blur">
+    <div style={{ right: covered.right + 16 }} className="absolute bottom-4 flex items-center gap-0.5 rounded-xl border border-slate-700 bg-slate-900/90 p-1 shadow-lg backdrop-blur">
       <button type="button" title="Zoom out ( - )" aria-label="Zoom out" onClick={zoomOut} className={button}>
         <Icon name="minus" className="h-4 w-4" />
       </button>

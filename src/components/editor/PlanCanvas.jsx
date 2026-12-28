@@ -12,6 +12,7 @@ import { useDrop } from 'react-dnd'
 import useRoomStore from '../../store/useRoomStore.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
 import drawPlan from '../../canvas/drawPlan.jsx'
+import createGlide from '../../canvas/glide.jsx'
 import { floorPicture, topPicture } from '../../canvas/planPictures.jsx'
 import useThemeStore from '../../store/useThemeStore.jsx'
 import { feet } from '../../lib/units.jsx'
@@ -79,8 +80,14 @@ const PlanCanvas = () => {
   const showNames = useEditorStore((state) => state.showNames)
   const fitPending = useEditorStore((state) => state.fitPending)
   const showArea = useEditorStore((state) => state.showArea)
+  const covered = useEditorStore((state) => state.covered)
+  // where furniture is on its way to a new place
+  const [glide] = useState(createGlide)
 
   const scale = PIXELS_PER_METRE * zoom // pixels per metre right now
+  // `pan` is shown in the middle of the part that no panel covers. This is
+  // the point in the middle of the whole canvas.
+  const center = { x: pan.x + covered.right / 2 / scale, y: pan.y + covered.bottom / 2 / scale }
 
   // Where a wall corner lands for a mouse position: on an existing corner
   // when the mouse is within ten pixels of one, so new walls join old ones
@@ -125,10 +132,11 @@ const PlanCanvas = () => {
       minY: bounds.minY - FIT_EXTRA,
       maxY: bounds.maxY + FIT_EXTRA,
     }
-    const fitX = (size.width - FIT_MARGIN * 2) / ((box.maxX - box.minX || 1) * PIXELS_PER_METRE)
-    const fitY = (size.height - FIT_MARGIN * 2) / ((box.maxY - box.minY || 1) * PIXELS_PER_METRE)
+    const margin = Math.min(FIT_MARGIN, size.width * 0.03) // little on a phone
+    const fitX = (size.width - covered.right - margin * 2) / ((box.maxX - box.minX || 1) * PIXELS_PER_METRE)
+    const fitY = (size.height - covered.bottom - margin * 2) / ((box.maxY - box.minY || 1) * PIXELS_PER_METRE)
     showArea(Math.min(fitX, fitY, FIT_MAX_ZOOM), { x: (box.minX + box.maxX) / 2, y: (box.minY + box.maxY) / 2 })
-  }, [fitPending, size, showArea])
+  }, [fitPending, size, covered, showArea])
 
   // The mouse wheel (or two fingers on a touchpad) moves the view; with Ctrl
   // held (or a touchpad pinch, which the browser sends the same way) it
@@ -142,7 +150,8 @@ const PlanCanvas = () => {
       const editor = useEditorStore.getState()
       if (e.ctrlKey) {
         const box = canvas.getBoundingClientRect()
-        const offset = { x: e.clientX - box.left - box.width / 2, y: e.clientY - box.top - box.height / 2 }
+        const { right, bottom } = editor.covered
+        const offset = { x: e.clientX - box.left - (box.width - right) / 2, y: e.clientY - box.top - (box.height - bottom) / 2 }
         editor.zoomAt(Math.exp(-e.deltaY * 0.0025), offset, PIXELS_PER_METRE)
       } else {
         const scale = PIXELS_PER_METRE * editor.zoom
@@ -158,12 +167,14 @@ const PlanCanvas = () => {
   // every one of those values affects the picture.
   useEffect(() => {
     const ctx = canvasRef.current.getContext('2d')
+    const { pieces, gliding } = glide(furniture, dragging !== null)
     drawPlan(ctx, size, {
       walls,
       openings,
-      furniture,
+      furniture: pieces,
+      gliding,
       zoom,
-      center: pan,
+      center,
       selectedId,
       draft,
       ghost,
@@ -176,16 +187,19 @@ const PlanCanvas = () => {
       floorColor,
       showNames,
     })
+    if (!gliding) return
+    const next = requestAnimationFrame(repaint)
+    return () => cancelAnimationFrame(next)
   })
 
   // Turns a position on the screen into a position on the plan, in metres.
-  // The middle of the canvas shows the point `pan`, so we measure from the
-  // middle and add pan.
+  // The middle of the canvas shows the point `center`, so we measure from the
+  // middle and add it.
   const toPlan = (clientX, clientY) => {
     const box = canvasRef.current.getBoundingClientRect()
     return {
-      x: (clientX - box.left - box.width / 2) / scale + pan.x,
-      y: (clientY - box.top - box.height / 2) / scale + pan.y,
+      x: (clientX - box.left - box.width / 2) / scale + center.x,
+      y: (clientY - box.top - box.height / 2) / scale + center.y,
     }
   }
 

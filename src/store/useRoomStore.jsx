@@ -60,6 +60,9 @@ const snapshot = (state) => ({
   furniture: state.furniture,
 })
 
+// the same parts of the state as a step of the history holds, as they are now
+const sameParts = (state, step) => Object.fromEntries(Object.keys(step).map((key) => [key, state[key]]))
+
 // Called at the start of every change: it stores how the room looked before.
 // The arrays are never edited in place (we always build new ones), so a
 // snapshot is only three references and costs almost nothing.
@@ -104,6 +107,10 @@ const useRoomStore = create((set) => ({
   openings: [],
   furniture: [],
 
+  // counts the designs that were opened, so others can tell that this is
+  // another room now (useArrangeStore.jsx)
+  opened: 0,
+
   // undo history, not part of the design and never saved with it
   past: [],
   future: [],
@@ -122,8 +129,9 @@ const useRoomStore = create((set) => ({
   // the data comes from outside (the cloud or a link) and may be incomplete;
   // a brand-new project's design is just {}.
   loadDesign: (design, projectId = null) =>
-    set(() => {
+    set(({ opened }) => {
       const room = {
+        opened: opened + 1,
         projectId,
         projectName: design.projectName || 'Untitled Project',
         roomName: design.roomName || 'My Room',
@@ -197,8 +205,16 @@ const useRoomStore = create((set) => ({
     return copy.id
   },
 
-  // all furniture at once, for a room that was arranged by the planner
-  setFurniture: (furniture) => set((state) => ({ ...remember(state), furniture })),
+  // Furniture, wall and floor colours at once, for a room that the planner
+  // arranged (useArrangeStore.jsx). instead: true when this takes the place of
+  // what the planner did a moment ago, so Undo goes back to before both.
+  setArranged: (changes, instead = false) =>
+    set((state) => {
+      const { wallColor, floorColor, floorStyle } = state
+      const { past, future } = remember(state)
+      const step = { ...past.pop(), wallColor, floorColor, floorStyle } // here the colours are undone too
+      return { ...(instead ? {} : { past: [...past, step], future }), ...changes }
+    }),
 
   // Dragging calls the move actions below many times a second. If each call
   // was remembered, one drag would fill the undo history. So moving does not
@@ -301,19 +317,21 @@ const useRoomStore = create((set) => ({
     set((state) => {
       if (state.past.length === 0) return state
       lastChange = { id: null, time: 0 }
+      const step = state.past.at(-1)
       return {
-        ...state.past.at(-1),
+        ...step,
         past: state.past.slice(0, -1),
-        future: [snapshot(state), ...state.future],
+        future: [sameParts(state, step), ...state.future],
       }
     }),
 
   redo: () =>
     set((state) => {
       if (state.future.length === 0) return state
+      const step = state.future[0]
       return {
-        ...state.future[0],
-        past: [...state.past, snapshot(state)],
+        ...step,
+        past: [...state.past, sameParts(state, step)],
         future: state.future.slice(1),
       }
     }),

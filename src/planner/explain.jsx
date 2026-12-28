@@ -3,7 +3,7 @@
 // written when its number was measured.
 
 import { gaps, solid } from '../canvas/clearance.jsx'
-import { formatLength, toFeet } from '../lib/units.jsx'
+import { formatArea, formatLength } from '../lib/units.jsx'
 
 const wallName = { back: 'back', front: 'front', left: 'left', right: 'right' }
 
@@ -113,7 +113,7 @@ const explain = (layout, items = []) => {
   const stuck = review.issues.some((issue) => /hard to reach|divided|clear walking/.test(issue.title))
   if (!stuck && review.reachable) points.push({ about: 'walk', text: 'You can walk to every piece from the door.' })
   const share = review.occupied ?? null
-  if (share !== null) points.push({ about: 'floor', text: `Furniture covers ${share}% of the ${Math.round(toFeet(1) ** 2 * room.area)} sq ft floor${share < 30 ? ', so it feels open' : share > 48 ? '. That is a lot: one piece less would make it calmer' : ', a comfortable amount'}.` })
+  if (share !== null) points.push({ about: 'floor', text: `Furniture covers ${share}% of the ${formatArea(room.area)} floor${share < 30 ? ', so it feels open' : share > 48 ? '. That is a lot: one piece less would make it calmer' : ', a comfortable amount'}.` })
   return { points, left: without, share }
 }
 

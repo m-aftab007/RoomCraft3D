@@ -2,18 +2,18 @@
 // distances, and what did not work out. Pointing at a reason marks its piece
 // in the room.
 //
-//   message   { reply, question, answer, failed } from useDesignerStore
+//   message   { reply, question, answer, failed }, see useDesignerStore
 //   isLast    only the newest answer offers what to say next
 //   onSay     sends the words of a chip
 //   onPoint   called with the id of the piece a reason is about, or null
 
 import Icon from '../Icon.jsx'
-import useDesignerStore from '../../store/useDesignerStore.jsx'
+import { useDesigner } from '../../store/useDesignerStore.jsx'
 
 const Online = ({ message }) => {
-  const busy = useDesignerStore((state) => state.busy)
-  const askOnline = useDesignerStore((state) => state.askOnline)
-  const stop = useDesignerStore((state) => state.stop)
+  const busy = useDesigner((state) => state.busy)
+  const askOnline = useDesigner((state) => state.askOnline)
+  const stop = useDesigner((state) => state.stop)
   const { id, answer, failed, reply } = message
 
   if (answer) {
@@ -48,7 +48,7 @@ const Online = ({ message }) => {
 
 const Answer = ({ message, isLast, onSay, onPoint }) => {
   const { reply, question } = message
-  const busy = useDesignerStore((state) => state.busy)
+  const busy = useDesigner((state) => state.busy)
 
   return (
     <div className="space-y-3 text-sm">

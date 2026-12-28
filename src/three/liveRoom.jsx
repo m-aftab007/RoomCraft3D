@@ -12,26 +12,20 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { getBounds } from '../canvas/geometry.jsx'
 import buildRoom, { disposeRoom } from './buildRoom.jsx'
 import lowerWalls, { moveWalls, nearWalls } from './cutaway.jsx'
-import dispose from './dispose.jsx'
 import createFine, { QUICK_ONLY } from './fineRender.jsx'
-import landPiece, { inOrder, piecesOf } from './landPiece.jsx'
+import { piecesOf } from './landPiece.jsx'
+import createMoves, { easeInOut, easeOut } from './moves.jsx'
 import addOutdoors from './outdoors.jsx'
 import aimPhotoCamera from './photoCamera.jsx'
 import showSelection from './selectionBox.jsx'
 import { addLighting, aimSun, measure } from './stage.jsx'
 
 // how long things take, in ms
-const GROW = 900 // the walls, out of the ground
-const LAND = 560 // one piece, from the air to the floor
-const FLY = 850 // one piece, to its new place
-const LEAVE = 260 // one piece, until it is gone
+const GROW = 900 // the walls, out of the ground (the furniture: see moves.jsx)
 const SWING = 1900 // the camera, to its place in front of a new room
 const REST = 240 // without a change, before the soft light is worked out
 
 const VIEW = { elevation: 46, turn: 28, fill: 0.9 } // see photoCamera.jsx
-
-const easeOut = (t) => 1 - (1 - t) ** 3
-const easeInOut = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
 
 // box is the element the canvas is put in. onPick is called with the id of
 // the piece that was clicked, or null for a click beside every piece.
@@ -63,7 +57,7 @@ const createLiveRoom = (box, { onPick } = {}) => {
   let grown = 1 // how far the walls have come out of the ground
   let moved = false // has the user turned the room? Then the view is left alone
   const down = new Map() // see cutaway.jsx
-  const moves = new Set() // what is on its way: { start, length, step, done }
+  const moves = createMoves(scene) // what is on its way
 
   // ---------- drawing, only while something moves ----------
 
@@ -72,13 +66,7 @@ const createLiveRoom = (box, { onPick } = {}) => {
   let last = 0
   const draw = (now) => {
     frame = 0
-    for (const move of moves) {
-      const t = Math.min(1, Math.max(0, (now - move.start) / move.length))
-      move.step(t)
-      if (t < 1) continue
-      moves.delete(move)
-      move.done?.()
-    }
+    const busy = moves.run(now)
     const turning = controls.update()
     let gliding = false
     if (room) {
@@ -88,24 +76,13 @@ const createLiveRoom = (box, { onPick } = {}) => {
     }
     last = now
     renderer.render(scene, camera)
-    if (moves.size || turning || gliding) wake()
+    if (busy || turning || gliding) wake()
     else rest = setTimeout(fine.start, REST)
   }
   const wake = () => {
     fine.stop()
     clearTimeout(rest)
     if (!frame) frame = requestAnimationFrame(draw)
-  }
-  const move = (length, step, { delay = 0, done } = {}) => {
-    if (calm) {
-      step(1)
-      done?.()
-      return null
-    }
-    step(0)
-    const one = { start: performance.now() + delay, length, step, done }
-    moves.add(one)
-    return one
   }
 
   // ---------- the camera ----------
@@ -116,7 +93,7 @@ const createLiveRoom = (box, { onPick } = {}) => {
     const target = aimPhotoCamera(home, null, design, VIEW)
     target.y = Math.max(target.y, 0)
     const arm = new THREE.Spherical().setFromVector3(home.position.clone().sub(target))
-    if (swing) moves.delete(swing)
+    if (swing) moves.stop(swing)
     const start = from && { target: controls.target.clone(), arm: new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target)) }
     const place = (t) => {
       const e = easeInOut(t)
@@ -137,13 +114,13 @@ const createLiveRoom = (box, { onPick } = {}) => {
       camera.position.setFromSpherical(now).add(controls.target)
       camera.lookAt(controls.target)
     }
-    swing = move(start ? 900 : SWING, place, { done: () => (swing = null) })
+    swing = moves.start(start ? 900 : SWING, place, { done: () => (swing = null) })
     controls.minDistance = arm.radius * 0.18
     moved = false
   }
   controls.addEventListener('start', () => {
     moved = true
-    if (swing) moves.delete(swing)
+    if (swing) moves.stop(swing)
     swing = null
     wake()
   })
@@ -163,74 +140,26 @@ const createLiveRoom = (box, { onPick } = {}) => {
   })
   observer.observe(box)
 
-  // ---------- the furniture ----------
-
-  const land = (holder, delay) => {
-    const home = holder.position.y
-    move(LAND, (t) => landPiece(holder, home, t), { delay })
-  }
-
-  const fly = (holder, from) => {
-    const to = holder.position.clone()
-    const turn = holder.rotation.y
-    const far = Math.hypot(to.x - from.position.x, to.z - from.position.z)
-    // the short way round
-    const by = Math.atan2(Math.sin(turn - from.turn), Math.cos(turn - from.turn))
-    if (far < 0.01 && Math.abs(by) < 0.02 && Math.abs(to.y - from.position.y) < 0.01) return
-    const arc = holder.userData.wallBlock || holder.userData.piece.height < 0.06 ? 0 : Math.min(0.8, far * 0.3)
-    move(
-      FLY,
-      (t) => {
-        const e = easeInOut(t)
-        holder.position.lerpVectors(from.position, to, e)
-        holder.position.y += Math.sin(Math.PI * e) * arc
-        holder.rotation.y = turn - by * (1 - e)
-      },
-      { delay: Math.min(260, far * 60) },
-    )
-  }
-
-  const leave = (holder) => {
-    scene.add(holder)
-    const size = holder.scale.x
-    move(LEAVE, (t) => holder.scale.setScalar(Math.max(0.001, size * (1 - easeOut(t)))), {
-      done: () => {
-        scene.remove(holder)
-        dispose(holder)
-      },
-    })
-  }
-
   // Shows another design. The same walls stay, everything else moves.
   const show = (next) => {
     const newRoom = !design || next.walls !== design.walls || next.openings !== design.openings
     const old = room
-    const stood = new Map(piecesOf(old).map((holder) => [holder.userData.pieceId, holder]))
-    // moves that are under way go on from where their piece is now
-    moves.clear()
-    swing = null
-    grown = 1
-
     design = next
     room = buildRoom(next, wake)
     scene.add(room)
     aimSun(lights, measure(next))
     outdoors.fit(measure(next), getBounds(next))
 
+    swing = null
+    grown = 1
     if (newRoom) {
+      moves.clear()
       down.clear()
-      for (const [i, holder] of inOrder(piecesOf(room)).entries()) land(holder, GROW * 0.75 + Math.min(i * 85, 1500))
-      move(GROW, (t) => (grown = Math.max(0.001, easeOut(t))))
+      moves.arrive(room, { delay: GROW * 0.75 })
+      moves.start(GROW, (t) => (grown = Math.max(0.001, easeOut(t))))
       goHome(false)
     } else {
-      let fresh = 0
-      for (const holder of inOrder(piecesOf(room))) {
-        const before = stood.get(holder.userData.pieceId)
-        if (before) fly(holder, { position: before.position.clone(), turn: before.rotation.y })
-        else land(holder, 200 + fresh++ * 90)
-      }
-      const here = new Set(piecesOf(room).map((holder) => holder.userData.pieceId))
-      for (const [id, holder] of stood) if (!here.has(id)) leave(holder)
+      moves.follow(old, room)
       if (moved) goHome(true)
     }
     if (old) {

@@ -5,7 +5,7 @@
 // 2D lands in the store, and this component rebuilds the 3D room from the
 // store. That is the sync between the views.
 //
-// The work is split in six effects:
+// The work is split in seven effects:
 //   1. set up Three.js once (renderer, camera, lights, mouse controls, and
 //      the grass and sky around the house, see three/outdoors.jsx)
 //   2. rebuild the room and its wall labels when walls, openings or furniture change
@@ -13,6 +13,11 @@
 //   4. switch between the orbit camera and walk mode
 //   5. draw the box around the selected piece
 //   6. show or hide the wall measurements, raise or lower the near walls
+//   7. keep the room in the part that no panel covers
+//
+// The view opens where the plan was, from straight above, and comes down
+// while the walls grow: so the plan itself seems to turn into the room. Later
+// a piece that gets another place flies there (moves.jsx).
 //
 // Every picture is drawn quickly first. When nothing has changed for a
 // moment, fineRender.jsx works it out again with soft, realistic light.
@@ -23,23 +28,29 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js'
 import useRoomStore from '../../store/useRoomStore.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
-import { getBounds } from '../../canvas/geometry.jsx'
+import { PIXELS_PER_METRE, getBounds } from '../../canvas/geometry.jsx'
 import startWalking from '../../three/walkControls.jsx'
 import startSelecting from '../../three/selectControls.jsx'
 import showSelection from '../../three/selectionBox.jsx'
 import buildRoom, { disposeRoom, wallTop } from '../../three/buildRoom.jsx'
 import buildLabels, { createLabelGroup, placeLabels } from '../../three/buildLabels.jsx'
 import { measure, addLighting, aimSun, placeCamera } from '../../three/stage.jsx'
+import { WALL_HEIGHT } from '../../three/buildWalls.jsx'
 import addOutdoors from '../../three/outdoors.jsx'
 import lowerWalls, { moveWalls, nearWalls } from '../../three/cutaway.jsx'
 import createFine, { QUICK_ONLY } from '../../three/fineRender.jsx'
+import createMoves, { easeInOut } from '../../three/moves.jsx'
 import { layFloor } from '../../three/floors.jsx'
 
 const REST = 220 // ms without a change before the fine picture is started
 const GLIDE = 280 // ms a wall takes to go down or up
+const COME_DOWN = 1050 // ms from the plan to the room
+const FADE = 260 // ms until the 3D picture has covered the plan
 const nothing = new Set()
 
-const Scene3D = () => {
+// onDrawn is called with true when the room covers what is behind it, and
+// with false when the view is closed
+const Scene3D = ({ onDrawn }) => {
   const boxRef = useRef(null)
   // the Three.js objects that both effects need. A ref, not state, because
   // changing them must not make React render again.
@@ -55,6 +66,7 @@ const Scene3D = () => {
   const selectedId = useEditorStore((state) => state.selectedId)
   const showMeasurements = useEditorStore((state) => state.showMeasurements)
   const seeInside = useEditorStore((state) => state.seeInside)
+  const covered = useEditorStore((state) => state.covered)
 
   // 1. set up, once
   useEffect(() => {
@@ -91,7 +103,7 @@ const Scene3D = () => {
 
     // start by looking at the room steeply from above and in front
     // it sees 1 km far, so the grass reaches the haze at the horizon
-    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 1000)
+    const camera = new THREE.PerspectiveCamera(50, box.clientWidth / box.clientHeight || 1, 0.1, 1000)
     const target = placeCamera(camera, measure(useRoomStore.getState()))
     camera.layers.enable(QUICK_ONLY) // the quick stand-ins for soft light
 
@@ -112,6 +124,25 @@ const Scene3D = () => {
     const down = new Map() // how far down each wall is; kept when the room is rebuilt
     const atOnce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let lastMove = 0
+    let grown = 1 // how far the walls have come out of the ground
+    const moves = createMoves(scene)
+    const comeDown = () => {
+      const { pan, zoom, cameraMode } = useEditorStore.getState()
+      if (cameraMode === 'walk') return
+      // how high above the plan the camera has to be to see it at the same size
+      const seen = box.clientHeight / (PIXELS_PER_METRE * zoom) / camera.zoom
+      const high = Math.max(WALL_HEIGHT + 1.5, seen / 2 / Math.tan((camera.fov * Math.PI) / 360))
+      const above = new THREE.Vector3(pan.x, 0, pan.y)
+      const arm = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target))
+      moves.start(COME_DOWN, (t) => {
+        const e = easeInOut(t)
+        const looksAt = above.clone().lerp(controls.target, e)
+        // (exactly straight down there would be no "up" in the picture)
+        camera.position.setFromSphericalCoords(high + (arm.radius - high) * e, Math.max(0.0005, arm.phi * e), arm.theta).add(looksAt)
+        camera.lookAt(looksAt)
+        grown = 0.02 + 0.98 * e
+      })
+    }
     const glide = () => {
       const { walls } = useRoomStore.getState()
       const { seeInside, cameraMode } = useEditorStore.getState()
@@ -122,7 +153,9 @@ const Scene3D = () => {
       const step = atOnce || down.size === 0 ? 1 : Math.min(now - lastMove, 34) / GLIDE
       lastMove = now
       const moving = moveWalls(down, walls, near, step)
-      if (three.current?.room) lowerWalls(three.current.room, down)
+      if (three.current?.room) lowerWalls(three.current.room, down, grown)
+      // in walk mode labels above the walls would only be in the way
+      labels.visible = useEditorStore.getState().showMeasurements && cameraMode === 'orbit' && grown === 1
       placeLabels(labels, down)
       return moving
     }
@@ -137,7 +170,8 @@ const Scene3D = () => {
       fine.stop()
       clearTimeout(rest)
       cancelAnimationFrame(nextFrame)
-      const moving = glide()
+      const busy = moves.run(performance.now())
+      const moving = glide() || busy
       renderer.render(scene, camera)
       labelRenderer.render(scene, camera)
       if (moving) nextFrame = requestAnimationFrame(render)
@@ -145,17 +179,30 @@ const Scene3D = () => {
     }
     controls.addEventListener('change', render)
 
-    // keep the picture the same size as the space it is given
+    // Keeps the picture the same size as the space it is given. The room
+    // stands in the middle of the part no panel covers, and is shown smaller
+    // when that part is too narrow or too low for it.
+    const frame = () => {
+      const [width, height] = [box.clientWidth, box.clientHeight]
+      if (!width || !height) return
+      renderer.setSize(width, height)
+      labelRenderer.setSize(width, height)
+      const { right, bottom } = useEditorStore.getState().covered
+      const top = bottom ? 60 : 0 // on a phone the camera buttons take the rest of the way
+      camera.zoom = Math.min(1, Math.min(width - right, height - bottom - top) / Math.min(width, height))
+      camera.setViewOffset(width, height, right / 2, (bottom - top) / 2, width, height)
+    }
+    frame()
     const observer = new ResizeObserver(() => {
-      renderer.setSize(box.clientWidth, box.clientHeight)
-      labelRenderer.setSize(box.clientWidth, box.clientHeight)
-      camera.aspect = box.clientWidth / box.clientHeight
-      camera.updateProjectionMatrix()
+      frame()
       render()
     })
     observer.observe(box)
 
-    three.current = { scene, lights, outdoors, camera, controls, render, labels, canvas: renderer.domElement, room: null }
+    // a piece that is still on its way cannot be grabbed, so it arrives first
+    box.addEventListener('pointerdown', moves.finish, { capture: true })
+
+    three.current = { scene, lights, outdoors, camera, controls, render, frame, moves, comeDown, labels, canvas: renderer.domElement, room: null }
 
     // clicking and dragging furniture. getRoom is a function because the
     // room is replaced on every rebuild.
@@ -171,6 +218,7 @@ const Scene3D = () => {
       clearTimeout(rest)
       cancelAnimationFrame(nextFrame)
       fine.dispose()
+      box.removeEventListener('pointerdown', moves.finish, { capture: true })
       stopSelecting()
       observer.disconnect()
       controls.dispose()
@@ -190,10 +238,7 @@ const Scene3D = () => {
 
     // Throw the old room away and build a new one. Rebuilding everything is
     // simpler than finding out what changed, and fast enough for one room.
-    if (three.current.room) {
-      scene.remove(three.current.room)
-      disposeRoom(three.current.room)
-    }
+    const old = three.current.room
     // The colours are read with getState() instead of from the hooks above.
     // That way a colour change does not rebuild the room (effect 3 below
     // handles it), but a rebuilt room still gets the current colours.
@@ -203,6 +248,11 @@ const Scene3D = () => {
     const room = buildRoom({ walls, openings, furniture, wallColor, floorColor, floorStyle }, render)
     scene.add(room)
     three.current.room = room
+    if (old) {
+      three.current.moves.follow(old, room)
+      scene.remove(old)
+      disposeRoom(old)
+    } else three.current.comeDown()
     // the new room has no selection box yet, so give the selected piece its box again
     showSelection(room, useEditorStore.getState().selectedId)
     // A wall may have been moved or added, so the labels are made again too.
@@ -216,7 +266,9 @@ const Scene3D = () => {
     outdoors.fit(measure({ walls, furniture }), getBounds({ walls, furniture }))
 
     render()
-  }, [walls, openings, furniture])
+    // only now, with a picture in it, the view fades in over the plan
+    if (!old) boxRef.current.animate({ opacity: [0, 1] }, FADE).onfinish = () => onDrawn(true)
+  }, [walls, openings, furniture, onDrawn])
 
   // 3. new wall paint or another floor only changes the shared materials,
   //    which is instant, instead of building every wall and model again
@@ -258,14 +310,17 @@ const Scene3D = () => {
     render()
   }, [selectedId])
 
-  // 6. the measurements and "See inside" buttons, and walk mode, where labels
-  //    above the walls would only get in the way of the view (render raises
-  //    and lowers the walls)
+  // 6. the measurements and "See inside" buttons, and walk mode: with every
+  //    picture render raises and lowers the walls and shows the labels or not
+  useEffect(() => three.current.render(), [showMeasurements, cameraMode, seeInside])
+
+  // 7. a panel was opened or closed beside the room
   useEffect(() => {
-    const { labels, render } = three.current
-    labels.visible = showMeasurements && cameraMode === 'orbit'
-    render()
-  }, [showMeasurements, cameraMode, seeInside])
+    three.current.frame()
+    three.current.render()
+  }, [covered])
+
+  useEffect(() => () => onDrawn(false), [onDrawn])
 
   return <div ref={boxRef} className="absolute inset-0" />
 }

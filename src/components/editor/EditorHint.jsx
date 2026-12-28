@@ -39,17 +39,20 @@ const hints = {
 const EditorHint = ({ name }) => {
   const hidden = useEditorStore((state) => state.hintsHidden)
   const setHintsHidden = useEditorStore((state) => state.setHintsHidden)
-  if (hidden) return null
+  const covered = useEditorStore((state) => state.covered) // by a panel at the right
+  // on a phone a panel at the bottom leaves no room for it
+  if (hidden || covered.bottom > 0) return null
 
   // in the middle over the plan. The 3D view has its camera buttons on the
   // right, so there the line goes to the left, and is left out on small screens
   const in3D = name === 'orbit' || name === 'walk'
-  const place = in3D ? 'left-4 hidden max-w-[calc(100%-34rem)] xl:flex' : 'left-1/2 flex max-w-[calc(100%-2rem)] -translate-x-1/2'
+  const place = in3D ? 'left-4 hidden max-w-[calc(100%-34rem)] xl:flex' : 'flex max-w-[calc(100%-2rem)] -translate-x-1/2'
 
   return (
     // keyed by the hint, so a new one fades in (editor-hint in index.css)
     <div
       key={name}
+      style={in3D ? undefined : { left: `calc(50% - ${covered.right / 2}px)` }}
       className={
         'editor-hint absolute top-3 items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/85 py-1.5 pr-1.5 pl-3.5 text-xs text-slate-400 shadow-lg backdrop-blur ' +
         place

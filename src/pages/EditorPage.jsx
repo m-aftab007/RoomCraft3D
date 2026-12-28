@@ -43,6 +43,9 @@ const EditorPage = () => {
   // the shortcuts are switched on here so they only work while the editor is open
   useEditorKeys()
 
+  // a panel that is open belongs to this room, the next one starts without
+  useEffect(() => () => useEditorStore.getState().setArranging(false), [])
+
   // Before closing the tab or reloading with unsaved changes to a project,
   // the browser asks "Leave site?". (Browsers show their own wording.)
   useEffect(() => {

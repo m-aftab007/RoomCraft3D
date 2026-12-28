@@ -16,6 +16,7 @@ import useParts from '../maker/useParts.jsx'
 import changeByWords from '../../maker/change.jsx'
 import { shortRecipe } from '../../maker/recipe.jsx'
 import types from '../../maker/types.jsx'
+import usePanelSpace from '../../hooks/usePanelSpace.jsx'
 import { recipeOf } from '../../three/buildFurniture.jsx'
 import pictureOf from '../../three/pictureOf.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
@@ -37,6 +38,7 @@ const Panel = ({ piece }) => {
 
   const [part, setPart] = useState(null)
   const [words, setWords] = useState('')
+  const space = usePanelSpace()
   const [answer, setAnswer] = useState(null) // { good, text } about the last words
   const parts = useParts(recipe ? null : piece.model)
   const { object } = useModel(view === '2d' ? piece : null)
@@ -62,6 +64,7 @@ const Panel = ({ piece }) => {
 
   return (
     <aside
+      ref={space}
       aria-label={`Change ${piece.name}`}
       className="customise absolute z-10 flex flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900/95 shadow-2xl backdrop-blur"
     >

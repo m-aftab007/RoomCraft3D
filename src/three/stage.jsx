@@ -72,9 +72,11 @@ export const aimSun = ({ sun, sky }, { x, z, size }) => {
 
 // Looks at the room steeply from above and in front, so the camera sees
 // into the rooms instead of mostly at the outside walls. Returns the point
-// looked at, which the orbit controls turn around.
+// looked at, which the orbit controls turn around. On an upright screen, a
+// phone, it stands further away, or the sides would be cut off.
 export const placeCamera = (camera, { x, z, size }) => {
-  camera.position.set(x, size * 1.2, z + size * 0.8)
+  const far = size * Math.max(1, 1 / camera.aspect)
+  camera.position.set(x, far * 1.2, z + far * 0.8)
   const target = new THREE.Vector3(x, 1, z)
   camera.lookAt(target)
   return target

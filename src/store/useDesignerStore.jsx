@@ -6,8 +6,13 @@
 //
 // The planner (planner/talk.jsx) needs the furniture maker and with it
 // Three.js, so it is only fetched with the first message.
+//
+// The editor has a conversation like this too, about the room that is open
+// there (useArrangeStore.jsx). So the store is made by a function, and the
+// parts of the conversation ask with useDesigner for the one they belong to.
 
-import { create } from 'zustand'
+import { createContext, useContext } from 'react'
+import { create, useStore } from 'zustand'
 import catalogue from '../data/furniture.jsx'
 import { ask, payload, roomContext } from '../lib/assistant.jsx'
 import useMyModelsStore from './useMyModelsStore.jsx'
@@ -20,15 +25,15 @@ const plain = (title) => ({ title, points: [], notes: [], problems: [], chips: [
 
 // What the page shows of a session: the chosen layout as a design, all
 // layouts for the little plans, and what each piece is called in a message
-const shown = (planner, session) => ({
+export const shown = (planner, session) => ({
   session,
   design: session.plan ? planner.toDesign(session) : null,
-  options: session.options.map((layout) => ({ design: planner.toDesign(session, layout), score: layout.score })),
+  options: session.options.filter(({ asDrawn }) => !asDrawn).map((layout) => ({ design: planner.toDesign(session, layout), score: layout.score })),
   words: Object.fromEntries(session.items.map((item) => [item.key, planner.wordFor(item)])),
   title: session.plan ? planner.titleOf(session) : null,
 })
 
-const useDesignerStore = create((set, get) => {
+export const createDesigner = () => create((set, get) => {
   let waiting = null // the request to the online assistant that is under way
   const add = (message) => {
     const id = crypto.randomUUID()
@@ -41,6 +46,7 @@ const useDesignerStore = create((set, get) => {
     ...nothing,
     // Google Gemini is only asked after the user has agreed to it once
     online: false,
+    add,
 
     // One message. Returns 'open' when it asks to open the room in the editor.
     send: async (text) => {
@@ -138,5 +144,12 @@ const useDesignerStore = create((set, get) => {
     },
   }
 })
+
+const useDesignerStore = createDesigner()
+
+// Which conversation a component belongs to: the one of the Room Designer,
+// or what a provider around it says
+export const DesignerContext = createContext(useDesignerStore)
+export const useDesigner = (selector) => useStore(useContext(DesignerContext), selector)
 
 export default useDesignerStore

@@ -20,7 +20,7 @@ const ScaleBar = () => {
   const label = length < 1 ? `${length * 12} in` : `${length} ft`
 
   return (
-    <div className="pointer-events-none absolute bottom-5 left-5 flex items-end gap-2 text-xs font-semibold text-slate-400">
+    <div className="pointer-events-none absolute bottom-5 left-5 hidden items-end sm:flex gap-2 text-xs font-semibold text-slate-400">
       {/* the bar: a line with a tick at each end */}
       <span
         className="h-2 border-x-2 border-b-2 border-slate-400 transition-[width] duration-300"

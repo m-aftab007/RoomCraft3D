@@ -35,7 +35,11 @@ const useEditorStore = create((set) => ({
   draftStart: null, // first corner of the wall being drawn, or null
   placingItem: null, // the catalogue item the furniture tool places, or null
   selectedId: null, // id of the selected wall, opening or furniture, or null
-  customising: false, // the panel that changes the selected piece (CustomisePanel.jsx)
+  // The panels at the right side. Only one of them is open.
+  customising: false, // changes the selected piece (CustomisePanel.jsx)
+  arranging: false, // arranges the whole room (ArrangePanel.jsx)
+  // how many pixels of the work area such a panel covers (hooks/usePanelSpace)
+  covered: { right: 0, bottom: 0 },
   // What is being dragged with the select tool, or null. One of:
   //   { kind: 'furniture', id, dx, dy, saved }  dx, dy: how far from its centre it was grabbed
   //   { kind: 'opening', id, saved }            a door or window
@@ -64,7 +68,8 @@ const useEditorStore = create((set) => ({
   setCursor: (cursor) => set({ cursor }),
   setDraftStart: (point) => set({ draftStart: point }),
   setSelectedId: (id) => set({ selectedId: id }),
-  setCustomising: (customising) => set({ customising }),
+  setCustomising: (customising) => set({ customising, arranging: false }),
+  setArranging: (arranging) => set({ arranging, customising: false }),
   setDragging: (dragging) => set({ dragging }),
 
   // What Esc and the right mouse button do: stop the wall being drawn, or if

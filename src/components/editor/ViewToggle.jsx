@@ -5,9 +5,16 @@
 import Segmented from '../ui/Segmented.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
 
+// on a phone there is only room for "2D" and "3D"
+const name = (dimensions) => (
+  <span>
+    {dimensions}
+    <span className="max-sm:hidden"> View</span>
+  </span>
+)
 const views = [
-  { id: '2d', label: '2D View', icon: 'grid' },
-  { id: '3d', label: '3D View', icon: 'cube' },
+  { id: '2d', label: name('2D'), icon: 'grid' },
+  { id: '3d', label: name('3D'), icon: 'cube' },
 ]
 
 const ViewToggle = () => {

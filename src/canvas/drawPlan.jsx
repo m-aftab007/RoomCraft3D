@@ -391,6 +391,8 @@ const drawGapLabel = (ctx, gap, toScreen, colors) => {
 //   ghostPiece  the furniture that a click would place
 //   snapPoint   the grid point the next wall corner would land on
 //   showCorners true to draw the grab rings on the wall corners
+//   gliding     true while pieces are on their way to a new place (glide.jsx);
+//               what they pass on the way is not a mistake, so nothing is red
 //   showNames   false to name only the chosen piece
 //   showLengths false to leave out the lengths of the walls
 //   theme       'dark' (the default) or 'light'
@@ -442,7 +444,7 @@ const drawPlan = (ctx, size, scene) => {
   // furniture first, so walls are drawn over it where they touch; a piece
   // standing in a wall or in another piece is red (clearance.jsx)
   for (const piece of fromBelow(furniture)) {
-    const warn = hitsAny(piece, obstacles(piece, bands, furniture))
+    const warn = !scene.gliding && hitsAny(piece, obstacles(piece, bands, furniture))
     drawFurniture(ctx, piece, colorOf(piece, colors.furniture), px, colors, warn, pictureOf(piece), scale * dpr)
   }
   for (const wall of walls) drawWall(ctx, wall, sideOf(wall), colorOf(wall, colors.wall), px, colors.wallFill)

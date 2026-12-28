@@ -50,3 +50,17 @@
   margin: auto;
   transform: translate(-35%, 10%);
 }
+
+/* on a phone only the icon fits into the bar */
+@media (max-width: 639px) {
+  .share-button {
+    width: auto;
+  }
+  .share-button__label {
+    position: absolute;
+    opacity: 0;
+  }
+  .share-button__icon {
+    transform: translateY(10%);
+  }
+}

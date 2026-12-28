@@ -3,13 +3,13 @@
 //   2D  the help line, the start card of an empty plan, the scale bar and
 //       the zoom buttons
 //   3D  the help line, the camera switches and the colour panel
-// plus the selection bar, the panel that changes a piece and the keyboard
-// shortcuts panel in both.
+// plus the selection bar, the panels that change a piece and arrange the
+// room, and the keyboard shortcuts panel in both.
 //
 // Behind both views is the soft backdrop .app-backdrop (index.css): the plan
 // and the 3D view are see-through, so it shows around the room.
 
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import Icon from '../Icon.jsx'
 import PlanCanvas from './PlanCanvas.jsx'
 import SelectionBar from './SelectionBar.jsx'
@@ -27,6 +27,7 @@ import useRoomStore from '../../store/useRoomStore.jsx'
 // only fetches it when the 3D view is opened for the first time.
 const Scene3D = lazy(() => import('./Scene3D.jsx'))
 const CustomisePanel = lazy(() => import('./CustomisePanel.jsx'))
+const ArrangePanel = lazy(() => import('./ArrangePanel.jsx'))
 
 // the card shown by the 3D view of an empty room
 const Message = ({ icon, title, text }) => {
@@ -49,60 +50,54 @@ const CanvasArea = () => {
   const tool = useEditorStore((state) => state.tool)
   const cameraMode = useEditorStore((state) => state.cameraMode)
   const customising = useEditorStore((state) => state.customising)
+  const arranging = useEditorStore((state) => state.arranging)
   // the selector returns true or false, so this component only renders again
   // when the room goes from empty to not empty, not on every change
   const isEmpty = useRoomStore((state) => state.walls.length === 0 && state.furniture.length === 0)
+  // true while the 3D view covers the plan. The plan stays until then, so
+  // there is no empty moment while Three.js is being downloaded.
+  const [drawn, setDrawn] = useState(false)
 
-  // a Suspense of its own: loading it must not blank the view behind it
-  const customise = customising && (
-    <Suspense fallback={null}>
-      <CustomisePanel />
-    </Suspense>
-  )
-
-  // relative, so the canvas and the overlays can be placed on top of each
-  // other. min-w-0 lets the area shrink when the window gets narrow.
-  const area = 'app-backdrop relative min-w-0 flex-1 overflow-hidden'
-
-  if (view === '3d') {
-    return (
-      <main className={area}>
-        {isEmpty ? (
-          <Message
-            icon="cube"
-            title="Nothing to show in 3D yet"
-            text="Switch to 2D View, draw some walls or add furniture, then come back."
-          />
-        ) : (
-          // Suspense shows nothing for the moment Three.js is being downloaded
-          <Suspense fallback={null}>
-            <Scene3D />
-            <EditorHint name={cameraMode} />
-            <CameraToggle />
-            <ColorPanel />
-            {/* the same bar as in 2D, for a piece picked in 3D */}
-            <SelectionBar />
-            {customise}
-          </Suspense>
-        )}
-        <ShortcutsPanel />
-      </main>
-    )
-  }
-
+  const in3D = view === '3d'
   // the start card is only shown until a tool is picked, so it never covers the drawing
   const showStart = isEmpty && tool === 'select'
 
   return (
-    <main className={area}>
-      <PlanCanvas />
+    // relative, so the canvas and the overlays can be placed on top of each
+    // other. min-w-0 lets the area shrink when the window gets narrow.
+    <main data-view={view} className="app-backdrop relative min-w-0 flex-1 overflow-hidden">
+      {(!in3D || (!isEmpty && !drawn)) && <PlanCanvas />}
 
-      {showStart ? <StartCard /> : <EditorHint name={tool} />}
+      {!in3D && (
+        <>
+          {showStart ? <StartCard /> : <EditorHint name={tool} />}
+          <ScaleBar />
+          <ZoomDock />
+        </>
+      )}
 
-      <ScaleBar />
-      <ZoomDock />
+      {in3D && isEmpty && (
+        <Message
+          icon="cube"
+          title="Nothing to show in 3D yet"
+          text="Switch to 2D View, draw some walls or add furniture, then come back."
+        />
+      )}
+      {in3D && !isEmpty && (
+        <Suspense fallback={null}>
+          <Scene3D onDrawn={setDrawn} />
+          <EditorHint name={cameraMode} />
+          <CameraToggle />
+          <ColorPanel />
+        </Suspense>
+      )}
+
+      {/* the same in both views, for a piece picked in either */}
       <SelectionBar />
-      {customise}
+      {(customising || arranging) && (
+        // a Suspense of its own: loading it must not blank the view behind it
+        <Suspense fallback={null}>{arranging ? <ArrangePanel /> : <CustomisePanel />}</Suspense>
+      )}
       <ShortcutsPanel />
     </main>
   )

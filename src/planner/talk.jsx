@@ -6,6 +6,8 @@
 // questions ("what goes well with brown?") are for the online AI; for these
 // talk() returns { question } and the page asks it.
 
+import { analyze } from '../canvas/review.jsx'
+import standardRecipes from '../data/standardRecipes.jsx'
 import { feet, formatLength } from '../lib/units.jsx'
 import readWords, { tidy } from '../maker/readWords.jsx'
 import describe from '../maker/describe.jsx'
@@ -16,7 +18,8 @@ import arrange from './arrange.jsx'
 import explain, { list, plural, small } from './explain.jsx'
 import kindOf, { seats } from './kinds.jsx'
 import readRequest from './readRequest.jsx'
-import toRoom, { drawRoom } from './room.jsx'
+import { readKind } from './readRoom.jsx'
+import toRoom, { drawRoom, isInside, roomsIn } from './room.jsx'
 import { opposite, roomName } from './roomWords.jsx'
 import typicalSet, { kindFrom, normalSize, sizeFor } from './sets.jsx'
 import dress from './dress.jsx'
@@ -149,7 +152,7 @@ const refit = (session) => {
   // a TV hangs on the wall when there is nothing to stand on
   const unit = session.items.some((item) => item.type === 'tvunit')
   return session.items.map((item) => {
-    if (item.type !== 'tv' || !item.recipe || /\b(standing)\b/.test(item.text || '')) return item
+    if (item.type !== 'tv' || !item.recipe || /\b(standing)\b/.test(item.text || '') || session.drawn?.has(item.key)) return item
     const recipe = completeRecipe({ ...item.recipe, options: { ...item.recipe.options, standing: unit ? 'yes' : 'no' } })
     const depth = unit ? 0.24 : 0.06
     return { ...item, recipe: shortRecipe(recipe), depth, lift: liftOf(recipe, { height: item.height }) }
@@ -263,7 +266,7 @@ const answer = (session, { title, notes = [], before = null }) => {
   })
   const problems = []
   if (missed.length) problems.push(`I could not put ${list(missed.map((wish) => `the ${small(types[wish.who]?.label || wish.who)} ${wish.beside ? `beside the ${small(types[wish.beside]?.label || wish.beside)}` : placeWords[wish.said || wish.where]}`))}: something else would be in the way there.`)
-  if (without.length) problems.push(`There is no good place left for ${list(without)}. Take something out, or tell me the room is larger.`)
+  if (without.length) problems.push(`There is no good place left for ${list(without)}. ${session.fixed ? (left.every((item) => session.drawn.has(item.key)) ? 'I left it where it was.' : 'Take something out first.') : 'Take something out, or tell me the room is larger.'}`)
   const told = session.told || []
   session.told = problems
   return say(title, { points, notes, problems: problems.filter((problem) => !told.includes(problem)), chips: chipsFor(session, layout), score: layout.score })
@@ -285,9 +288,12 @@ const talk = async (old, text, library = {}) => {
   const first = !old.plan
   let session = { ...old }
 
-  if (RESET.test(clean) && clean.split(/\s+/).length < 7) return { session: newSession(), reply: say('A new room. How large is it, and what should be in it?') }
+  if (RESET.test(clean) && clean.split(/\s+/).length < 7) {
+    if (old.fixed) return { session: { ...old, items: [], wishes: [], options: [], picked: 0 }, reply: say('The room is empty now. What should be in it?', { chips: ['Furnish it for me'] }) }
+    return { session: newSession(), reply: say('A new room. How large is it, and what should be in it?') }
+  }
   if (!first) {
-    if (OPEN.test(clean)) return { open: true }
+    if (OPEN.test(clean) && !session.fixed) return { open: true }
     const pick = clean.match(PICK)
     const n = pick ? (pick[1] ? +pick[1] : ['first', 'second', 'third'].indexOf(pick[2]) + 1) - 1 : NEXT.test(clean) ? (session.picked + 1) % session.options.length : -1
     if (n >= 0) {
@@ -310,23 +316,30 @@ const talk = async (old, text, library = {}) => {
 
   const said = readRequest(text, { ...library, ...(session.size && !session.fixed ? { sides: { width: session.size[0], depth: session.size[1] } } : {}) })
   said.adding = /\b(add|another|extra|more|also|second|one more)\b/.test(clean) && !first
-  const nothing = !said.pieces.length && !said.size && !said.kind && !said.openings.length && !said.none.length && !said.wallColor && !said.floor && !said.maybeStyle && !said.loose && !said.complete && !said.seating
-  if (nothing) {
+  const isNothing = () => !said.pieces.length && !said.size && !said.kind && !said.openings.length && !said.none.length && !said.wallColor && !said.floor && !said.maybeStyle && !said.loose && !said.complete && !said.seating
+  if (isNothing()) {
     const tip = tipFor(clean)
     return { question: text, reply: tip ? say(tip) : null }
   }
 
   const notes = []
+  // the walls of a room in the editor were drawn by the user
+  if (session.fixed && (said.size || said.openings.length || said.none.length)) {
+    const stays = 'You drew this room yourself, so its walls, doors and windows stay as they are. Change them in the plan.'
+    Object.assign(said, { size: null, openings: [], none: [] })
+    if (isNothing()) return { reply: say(stays) }
+    notes.push(stays)
+  }
   const wanted = said.pieces.filter((piece) => !piece.not)
   const refused = new Set(said.pieces.filter((piece) => piece.not).map((piece) => piece.type))
 
   // 1. the room
   const kind = said.kind || session.kind || kindFrom(wanted.map((piece) => piece.type)) || (first ? 'lounge' : null)
-  if (first || (said.kind && said.kind !== session.kind && !session.fixed)) session.kind = kind
+  if (first || (said.kind && said.kind !== session.kind && !(session.fixed && session.items.length))) session.kind = kind
   if (said.size) {
     const size = said.size.map((side) => Math.min(feet(45), Math.max(feet(4.5), side)))
     if (said.size.some((side, i) => Math.abs(side - size[i]) > 0.01)) notes.push('I can draw rooms with sides from 5 to 45 feet.')
-    Object.assign(session, { size, fixed: false, guessed: said.guessed ? 'side' : null })
+    Object.assign(session, { size, guessed: said.guessed ? 'side' : null })
     if (said.guessed) notes.push(`You told me one measurement, so I took ${sizeText({ width: size[0], depth: size[1] })} for the whole room. Tell me both sides for an exact plan.`)
   } else if (first && !session.fixed) {
     session.size = normalSize[session.kind].map(feet)
@@ -339,7 +352,6 @@ const talk = async (old, text, library = {}) => {
   }
   const roomChanged = first || said.size || said.openings.length || said.none.length || (said.kind && said.kind !== old.kind)
   if (!session.fixed && roomChanged) session.plan = planOf(session)
-  if (session.fixed && (said.openings.length || said.none.length)) notes.push('This room comes from your project, so I left its doors and windows as they are. Change them in the editor.')
 
   // 2. its style, walls and floor
   const style = said.style || (first ? said.maybeStyle : null)
@@ -512,12 +524,56 @@ export const titleOf = (session) => ({ name: roomName(session.kind), size: sizeT
 
 // ---------- to and from the editor ----------
 
-// The room of a design as a session, to arrange what is already in it
-export const fromDesign = (design) => {
-  const session = newSession()
-  const plan = { walls: design.walls, openings: design.openings }
-  const items = design.furniture.map((piece) => ({ ...piece, id: piece.itemId, key: piece.id, type: kindOf(piece), lift: piece.lift || 0, flexible: false, said: true }))
-  return { ...session, plan, fixed: true, items, kind: kindFrom(items.map((item) => item.type)) || 'lounge', wallColor: design.wallColor, floor: { color: design.floorColor, style: design.floorStyle } }
+// The room of a design as a session, to arrange what is already in it. In a
+// plan with several rooms it is the one around the piece with the id `near`,
+// or else the one with the most furniture. Returns null when the walls do not
+// close a room.
+//   drawn   the pieces as they stood, by their id
+//   rest    what stands in other rooms, it is left alone
+export const fromDesign = (design, near) => {
+  const { walls, openings, furniture } = design
+  const rooms = roomsIn(walls).map((corners) => ({ corners, inside: furniture.filter((piece) => isInside(piece, corners, 0.02)) }))
+  if (!rooms.length) return null
+  const { corners, inside } = rooms.find((room) => room.inside.some((piece) => piece.id === near)) || rooms.reduce((most, room) => (room.inside.length > most.inside.length ? room : most))
+  const room = toRoom({ walls, openings, corners })
+  const own = new Set(room.sides.map((side) => side.id))
+  const plan = { walls: walls.filter((wall) => own.has(wall.id)), openings: openings.filter((opening) => own.has(opening.wallId)) }
+  const items = inside.map((piece) => {
+    const recipe = piece.recipe || (!piece.model && standardRecipes[piece.itemId])
+    // an artist's model keeps its look in another style, a made piece does not
+    return { ...piece, id: piece.itemId, key: piece.id, type: kindOf(piece), lift: piece.lift || 0, flexible: false, said: !recipe, ...(recipe && { recipe }) }
+  })
+  return {
+    ...newSession(),
+    plan,
+    fixed: true,
+    items,
+    kind: kindFrom(items.map((item) => item.type)) || readKind(` ${(design.roomName || '').toLowerCase()} `).kind || 'lounge',
+    wallColor: design.wallColor,
+    floor: { color: design.floorColor, style: design.floorStyle },
+    // the room as it is counts as a layout, so a change can keep to it
+    options: [{ pieces: items, without: [], spots: [], room, review: analyze({ ...plan, furniture: inside }), score: null, asDrawn: true }],
+    drawn: new Map(inside.map((piece) => [piece.id, piece])),
+    rest: furniture.filter((piece) => !inside.includes(piece)),
+  }
+}
+
+// The best places for what is in the room, wherever it stands now
+export const rearrange = async (old) => {
+  if (!old.items.length) return { session: old, reply: say('There is no furniture in this room yet. What should be in it?', { chips: ['Furnish it for me', 'A bed, a wardrobe and a desk', 'A sofa, two armchairs and a TV'] }) }
+  const options = await arrange(old.plan, old.items)
+  if (!options.length) return { session: old, reply: say('I found no arrangement for these pieces that is better than yours. Fewer or smaller ones would help.') }
+  const session = { ...old, options, picked: 0 }
+  return { session, reply: answer(session, { title: options.length > 1 ? `I found ${['', '', 'two', 'three'][options.length]} good ways to arrange it. This is the best one.` : 'This is the best arrangement I found.' }) }
+}
+
+// All furniture of the design with a layout in it. Pieces of other rooms stay
+// where they are, and so does one the layout has no place for.
+export const furnitureWith = (session, layout = session.options[session.picked]) => {
+  const placed = layout ? toFurniture(layout) : []
+  const here = new Set(placed.map((piece) => piece.id))
+  const left = session.items.filter((item) => !here.has(item.key) && session.drawn.has(item.key)).map((item) => session.drawn.get(item.key))
+  return [...session.rest, ...left, ...placed]
 }
 
 // A layout as the editor stores it (see store/useRoomStore.jsx)

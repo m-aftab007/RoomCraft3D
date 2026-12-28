@@ -7,7 +7,7 @@ const server = await createServer({ configFile: false, server: { middlewareMode:
 const load = (path) => server.ssrLoadModule(path)
 try {
   const { default: readRequest } = await load('/src/planner/readRequest.jsx')
-  const { default: talk, newSession, toDesign, fromDesign, wordFor } = await load('/src/planner/talk.jsx')
+  const { default: talk, newSession, toDesign, fromDesign, furnitureWith, rearrange, wordFor } = await load('/src/planner/talk.jsx')
   const { default: types } = await load('/src/maker/types.jsx')
   const { default: arrange } = await load('/src/planner/arrange.jsx')
   const { default: kindOf } = await load('/src/planner/kinds.jsx')
@@ -144,6 +144,38 @@ try {
   assert.ok(design.furniture.every((piece) => piece.id && piece.itemId && piece.name))
   const again = fromDesign(design)
   assert.equal(again.items.length, design.furniture.length)
+
+  // ---------- a room that was drawn in the editor ----------
+  // two rooms side by side; everything of the left one stands on a heap
+  const other = design.furniture.map((piece) => ({ ...piece, id: 'other-' + piece.id, x: piece.x + 20 }))
+  const shift = ({ x, y }) => ({ x: x + 20, y })
+  const house = {
+    ...design,
+    walls: [...design.walls, ...design.walls.map((wall) => ({ id: 'other-' + wall.id, start: shift(wall.start), end: shift(wall.end) }))],
+    openings: [...design.openings, ...design.openings.map((opening) => ({ ...opening, id: 'other-' + opening.id, wallId: 'other-' + opening.wallId }))],
+    furniture: [...design.furniture.map((piece) => ({ ...piece, x: 2, y: 2 })), ...other],
+  }
+  const drawn = fromDesign(house, house.furniture[0].id)
+  assert.deepEqual([drawn.items.length, drawn.rest.length, drawn.plan.walls.length], [design.furniture.length, other.length, design.walls.length])
+  assert.equal(fromDesign(house, other[0].id).rest[0].id, house.furniture[0].id) // the room of the chosen piece
+  assert.equal(fromDesign({ ...design, walls: design.walls.slice(1) }), null) // not closed
+
+  const tidied = await rearrange(drawn)
+  assert.ok(tidied.session.options[0].score > 60 && tidied.reply.points.length, tidied.reply.title)
+  const everything = furnitureWith(tidied.session)
+  assert.deepEqual(everything.map((piece) => piece.id).sort(), house.furniture.map((piece) => piece.id).sort()) // nothing is lost
+  assert.ok(other.every((piece) => everything.includes(piece))) // the other room is not touched
+  assert.ok(!analyze({ ...tidied.session.plan, furniture: everything.filter((piece) => !other.includes(piece)) }).issues.some(({ penalty }) => penalty >= 25))
+
+  // words change the furniture, but never the walls the user drew
+  const more = await talk(tidied.session, 'add a plant. The room is 30 by 30 feet', library)
+  assert.equal(more.session.plan, drawn.plan)
+  assert.match(more.reply.notes.join(' '), /walls, doors and windows stay/)
+  assert.equal(furnitureWith(more.session).length, house.furniture.length + 1)
+  const cleared = await talk(tidied.session, 'clear the room', library)
+  assert.deepEqual(furnitureWith(cleared.session), other)
+  const furnished = await talk({ ...cleared.session, kind: 'bedroom' }, 'Furnish it for me', library)
+  assert.ok(furnitureWith(furnished.session).length > other.length + 3)
 
   // a dressing table has its mirror and its stool with it
   session = newSession()

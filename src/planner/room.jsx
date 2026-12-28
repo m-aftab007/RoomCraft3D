@@ -40,10 +40,12 @@ const swingOf = (wall, door) => {
   return [hinge, ...arc]
 }
 
+// All rooms of a plan as the corners of their outlines, the largest first
+export const roomsIn = (walls) => roomOutlines(walls).sort((a, b) => areaOf(b) - areaOf(a))
+
 // Returns null when the walls do not enclose a room. With several rooms in
-// the plan the largest one is taken.
-const toRoom = ({ walls, openings }) => {
-  const corners = roomOutlines(walls).sort((a, b) => areaOf(b) - areaOf(a))[0]
+// the plan the largest one is taken, if `corners` does not say which.
+const toRoom = ({ walls, openings, corners = roomsIn(walls)[0] }) => {
   if (!corners) return null
 
   const sides = []

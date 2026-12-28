@@ -1,4 +1,6 @@
-// Top bar of the editor: logo, project and room name, view switch and the actions.
+// Top bar of the editor: logo, project and room name, view switch and the
+// actions. On a phone the buttons are icons, and the logo, the names and the
+// theme switch (it is also in My Projects) are left out.
 
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -137,7 +139,7 @@ const TopBar = () => {
   }
 
   return (
-    <header className="flex h-13 shrink-0 items-center justify-between border-b border-slate-700 bg-slate-900 px-4">
+    <header className="flex h-13 shrink-0 items-center justify-between border-b border-slate-700 bg-slate-900 gap-4 px-4 max-sm:gap-2 max-sm:px-1.5">
       {/* the three parts each take flex-1, which keeps the view switch in the exact centre */}
       <div className="flex flex-1 items-center gap-2">
         {/* The back button to My Projects: only an arrow, to keep the bar
@@ -159,11 +161,11 @@ const TopBar = () => {
         </Link>
 
         {/* the logo is also a way back to My Projects */}
-        <Link to="/projects" onClick={confirmLeave} title="Back to My Projects" className="flex shrink-0 items-center">
+        <Link to="/projects" onClick={confirmLeave} title="Back to My Projects" className="flex shrink-0 items-center max-lg:hidden">
           <BrandLogo className="h-10" />
         </Link>
 
-        <div className="hidden items-center gap-2 border-l border-slate-700 pl-4 text-sm md:flex">
+        <div className="hidden items-center gap-2 border-l border-slate-700 pl-4 text-sm xl:flex">
           {/* The name is an input that looks like plain text, so it can be
               renamed by clicking on it. size makes the box as wide as the name. */}
           <input
@@ -182,7 +184,7 @@ const TopBar = () => {
       <ViewToggle />
 
       <div className="flex flex-1 items-center justify-end gap-1">
-        <span className="mr-2 flex">
+        <span className="mr-2 flex max-sm:hidden">
           <AnimatedThemeToggler />
         </span>
         <button type="button" title="Undo (Ctrl+Z)" onClick={undo} disabled={!canUndo} className={iconButton}>
@@ -192,17 +194,18 @@ const TopBar = () => {
           <Icon3D name="redo" className={arrowTurn.redo} />
         </button>
 
-        <ShareButton title="Copy a link to this design" onClick={copyLink} className="mx-3" />
+        <ShareButton title="Copy a link to this design" onClick={copyLink} className="mx-3 max-sm:mx-1" />
         <button
           type="button"
           title="Download a zip with the 2D plan, a 3D picture and an SVG"
           onClick={handleExport}
           disabled={exporting}
-          className="rounded-[0.7rem] border border-slate-700 bg-slate-800/50 px-3.5 py-[0.55rem] text-sm font-semibold text-slate-100 transition hover:border-brand-500/50 hover:bg-slate-800 disabled:opacity-60"
+          className="flex items-center rounded-[0.7rem] border border-slate-700 bg-slate-800/50 px-3.5 py-[0.55rem] text-sm max-sm:px-2.5 font-semibold text-slate-100 transition hover:border-brand-500/50 hover:bg-slate-800 disabled:opacity-60"
         >
-          {exporting ? 'Exporting…' : 'Export'}
+          <Icon name="download" className="h-5 w-5 sm:hidden" />
+          <span className="max-sm:sr-only">{exporting ? 'Exporting…' : 'Export'}</span>
         </button>
-        <SaveButton title="Save to your projects" onClick={handleSave} saving={saving} className="ml-2" />
+        <SaveButton title="Save to your projects" onClick={handleSave} saving={saving} className="ml-2 max-sm:ml-0.5" />
       </div>
 
       <LeaveDialog

@@ -1,15 +1,18 @@
 // The conversation of the Room Designer: the messages and the box to write
-// in. The room itself is shown next to it by the page.
+// in. The room itself is shown next to it by the page. The editor shows the
+// same for the room that is open (components/editor/ArrangePanel.jsx).
 //
 //   draft, onDraft   the words in the box; the page fills it when a piece in
 //                    the room is clicked or something is undone
 //   onSay            sends words
 //   onPoint          see Answer.jsx
+//   hello            what is shown before the first words
+//   placeholder      what the empty box says
 
 import { useEffect, useRef } from 'react'
 import Answer from './Answer.jsx'
 import SayBox from './SayBox.jsx'
-import useDesignerStore from '../../store/useDesignerStore.jsx'
+import { useDesigner } from '../../store/useDesignerStore.jsx'
 
 const examples = [
   'My bedroom is 12 by 14 feet. I want a king bed, a wardrobe and a desk near the window',
@@ -42,10 +45,10 @@ const Hello = ({ onSay }) => (
   </div>
 )
 
-const Chat = ({ draft, onDraft, onSay, onPoint }) => {
-  const messages = useDesignerStore((state) => state.messages)
-  const busy = useDesignerStore((state) => state.busy)
-  const design = useDesignerStore((state) => state.design)
+const Chat = ({ draft, onDraft, onSay, onPoint, hello = <Hello onSay={onSay} />, placeholder }) => {
+  const messages = useDesigner((state) => state.messages)
+  const busy = useDesigner((state) => state.busy)
+  const design = useDesigner((state) => state.design)
   const log = useRef(null)
 
   // the newest words are always in view
@@ -56,7 +59,7 @@ const Chat = ({ draft, onDraft, onSay, onPoint }) => {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div ref={log} aria-live="polite" className="thin-scroll min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-5 sm:px-5">
-        {messages.length === 0 && <Hello onSay={onSay} />}
+        {messages.length === 0 && hello}
         {messages.map((message, i) =>
           message.who === 'me' ? (
             <p key={message.id} className="ml-auto w-fit max-w-[88%] rounded-2xl rounded-br-md bg-(image:--brass) px-3.5 py-2 text-sm leading-5 font-medium [overflow-wrap:anywhere] text-ink">
@@ -74,7 +77,7 @@ const Chat = ({ draft, onDraft, onSay, onPoint }) => {
         )}
       </div>
 
-      <SayBox value={draft} onChange={onDraft} onSend={onSay} busy={Boolean(busy)} placeholder={design ? 'Say what to change' : 'My room is 12 by 14 feet'} />
+      <SayBox value={draft} onChange={onDraft} onSend={onSay} busy={Boolean(busy)} placeholder={placeholder || (design ? 'Say what to change' : 'My room is 12 by 14 feet')} />
     </div>
   )
 }

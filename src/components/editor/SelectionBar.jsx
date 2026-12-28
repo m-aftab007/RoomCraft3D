@@ -17,6 +17,7 @@ import { formatLength, inches } from '../../lib/units.jsx'
 const button = 'flex items-center gap-2 rounded px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-700'
 const small = 'rounded p-1.5 text-slate-200 hover:bg-slate-700 disabled:opacity-30 disabled:hover:bg-transparent'
 const label = 'px-2 text-sm text-slate-400'
+const word = 'max-sm:sr-only' // on a phone the icons have to do
 
 const STEP = inches(3) // how much one click on - or + changes a door or window
 const WALL_STEP = inches(1) // and a wall
@@ -29,6 +30,7 @@ const SelectionBar = () => {
   const duplicateFurniture = useRoomStore((state) => state.duplicateFurniture)
   const customising = useEditorStore((state) => state.customising)
   const setCustomising = useEditorStore((state) => state.setCustomising)
+  const covered = useEditorStore((state) => state.covered) // by a panel at the right
   const resizeOpening = useRoomStore((state) => state.resizeOpening)
   const setWallLength = useRoomStore((state) => state.setWallLength)
   const walls = useRoomStore((state) => state.walls)
@@ -51,11 +53,15 @@ const SelectionBar = () => {
     setSelectedId(null)
   }
 
+  // where there is less room, beside a panel and on a phone, it stands above
+  // the zoom buttons
+  const place = covered.right > 0 ? 'bottom-17' : covered.bottom > 0 ? 'bottom-4' : 'bottom-4 max-sm:bottom-17'
+
   return (
-    <div className="absolute bottom-4 left-1/2 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-xl border border-slate-700 bg-slate-800 p-1 whitespace-nowrap shadow-xl">
+    <div style={{ left: `calc(50% - ${covered.right / 2}px)` }} className={place + ' absolute flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-xl border border-slate-700 bg-slate-800 p-1 whitespace-nowrap shadow-xl'}>
       {piece && (
         <>
-          <span className={label}>
+          <span className={label + ' max-sm:hidden'}>
             {piece.name} · {formatLength(piece.width)} × {formatLength(piece.depth)}
           </span>
           <button
@@ -69,11 +75,11 @@ const SelectionBar = () => {
           </button>
           <button type="button" onClick={() => rotateFurniture(selectedId)} title="Rotate (R)" className={button}>
             <Icon name="rotate" className="h-4 w-4" />
-            Rotate
+            <span className={word}>Rotate</span>
           </button>
           <button type="button" onClick={() => setSelectedId(duplicateFurniture(selectedId))} title="Place another one like this" className={button}>
             <Icon name="copy" className="h-4 w-4" />
-            Copy
+            <span className={word}>Copy</span>
           </button>
         </>
       )}
@@ -103,7 +109,7 @@ const SelectionBar = () => {
       )}
       <button type="button" onClick={handleDelete} className={button}>
         <Icon name="trash" className="h-4 w-4" />
-        Delete
+        <span className={word}>Delete</span>
       </button>
     </div>
   )
