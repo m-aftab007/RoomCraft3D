@@ -1,10 +1,10 @@
-// Scroll position for one pinned step card on the landing page
-// (HowItWorks.jsx).
+// Scroll position for something that is pinned on the landing page while the
+// page scrolls on: the feature cards (Features.jsx).
 //
-// Each card sits in a tall "track". While the track scrolls past, the card
-// first comes up the screen, then stays pinned in the middle (CSS sticky)
-// for a stretch of scrolling while its picture builds, and then leaves.
-// The page still scrolls normally; the card only stays longer.
+// It sits in a tall "track". While the track scrolls past, it first comes up
+// the screen, then stays pinned in the middle (CSS sticky) for a stretch of
+// scrolling, and then leaves. The page still scrolls normally; it only stays
+// longer.
 //
 // All of that is one number, `stage`:
 //   -1 .. 0   coming up, from the bottom edge of the screen to its pin
@@ -15,8 +15,8 @@
 // does not jump with it, `stage` glides towards where the page really is,
 // a part of the way on every frame.
 //
-// People who ask their system for less motion get a fixed 0.9: the card
-// lies flat with its picture finished.
+// People who ask their system for less motion get a fixed 0.9: everything
+// has arrived.
 
 import { useEffect, useRef, useState } from 'react'
 

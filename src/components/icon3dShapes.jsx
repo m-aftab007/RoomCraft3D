@@ -28,7 +28,8 @@ const CREAM = { top: '#fdf3dc', left: '#f5d898', right: '#e9a83f' }
 const GLASS = '#a4ddcd'
 const WOOD = '#c8872a'
 
-// isometric projection, before scaling (see roomDrawingMath for the angles)
+// isometric projection, before scaling: 0.866 and 0.5 are cos 30° and sin 30°,
+// the classic angles
 const project = ([x, y, z]) => [(x - y) * 0.866, (x + y) * 0.5 - z]
 
 // A box: its top and the two sides that face the viewer.

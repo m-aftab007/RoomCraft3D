@@ -9,8 +9,7 @@
 // it lands (the idea is from systemheuristics.com). When the next pair
 // flies in, the one before it fades away: it blurs, shrinks and drifts up.
 // Everything follows the scrolling, so it goes back when the page is
-// scrolled up. The pinning is the same as the step cards'
-// (useStickyStep.jsx); the styles are in Features.css.
+// scrolled up (useStickyStep.jsx). The styles are in Features.css.
 
 import FeatureCard from './FeatureCard.jsx'
 import useStickyStep from './useStickyStep.jsx'

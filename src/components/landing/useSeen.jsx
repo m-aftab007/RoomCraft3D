@@ -1,6 +1,6 @@
 // True once the element has scrolled into view; it stays true, so an
-// entrance animation plays only once. Used by the steps (HowItWorks.jsx)
-// and the audience section (Audience.jsx).
+// entrance animation plays only once. Used by the sections of the landing
+// page.
 //
 // threshold: how much of the element must be on screen, from 0 to 1.
 
