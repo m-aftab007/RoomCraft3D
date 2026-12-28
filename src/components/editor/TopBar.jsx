@@ -197,7 +197,7 @@ const TopBar = () => {
         <ShareButton title="Copy a link to this design" onClick={copyLink} className="mx-3 max-sm:mx-1" />
         <button
           type="button"
-          title="Download a zip with the 2D plan, a 3D picture and an SVG"
+          title="Download a zip with the 2D plan, a 3D picture, an SVG and the design file"
           onClick={handleExport}
           disabled={exporting}
           className="flex items-center rounded-[0.7rem] border border-slate-700 bg-slate-800/50 px-3.5 py-[0.55rem] text-sm max-sm:px-2.5 font-semibold text-slate-100 transition hover:border-brand-500/50 hover:bg-slate-800 disabled:opacity-60"

@@ -346,7 +346,7 @@ const filler =
   'make, create, generate, build, design, draw, give, show, want, need, please, plz, can, could, would, should, like, very, nice, beautiful, good, cute, ' +
   'pretty, lovely, best, some, set, piece, model, 3d, furniture, item, room, living, bedroom, drawing, lounge room, colour, color, coloured, colored, rang, ' +
   'change, set, use, add, have, has, style, type, look, looking, looks, made, only, just, but, not, too, also, as, be, more, bit, little bit, thora, zyada, ' +
-  'size, sized, about, around, approx, x, feet, foot, ft, inch, inches, instead, same, new, house, home, ghar, kamra, kamre, seating, sitting room, table wali'
+  'size, sized, about, around, approx, potted, x, feet, foot, ft, inch, inches, instead, same, new, house, home, ghar, kamra, kamre, seating, sitting room, table wali'
 
 const split = (list) => list.split(',').map((word) => word.trim()).filter(Boolean)
 

@@ -167,6 +167,13 @@ export const guess = (word) => {
 
 // ---------- from words to meanings ----------
 
+// The phrase as it is in the dictionary: "side tables" are found under "side
+// table"
+const phraseIn = (words) => {
+  const phrase = words.join(' ')
+  return [phrase, phrase.replace(/s$/, '')].find((one) => dictionary.has(one))
+}
+
 export const readMeanings = (text) => {
   const words = text.replace(/[^\p{L}\p{M}\d.\s]/gu, ' ').split(/\s+/).filter(Boolean)
   const out = []
@@ -184,9 +191,9 @@ export const readMeanings = (text) => {
     }
     // the longest phrase first: "coffee table" before "table"
     let length = Math.min(4, words.length - i)
-    while (length > 0 && !dictionary.has(words.slice(i, i + length).join(' '))) length--
+    while (length > 0 && !phraseIn(words.slice(i, i + length))) length--
     if (length > 0) {
-      const phrase = words.slice(i, i + length).join(' ')
+      const phrase = phraseIn(words.slice(i, i + length))
       out.push({ phrase, meanings: dictionary.get(phrase) })
       i += length
       continue
@@ -313,8 +320,8 @@ const bedSizes = [
 ]
 
 // Returns { recipe, size, understood, unknown, others } or { recipe: null }
-// when no kind of furniture was named. others are pieces named besides it. previous is { recipe, size } of the model
-// to change.
+// when no kind of furniture was named. others are pieces named besides it.
+// previous is { recipe, size } of the model to change.
 const readWords = (text, previous) => {
   const clean = tidy(text)
   const { sizes, rest } = readSizes(clean)

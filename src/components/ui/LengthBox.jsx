@@ -8,6 +8,8 @@ import { formatLength, parseLength } from '../../lib/units.jsx'
 
 const LengthBox = ({ length, onChange, label, className = 'w-20' }) => {
   const apply = (input) => {
+    // what is shown is rounded, so a box that was only visited is not read back
+    if (input.value === formatLength(length)) return
     const value = parseLength(input.value)
     if (value !== null && Math.abs(value - length) > 1e-6) onChange(value)
     // also after a change that was not allowed in full: show the real length
