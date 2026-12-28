@@ -325,7 +325,6 @@ const makeLanding = async (only) => {
   const pictures = {}
   for (const [name, job] of Object.entries(jobs)) {
     if (only?.length && !only.includes(name)) continue
-    document.title = name
     for (const [file, picture] of Object.entries(await job())) pictures['landing/' + file] = picture
   }
   return pictures

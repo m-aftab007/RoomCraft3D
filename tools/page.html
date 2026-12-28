@@ -1,11 +1,17 @@
 <!doctype html>
-<!-- Dev-only page used by tools/saveThumbnails.js. It is not part of the app. -->
+<!-- The page the scripts in this folder open in a hidden browser (see
+     hiddenBrowser.js). It is not part of the app. -->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>Thumbnails</title>
+    <title>Tools</title>
   </head>
   <body style="margin: 0; background: #0f172a">
-    <script type="module" src="./makeThumbnails.jsx"></script>
+    <script type="module">
+      import buildModel from './buildModel.jsx'
+      import makeThumbnails from './makeThumbnails.jsx'
+
+      Object.assign(window, { buildModel, makeThumbnails })
+    </script>
   </body>
 </html>

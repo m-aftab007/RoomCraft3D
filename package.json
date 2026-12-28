@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "node --test \"tests/*.mjs\" worker/test.mjs",
-    "thumbnails": "node tools/saveThumbnails.js"
+    "thumbnails": "node tools/saveThumbnails.js",
+    "make-model": "node tools/makeModel.js"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

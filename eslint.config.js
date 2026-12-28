@@ -19,7 +19,7 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
-  // the thumbnail script runs in Node, not in the browser
+  // these scripts run in Node, not in the browser
   {
     files: ['tools/**/*.js'],
     languageOptions: { globals: globals.node },
