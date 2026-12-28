@@ -37,6 +37,14 @@ const escape = (text) =>
 const n = (value) => +value.toFixed(2) // short numbers keep the file small
 const pt = (p) => `${n(p.x * S)} ${n(p.y * S)}`
 
+// Fans, lamps and other things above a person's head. On building plans they
+// are drawn with dashed lines, because the floor below them is free.
+const isOverhead = (piece) => (piece.lift || 0) > 1.6
+const isFlat = (piece) => piece.height < 0.05 // rugs
+const topOf = (piece) => (piece.lift || 0) + piece.height
+// how far the line that marks its back is from its edge
+const backStrip = (piece) => (isOverhead(piece) ? 0 : Math.min(0.1, piece.depth * 0.2) * S)
+
 // a wall as its solid strip, outside the drawn line (see wallSides.jsx)
 const wallSvg = (wall, side) => `<polygon points="${wallBand(wall, side).map(pt).join(' ')}"/>`
 
@@ -73,18 +81,62 @@ const furnitureSvg = (piece) => {
   const w = n(piece.width * S)
   const d = n(piece.depth * S)
   // a line near one edge marks the back, as in the 2D plan
-  const back = n(-d / 2 + Math.min(0.1 * S, d * 0.2))
-  return `<g transform="translate(${pt(piece)}) rotate(${n(piece.rotation)})"><rect x="${-w / 2}" y="${-d / 2}" width="${w}" height="${d}" rx="3"/><line x1="${-w / 2}" y1="${back}" x2="${w / 2}" y2="${back}"/></g>`
+  const back = n(-d / 2 + backStrip(piece))
+  const place = `transform="translate(${pt(piece)}) rotate(${n(piece.rotation)})"`
+  if (isOverhead(piece)) return `<rect ${place} x="${-w / 2}" y="${-d / 2}" width="${w}" height="${d}" rx="3" fill="none" stroke-dasharray="7 5"/>`
+  return `<g ${place}><rect x="${-w / 2}" y="${-d / 2}" width="${w}" height="${d}" rx="3"/><line x1="${-w / 2}" y1="${back}" x2="${w / 2}" y2="${back}"/></g>`
 }
 
-// the piece's name in its middle, if the piece is wide enough for it
-const nameSvg = (piece) => {
-  const sideways = piece.rotation % 180 !== 0
-  const room = (sideways ? piece.depth : piece.width) * S
-  if (room < 45) return ''
-  // a name too long for the piece is squeezed to fit (about 7.5 units a letter)
-  const squeeze = piece.name.length * 7.5 > room - 10 ? ` textLength="${n(room - 10)}" lengthAdjust="spacingAndGlyphs"` : ''
-  return `<text x="${n(piece.x * S)}" y="${n(piece.y * S + 5)}"${squeeze}>${escape(piece.name)}</text>`
+// A name on as many lines as it needs to fit into this width. A letter is
+// about 7.5 units wide, a line 16 high.
+const [LETTER, LINE] = [7.5, 16]
+const inLines = (name, width) => {
+  const lines = []
+  for (const word of name.split(' ')) {
+    const longer = lines.length ? lines.at(-1) + ' ' + word : ''
+    if (longer && longer.length * LETTER <= width) lines[lines.length - 1] = longer
+    else lines.push(word)
+  }
+  return lines
+}
+
+// The pieces' names, each in the middle of its piece if there is room for it,
+// between its front and the line that marks its back.
+// Where a name would run into another one (a rug below a table below a fan)
+// it moves to the upper or lower part of its piece, or it is left out. The
+// furniture people use comes first, then rugs, then what hangs above.
+const namesSvg = (furniture) => {
+  const rank = (piece) => (isOverhead(piece) ? 2 : isFlat(piece) ? 1 : 0)
+  const taken = []
+  const texts = []
+  for (const piece of [...furniture].sort((a, b) => rank(a) - rank(b) || b.width * b.depth - a.width * a.depth)) {
+    const strip = backStrip(piece)
+    const [wideSide, deepSide] = [piece.width * S, piece.depth * S - strip]
+    const [across, along] = piece.rotation % 180 !== 0 ? [deepSide, wideSide] : [wideSide, deepSide]
+    const turn = (piece.rotation * Math.PI) / 180
+    const middle = { x: piece.x * S - (Math.sin(turn) * strip) / 2, y: piece.y * S + (Math.cos(turn) * strip) / 2 }
+    // on one line or on several, whichever needs the least smaller letters
+    const [{ lines, long, scale }] = [[piece.name], inLines(piece.name, across - 10)]
+      .map((lines) => {
+        const long = Math.max(...lines.map((line) => line.length)) * LETTER
+        return { lines, long, scale: Math.min(1, (across - 10) / long, (along - 6) / (lines.length * LINE)) }
+      })
+      .sort((a, b) => b.scale - a.scale)
+    if (scale < 0.6) continue // nobody could read that
+    const [wide, high] = [long * scale, lines.length * LINE * scale]
+    const spare = along / 2 - high / 2 - 8
+    for (const move of spare > 12 ? [0, spare, -spare] : [0]) {
+      const [x, y] = [middle.x, middle.y + move]
+      const free = taken.every((other) => Math.abs(other.x - x) > (other.wide + wide) / 2 + 4 || Math.abs(other.y - y) > (other.high + high) / 2 + 1)
+      if (!free) continue
+      taken.push({ x, y, wide, high })
+      const first = y - high / 2 + LINE * scale * 0.75
+      const size = scale < 1 ? ` font-size="${n(14 * scale)}"` : ''
+      texts.push(`<text${size}>${lines.map((line, i) => `<tspan x="${n(x)}" y="${n(first + i * LINE * scale)}">${escape(line)}</tspan>`).join('')}</text>`)
+      break
+    }
+  }
+  return texts.join('')
 }
 
 // the wall's length, written along the wall next to its middle, outside the
@@ -114,6 +166,8 @@ const planSvg = (design) => {
   const height = (box.maxY - box.minY + MARGIN * 2 + TITLE) * S
   const wallOf = (opening) => walls.find((wall) => wall.id === opening.wallId)
   const sides = wallSides(walls)
+  // drawn from the floor up, so a table is on its rug
+  const pieces = [...furniture].sort((a, b) => topOf(a) - topOf(b))
 
   // a light grid line every foot (i counts feet)
   const grid = []
@@ -143,11 +197,11 @@ const planSvg = (design) => {
 <metadata id="${DESIGN_TAG}">${wrapDesign(design)}</metadata>
 <rect x="${n(left)}" y="${n(top)}" width="${n(width)}" height="${n(height)}" fill="${COLOURS.paper}"/>
 <g stroke="${COLOURS.grid}" stroke-width="1">${grid.join('')}</g>
-<g fill="${COLOURS.furnitureFill}" stroke="${COLOURS.furniture}" stroke-width="2">${furniture.map(furnitureSvg).join('')}</g>
+<g fill="${COLOURS.furnitureFill}" stroke="${COLOURS.furniture}" stroke-width="2">${pieces.map(furnitureSvg).join('')}</g>
 <g fill="${COLOURS.wall}">${walls.map((wall) => wallSvg(wall, sides.get(wall.id))).join('')}</g>
 ${openings.map((opening) => (wallOf(opening) ? openingSvg(wallOf(opening), sides.get(opening.wallId), opening) : '')).join('')}
 <g font-size="16" fill="${COLOURS.text}" text-anchor="middle">${walls.map((wall) => lengthSvg(wall, sides.get(wall.id)?.side ?? 0)).join('')}</g>
-<g font-size="14" fill="${COLOURS.furniture}" text-anchor="middle">${furniture.map(nameSvg).join('')}</g>
+<g font-size="14" fill="${COLOURS.furniture}" text-anchor="middle">${namesSvg(furniture)}</g>
 ${title.join('\n')}
 </svg>
 `
