@@ -57,6 +57,20 @@ try {
   assert.equal(made('wardrobe with 3 drawers').options.drawers, 3)
   assert.equal(readWords('a spaceship').recipe, null)
 
+  // colours and materials people use for furniture: none may end up as the
+  // grey a piece has when nothing was said about it
+  for (const words of ['cognac leather sofa', 'taupe sofa', 'champagne velvet armchair', 'leather armchair', 'wicker armchair', 'bamboo chair', 'whisky leather stool']) {
+    const { unknown, name } = made(words)
+    assert.deepEqual(unknown, [], words)
+    assert.ok(!/grey/i.test(name), `${words} became ${name}`)
+  }
+  // the whole table is oak, unless only its top was meant or its legs are not
+  const wooden = (text) => ['top', 'base'].map((name) => made(text).parts[name].color)
+  assert.equal(new Set(wooden('oak table')).size, 1)
+  assert.equal(new Set(wooden('table with oak top')).size, 2)
+  assert.equal(new Set(wooden('oak table with black legs')).size, 2)
+  assert.equal(made('marble table').parts.base.material, 'wood')
+
   // ---------- changing ----------
   const piece = toItem(readWords('blue velvet sofa').recipe)
   const longer = changeByWords(piece, '2 feet longer, no pillows')

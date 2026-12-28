@@ -5,7 +5,7 @@
 // with a recipe (made here) or a model (a file). Everything here returns only
 // the fields that change, so a piece keeps its place in the room.
 
-import describe from './describe.jsx'
+import describe, { inSentence } from './describe.jsx'
 import readLook from './readLook.jsx'
 import readWords from './readWords.jsx'
 import { completeRecipe, liftOf, shortRecipe } from './recipe.jsx'
@@ -38,7 +38,7 @@ const changeByWords = (piece, words, part) => {
   }
   const recipe = completeRecipe(piece.recipe)
   const { recipe: next, size: nextSize, understood, unknown } = readWords(words, { recipe, size })
-  if (next.type !== recipe.type) return { problem: `That is another piece of furniture. This one stays ${a(types[recipe.type].label.toLowerCase())}.`, other: true, unknown }
+  if (next.type !== recipe.type) return { problem: `That is another piece of furniture. This one stays ${a(inSentence(types[recipe.type].label))}.`, other: true, unknown }
   if (!understood.length) return { problem: 'I did not get that. Try a colour, a material or a size, like "2 feet longer, navy velvet".', unknown }
   return { changes: rebuilt(piece, { recipe: next, size: nextSize }), understood, unknown }
 }

@@ -5,6 +5,9 @@
 //   limits   smallest and largest [width, depth, height]
 //   parts    what it is made of. The first part is the main one, which "make
 //            it blue" changes. kinds lists the materials a part can have.
+//            follows: looks like that other part until it gets a look of its
+//            own. joins: takes part when the whole piece is meant, so an oak
+//            table has oak legs, but a table with an oak top has not.
 //   options  the choices of its design, the first choice is the normal one
 //   counts   options that are a number: [smallest, normal, largest]
 //   sizes    choices that come with a size of their own: { 'corner=yes': {...} }
@@ -124,7 +127,7 @@ const types = {
     parts: {
       head: { ...cloth('Headboard', '#8e9a8f'), kinds: FABRICS }, frame: wood('Wood', '#9a6440'), cover: { label: 'Duvet', material: 'cotton', color: '#8fa399', kinds: ['cotton', 'linen', 'velvet'] },
       sheet: { label: 'Sheets', material: 'cotton', color: '#f4f1ea', kinds: ['cotton', 'linen'] }, fold: { ...fixed('cotton', '#f4f1ea'), follows: 'sheet' },
-      throw: { label: 'Throw', material: 'boucle', color: '#c98a4b', kinds: FABRICS }, legs: wood('Legs', '#7b5236'), cane: fixed('cane', '#d9b36c'),
+      throw: { label: 'Throw', material: 'boucle', color: '#c98a4b', kinds: FABRICS }, legs: { ...wood('Legs', '#7b5236'), joins: 'frame' }, cane: fixed('cane', '#d9b36c'),
     },
     options: { head: { panel: 'Padded', channels: 'Channels', tufted: 'Buttoned', wood: 'Wood', slats: 'Slats', cane: 'Cane', carved: 'Carved', none: 'None' }, legs: { tapered: 'Tapered', block: 'Block', metal: 'Thin metal', none: 'Hidden' }, throw: { yes: 'With throw', no: 'No throw' } }, sizes: { 'head=none': { height: 0.7 }, 'head=carved': { height: 1.4 } },
   },
@@ -141,22 +144,22 @@ const types = {
 
   table: {
     label: 'Dining table', size: [1.6, 0.9, 0.76], limits: [[0.6, 0.6, 0.6], [3.6, 1.6, 1.1]], make: buildTable,
-    parts: { top: { ...wood('Top', '#a8794f'), kinds: [...WOODS, 'marble', 'stone', 'glass', ...METALS] }, base: wood('Base', '#a8794f') },
+    parts: { top: { ...wood('Top', '#a8794f'), kinds: [...WOODS, 'marble', 'stone', 'glass', ...METALS] }, base: { ...wood('Base', '#a8794f'), joins: 'top' } },
     options: { shape: shapes, base: bases, legs: tableLegs }, sizes: { 'shape=round': { width: 1.1, depth: 1.1 } },
   },
   coffee: {
     label: 'Coffee table', size: [1.1, 0.6, 0.42], limits: [[0.45, 0.4, 0.25], [2.0, 1.4, 0.6]], make: buildTable,
-    parts: { top: { ...wood('Top', '#a8794f'), kinds: [...WOODS, 'marble', 'stone', 'glass', ...METALS] }, base: wood('Base', '#8a5f41') },
+    parts: { top: { ...wood('Top', '#a8794f'), kinds: [...WOODS, 'marble', 'stone', 'glass', ...METALS] }, base: { ...wood('Base', '#8a5f41'), joins: 'top' } },
     options: { shape: shapes, base: bases, legs: tableLegs, shelf: { no: 'No shelf', yes: 'With shelf' } }, sizes: { 'shape=round': { width: 0.85, depth: 0.85 } },
   },
   side: {
     label: 'Side table', size: [0.46, 0.46, 0.54], limits: [[0.28, 0.28, 0.35], [0.8, 0.8, 0.8]], make: buildTable,
-    parts: { top: { ...wood('Top', '#a8794f'), kinds: [...WOODS, 'marble', 'stone', 'glass', ...METALS] }, base: wood('Base', '#8a5f41') },
+    parts: { top: { ...wood('Top', '#a8794f'), kinds: [...WOODS, 'marble', 'stone', 'glass', ...METALS] }, base: { ...wood('Base', '#8a5f41'), joins: 'top' } },
     options: { shape: { round: 'Round', rect: 'Square', soft: 'Soft corners' }, base: bases, legs: tableLegs, shelf: { no: 'No shelf', yes: 'With shelf' } },
   },
   console: {
     label: 'Console table', size: [1.2, 0.36, 0.8], limits: [[0.6, 0.24, 0.65], [2.2, 0.55, 1.0]], make: buildTable,
-    parts: { top: { ...wood('Top', '#a8794f'), kinds: [...WOODS, 'marble', 'stone', 'glass', ...METALS] }, base: wood('Base', '#8a5f41') },
+    parts: { top: { ...wood('Top', '#a8794f'), kinds: [...WOODS, 'marble', 'stone', 'glass', ...METALS] }, base: { ...wood('Base', '#8a5f41'), joins: 'top' } },
     options: { shape: { rect: 'Straight', soft: 'Soft corners' }, base: { frame: 'Steel frame', legs: 'Four legs', drum: 'Fluted drum' }, legs: tableLegs, shelf: { no: 'No shelf', yes: 'With shelf' } },
   },
   desk: {

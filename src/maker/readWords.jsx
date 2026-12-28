@@ -247,6 +247,9 @@ const dress = (type, parts, name, look) => {
     material = undefined
   }
   if (material) {
+    // leather nobody gave a colour is brown, not the grey of the linen that
+    // was there
+    if (material === 'leather' && !color && part.material !== 'leather' && part.color === rule.color) color = '#8a5030'
     part.material = material
     // bare metals, glass and stone have a natural colour of their own
     if (!color) color = { iron: '#2a2b2e', steel: '#d5d8da', chrome: '#e6e8ea', metal: '#d6a85a', glass: '#c3d9d0', marble: '#f3f1ec', stone: '#b9b2a6', wood: '#a8794f', cane: '#d9b36c', wicker: '#c9a36b' }[material]
@@ -274,13 +277,24 @@ const findPart = (type, name) => (partNames[name] || [name]).find((part) => type
 // wardrobe", "glass table". The first part that can be made of it.
 const partFor = (type, look) => {
   const names = Object.keys(types[type].parts).filter((name) => !types[type].parts[name].hidden)
-  // a golden lamp has a golden stand, not a golden shade
-  if (look.metal && types[type].parts.shade) return 'base'
+  // a black lamp has a black stand and still gives a warm light
+  if (types[type].parts.shade) return 'base'
   if (look.material) {
     const fits = names.find((name) => types[type].parts[name].kinds?.includes(look.material))
     if (fits) return fits
   }
   return names[0]
+}
+
+// The parts that belong to the whole piece as well (joins in types.jsx),
+// unless somebody chose another look for them: black legs stay black when
+// the table becomes white.
+const SOLID = ['wood', 'paint', 'gloss', ...METALS]
+const partsJoining = (type, parts, target) => {
+  const sameLook = (a, b) => a.material === b.material && a.color === b.color
+  return Object.entries(types[type].parts)
+    .filter(([name, { joins }]) => joins === target && [types[type].parts[name], parts[target]].some((look) => sameLook(look, parts[name])))
+    .map(([name]) => name)
 }
 
 // ---------- the reader ----------
@@ -315,7 +329,7 @@ const readWords = (text, previous) => {
   let type = pick?.meanings.find((m) => m.type).type
   const material = (name) => all.some((m) => m.material === name)
   // some materials turn one kind of furniture into another
-  if (type === 'armchair' && (material('cane') || (material('wood') && !/\bwith (wooden|wood) (legs|feet)/.test(clean) && !all.some((m) => m.part === 'legs')))) type = 'lounge'
+  if (type === 'armchair' && (material('cane') || material('wicker') || (material('wood') && !/\bwith (wooden|wood) (legs|feet)/.test(clean) && !all.some((m) => m.part === 'legs')))) type = 'lounge'
   if (type === 'table' && /\b(study|computer|office|laptop)\b/.test(clean)) type = 'desk'
   if (!type && previous) type = previous.recipe.type
   if (!type) return { recipe: null, size: null, understood: [], unknown, others: [] }
@@ -358,6 +372,8 @@ const readWords = (text, previous) => {
   let shade = null
   const flush = (part, named = part) => {
     if (!look.color && !look.material) return
+    // a wicker chair has a woven seat and back in a wooden frame
+    if (look.material === 'wicker' && !Object.values(rule.parts).some(({ kinds, hidden }) => !hidden && kinds?.includes('wicker') && kinds[0] !== 'cane')) look.material = 'cane'
     // cane is not a cloth but another way to make a seat, a back or a door
     if (look.material === 'cane') {
       const places = named === 'seat' ? ['seat'] : named === 'back' ? ['back'] : ['seat', 'back', 'front', 'head']
@@ -369,7 +385,9 @@ const readWords = (text, previous) => {
     }
     if (look.material === 'glass' && rule.options.front?.glass) options.front = 'glass'
     const target = part || partFor(type, look)
+    const joined = part || (look.material && !SOLID.includes(look.material)) ? [] : partsJoining(type, parts, target)
     if (dress(type, parts, target, look)) {
+      for (const name of joined) dress(type, parts, name, look)
       // "a cane chair with a green seat": a coloured seat is a cushion
       if (part === 'seat' && rule.options.seat?.padded && !['wood', 'paint'].includes(look.material)) options.seat = 'padded'
       if (look.words) say(look.words.join(' ') + (part && rule.parts[target]?.label ? ' ' + rule.parts[target].label.toLowerCase() : ''))
@@ -378,7 +396,7 @@ const readWords = (text, previous) => {
       if (type === 'chair' && ['wood', 'paint'].includes(look.material) && !part) [options.back, options.seat] = [options.back === 'padded' ? 'slats' : options.back, 'wood']
       if (type === 'stool' && look.material === 'wood' && !part) options.seat = 'wood'
       // four metal legs with boards between them look odd, a steel frame does not
-      if (target === 'base' && rule.options.base?.frame && METALS.includes(parts.base.material) && options.base === 'legs' && options.legs === Object.keys(rule.options.legs)[0]) options.base = 'frame'
+      if ((target === 'base' || joined.includes('base')) && rule.options.base?.frame && METALS.includes(parts.base.material) && options.base === 'legs' && options.legs === Object.keys(rule.options.legs)[0]) options.base = 'frame'
       if (rule.options.legs?.metal && METALS.includes(parts.legs?.material || parts.frame?.material) && target !== 'body' && /legs|frame/.test(target) && ['tapered', 'plinth'].includes(options.legs)) options.legs = 'metal'
     }
     look = {}
