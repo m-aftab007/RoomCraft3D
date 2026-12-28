@@ -1,5 +1,5 @@
 // A small isometric bedroom drawn in SVG, floating behind the closing call to
-// action (CallToAction.jsx). It is a glassy white model on the blue band.
+// action (CallToAction.jsx). It is a glassy white model on the green band.
 //
 // Everything is placed in room units (a 4 x 4 floor, walls 2.4 high) and
 // turned into screen points by iso(). Each piece is a <g className="cta-piece">
@@ -47,7 +47,7 @@ const MiniRoom = () => {
       <polygon points={points([0, 0, 0], [4, 0, 0], [4, 0, 2.4], [0, 0, 2.4])} fill="white" fillOpacity="0.2" />
       <polygon points={points([0, 0, 0], [0, 4, 0], [0, 4, 2.4], [0, 0, 2.4])} fill="white" fillOpacity="0.1" />
       {/* window on the left wall */}
-      <polygon points={points([0, 2.4, 1], [0, 3.4, 1], [0, 3.4, 1.8], [0, 2.4, 1.8])} fill="#bfdbfe" fillOpacity="0.55" />
+      <polygon points={points([0, 2.4, 1], [0, 3.4, 1], [0, 3.4, 1.8], [0, 2.4, 1.8])} fill="#cfe6dc" fillOpacity="0.55" />
 
       <Piece delay={0.2}>
         {/* rug */}
@@ -66,7 +66,7 @@ const MiniRoom = () => {
       <Piece delay={0.8}>
         {/* bedside table with an amber lamp */}
         <Box x0={0} x1={0.5} y0={2.2} y1={2.7} h={0.5} />
-        <circle {...at(0.25, 2.45, 0.75)} r="5" fill="#f59e0b" className="cta-lamp" />
+        <circle {...at(0.25, 2.45, 0.75)} r="5" fill="#f0c36d" className="cta-lamp" />
       </Piece>
       <Piece delay={1}>
         {/* plant in the far corner */}

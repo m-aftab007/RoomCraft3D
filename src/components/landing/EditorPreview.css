@@ -13,21 +13,21 @@
   position: relative;
   overflow: hidden;
   border-radius: 14px;
-  border: 1px solid #334155;
-  background: #0f172a;
+  border: 1px solid var(--color-slate-700);
+  background: var(--color-slate-900);
   box-shadow:
-    0 30px 60px -20px rgb(15 23 42 / 0.55),
+    0 30px 60px -20px rgb(6 14 11 / 0.55),
     0 0 0 1px rgb(255 255 255 / 0.04) inset;
   transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
   transition: transform 0.35s ease-out;
 }
 
-/* a soft blue light behind the window that slowly breathes */
+/* a soft brass light behind the window that slowly breathes */
 .preview-glow {
   position: absolute;
   inset: -12% -8%;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(59 130 246 / 0.35), rgb(59 130 246 / 0));
+  background: radial-gradient(closest-side, rgb(224 156 51 / 0.32), rgb(224 156 51 / 0));
   filter: blur(20px);
   animation: preview-breathe 6s ease-in-out infinite;
 }
@@ -131,15 +131,15 @@
 @keyframes ps-home-held {
   0%,
   12% {
-    stroke: #94a3b8;
+    stroke: #9ab1a7;
   }
   14%,
   50% {
-    stroke: #f59e0b;
+    stroke: #ebb14f;
   }
   56%,
   100% {
-    stroke: #94a3b8;
+    stroke: #9ab1a7;
   }
 }
 
@@ -151,18 +151,18 @@
 @keyframes ps-home-row {
   0%,
   5% {
-    fill: #0f172a;
-    stroke: #334155;
+    fill: #0f1c18;
+    stroke: #2f4a41;
   }
   8%,
   46% {
-    fill: rgb(59 130 246 / 0.22);
-    stroke: #3b82f6;
+    fill: rgb(224 156 51 / 0.2);
+    stroke: #e09c33;
   }
   52%,
   100% {
-    fill: #0f172a;
-    stroke: #334155;
+    fill: #0f1c18;
+    stroke: #2f4a41;
   }
 }
 
@@ -260,14 +260,14 @@
 @keyframes ps-design-share {
   0%,
   70% {
-    fill: #2563eb;
+    fill: #e09c33;
   }
   72% {
-    fill: #60a5fa;
+    fill: #f5d898;
   }
   76%,
   100% {
-    fill: #2563eb;
+    fill: #e09c33;
   }
 }
 

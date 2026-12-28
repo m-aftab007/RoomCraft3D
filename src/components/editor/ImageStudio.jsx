@@ -125,11 +125,11 @@ export default function ImageStudio({ visible }) {
     <div className="flex gap-2">
       {Object.keys(examples).map(key => <button type="button" key={key} disabled={busy || reading}
         aria-pressed={mode === key} onClick={() => { if (key !== mode) {edit(false); setChange("")}; setMode(key); setError('') }}
-        className="rounded-full border border-slate-600 px-3 py-1.5 text-xs aria-pressed:border-blue-400 aria-pressed:bg-blue-500/15 aria-pressed:text-blue-300">
+        className="rounded-full border border-slate-600 px-3 py-1.5 text-xs aria-pressed:border-brand-400 aria-pressed:bg-brand-500/15 aria-pressed:text-brand-300">
         {key === 'furniture' ? 'Single item' : 'Room inspiration'}
       </button>)}
     </div>
-    <label className="block text-xs text-blue-300">Import photo · JPG, PNG or WebP up to 8 MB
+    <label className="block text-xs text-brand-300">Import photo · JPG, PNG or WebP up to 8 MB
       <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || reading}
         onChange={importPhoto} className="mt-1 block w-full file:mr-2 file:rounded file:bg-slate-700 file:px-3 file:py-2 file:text-white" />
     </label>
@@ -137,9 +137,9 @@ export default function ImageStudio({ visible }) {
     {editing && <div className="flex items-center gap-3 rounded-lg bg-slate-800 p-2 text-xs">
       <img className="size-14 object-contain" src={image.url} alt="Active reference" />
       <span>Editing this image</span>
-      <button type="button" disabled={busy || reading} className="ml-auto text-blue-300" onClick={()=>{edit(false);setChange('');setError('')}}>New from text</button>
+      <button type="button" disabled={busy || reading} className="ml-auto text-brand-300" onClick={()=>{edit(false);setChange('');setError('')}}>New from text</button>
     </div>}
-    {editing && mode==='furniture' && <div className="flex gap-3 text-xs text-blue-300">
+    {editing && mode==='furniture' && <div className="flex gap-3 text-xs text-brand-300">
       {['Rear','Left','Right'].map(side=><button type="button" disabled={busy || reading} key={side}
         onClick={()=>setChange(side === 'Rear'
           ? 'Show this same item directly from behind. Rotate the object 180 degrees so its back faces us. Only the exterior back is visible, with the front hidden. Keep its colors, shape and materials. One centered object on white.'
@@ -147,31 +147,31 @@ export default function ImageStudio({ visible }) {
     </div>}
     <div className="flex justify-between">
       <label htmlFor="image-prompt">{editing ? 'Describe the change' : mode === 'furniture' ? 'Describe one piece of furniture' : 'Describe your room'}</label>
-      <button type="button" disabled={busy || reading} className="text-xs text-blue-300" onClick={() => update(editing ? 'Show the same item from the rear, preserving its materials and shape.' : examples[mode])}>Use example</button>
+      <button type="button" disabled={busy || reading} className="text-xs text-brand-300" onClick={() => update(editing ? 'Show the same item from the rear, preserving its materials and shape.' : examples[mode])}>Use example</button>
     </div>
     <textarea id="image-prompt" rows={3} maxLength={400} disabled={busy || reading} value={prompt}
       onChange={event => update(event.target.value)} placeholder={editing ? 'Change the upholstery to violet' : examples[mode]}
-      className="block w-full resize-none rounded-lg border border-slate-600 bg-slate-950 p-3 focus:border-blue-400" />
+      className="block w-full resize-none rounded-lg border border-slate-600 bg-slate-950 p-3 focus:border-brand-400" />
     <p className="text-xs text-slate-400">{editing ? 'FLUX.2 Klein · Apply change sends a resized copy and your prompt to Cloudflare. Avoid private photos. Unseen details are estimated.' : 'FLUX.1 Schnell · New image from text. Download to keep it.'}</p>
     {busy ? <button type="button" className="w-full rounded-lg bg-slate-700 p-2" onClick={() => {
       active.current?.abort()
       active.current = null
       setBusy(false)
     }}>{retry ? 'Retrying once (uses another request)…' : 'Generating…'} Cancel</button> :
-      <button disabled={reading || !prompt.trim()} className="w-full rounded-lg bg-blue-600 p-2 font-medium text-white hover:bg-blue-500 disabled:opacity-40">
+      <button disabled={reading || !prompt.trim()} className="w-full rounded-lg bg-brand-500 p-2 font-medium text-ink hover:bg-brand-400 disabled:opacity-40">
         {editing ? 'Apply change' : image?.prompt === prompt && image.mode === mode ? 'Regenerate' : 'Generate image'}
       </button>}
     {error && <p role="alert" className="text-amber-300">{error}</p>}
     {image && <div className="flex flex-wrap items-center gap-2">
       {history.map((entry,i)=><button type="button" key={i} disabled={busy || reading} onClick={()=>{choose(i);edit(true);setChange("");setMode(entry.mode);setError('')}}
-        className={i===chosen?'ring-2 ring-blue-400 rounded':'rounded'} aria-label={'Select image '+(i+1)}>
+        className={i===chosen?'ring-2 ring-brand-400 rounded':'rounded'} aria-label={'Select image '+(i+1)}>
         <img className="size-10 rounded object-cover" alt="" src={entry.url} /></button>)}
-      {!editing && <button type="button" disabled={busy || reading} className="text-blue-300 text-xs" onClick={()=>{setMode(image.mode);edit(true);setError('')}}>Edit selected image</button>}
+      {!editing && <button type="button" disabled={busy || reading} className="text-brand-300 text-xs" onClick={()=>{setMode(image.mode);edit(true);setError('')}}>Edit selected image</button>}
     </div>}
     {image && <figure className="space-y-2">
       <figcaption className="flex justify-between text-xs">
         <span>{image.mode === 'room' ? 'Room' : 'Furniture'} · {image.dimensions}</span>
-        <a className="text-blue-300 underline" href={image.url} download={image.filename}>Download image</a>
+        <a className="text-brand-300 underline" href={image.url} download={image.filename}>Download image</a>
       </figcaption>
       <img className="mx-auto max-h-[35dvh] rounded-lg object-contain" src={image.url} alt={image.prompt} />
     </figure>}

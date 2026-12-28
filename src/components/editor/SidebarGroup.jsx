@@ -21,7 +21,7 @@ const SidebarGroup = ({ icon, title, children }) => {
           // move anything. "group" lets the icon lift when the row is hovered.
           'group flex w-full items-center gap-3 rounded border px-3 py-1.5 ' +
           (open
-            ? 'border-slate-700 bg-slate-800 text-blue-300'
+            ? 'border-slate-700 bg-slate-800 text-brand-300'
             : 'border-transparent text-slate-400 hover:text-white')
         }
       >

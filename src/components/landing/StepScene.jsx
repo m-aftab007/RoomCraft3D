@@ -58,7 +58,7 @@ const Grid = memo(function Grid() {
           <polyline
             key={line.from.join() + line.to.join()}
             points={toPoints([[...line.from, 0], [...line.to, 0]])}
-            stroke="#94a3b8"
+            stroke="#9ab1a7"
             strokeWidth="1"
             strokeDasharray={line.dotted ? '2 4' : undefined}
             opacity={line.dotted ? 0.5 : 0.8}
@@ -118,13 +118,13 @@ const StepScene = ({ stage, p }) => {
     <svg viewBox="0 0 600 420" className="h-full w-full" aria-hidden="true">
       <Grid />
 
-      <polygon points={toPoints(room.floor.map((point) => [...point, 0]))} fill="#f59e0b" opacity={floorOpacity} />
+      <polygon points={toPoints(room.floor.map((point) => [...point, 0]))} fill="#e9a83f" opacity={floorOpacity} />
 
       {/* the outline, a wide soft band with a thin line on top */}
       {trace.length > 1 && (
         <g opacity={outlineOpacity} fill="none" strokeLinecap="round" strokeLinejoin="round">
-          <polyline points={toPoints(trace.map((point) => [...point, 0]))} stroke="#3b82f6" strokeOpacity="0.25" strokeWidth="12" />
-          <polyline points={toPoints(trace.map((point) => [...point, 0]))} stroke="#1d4ed8" strokeWidth="2" />
+          <polyline points={toPoints(trace.map((point) => [...point, 0]))} stroke="#3a9c7e" strokeOpacity="0.25" strokeWidth="12" />
+          <polyline points={toPoints(trace.map((point) => [...point, 0]))} stroke="#1f6b55" strokeWidth="2" />
         </g>
       )}
 
@@ -134,8 +134,8 @@ const StepScene = ({ stage, p }) => {
           <polygon
             key={opening.wall + '-' + opening.from}
             points={openingFace(room.walls[opening.wall], opening)}
-            fill={opening.kind === 'door' ? '#1e293b' : '#bae6fd'}
-            stroke="#eff6ff"
+            fill={opening.kind === 'door' ? '#172823' : '#bfe6dc'}
+            stroke="#f1f7f4"
             strokeWidth="1.5"
             opacity={openings}
           />
@@ -158,9 +158,9 @@ const StepScene = ({ stage, p }) => {
           const pop = easeOutBack(progress(drawn, corners[i], 0.4))
           if (pop <= 0) return null
           const [sx, sy] = iso(...wall.a)
-          return <circle key={i} cx={sx} cy={sy} r={5 * pop} fill="#fff" stroke="#2563eb" strokeWidth="2" />
+          return <circle key={i} cx={sx} cy={sy} r={5 * pop} fill="#fff" stroke="#2b8268" strokeWidth="2" />
         })}
-        {drawing && <circle cx={iso(...pen)[0]} cy={iso(...pen)[1]} r="4" fill="#1d4ed8" />}
+        {drawing && <circle cx={iso(...pen)[0]} cy={iso(...pen)[1]} r="4" fill="#1f6b55" />}
       </g>
 
       {/* the length of every wall, just outside it, once the outline is done */}
@@ -172,8 +172,8 @@ const StepScene = ({ stage, p }) => {
         const width = text.length * 7 + 14
         return (
           <g key={i} opacity={shown} transform={`translate(${sx} ${sy}) scale(${0.6 + 0.4 * easeOutBack(shown)})`}>
-            <rect x={-width / 2} y="-11" width={width} height="22" rx="11" fill="#fff" stroke="#3b82f6" />
-            <text textAnchor="middle" dy="4" fontSize="12" fill="#1e3a8a">
+            <rect x={-width / 2} y="-11" width={width} height="22" rx="11" fill="#fff" stroke="#3a9c7e" />
+            <text textAnchor="middle" dy="4" fontSize="12" fill="#123f33">
               {text}
             </text>
           </g>

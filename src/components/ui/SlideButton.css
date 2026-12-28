@@ -1,9 +1,10 @@
 /* From Uiverse.io by adamgiebl - https://uiverse.io/adamgiebl/pink-chicken-70
    MIT License, Copyright (c) adamgiebl (Adam Giebl)
 
-   The look of SlideButton.jsx. The button looks black; on hover the black
-   slides off to the right on a slant and shows the purple gradient under
-   it. Colours and timing are the original's. Added for this site:
+   The look of SlideButton.jsx. The button looks dark; on hover the dark
+   cover slides off to the right on a slant and shows the brass under it.
+   The timing is the original's, the colours are the site's. Added for this
+   site:
      - slide-button--small: 14px instead of 18px, to fit the page headers;
        every size is in em, so the whole button shrinks with it
      - slide-button--wide: fills its row, with the text in the middle
@@ -21,8 +22,8 @@
   border-radius: 0.8em;
   cursor: pointer;
   border: none;
-  background: linear-gradient(to right, #8e2de2, #4a00e0);
-  color: ghostwhite;
+  background: var(--brass);
+  color: #f5f9f7;
   overflow: hidden;
 }
 
@@ -41,22 +42,28 @@
   padding: 0.8em 1.2em 0.8em 1.05em;
 }
 
-/* the black cover that slides away */
+/* the dark cover that slides away */
 .slide-button::before {
   content: '';
   position: absolute;
-  top: 0;
-  left: -10%;
-  width: 120%;
-  height: 100%;
+  /* a pixel more than the button, or a brass line shows at its edge */
+  top: -1px;
+  left: -12%;
+  width: 124%;
+  height: calc(100% + 2px);
   z-index: 0;
-  background: #000;
+  background: #172823;
   transform: skew(30deg);
   transition: transform 0.4s cubic-bezier(0.3, 1, 0.8, 1);
 }
 
 .slide-button:hover::before {
   transform: translate3d(100%, 0, 0);
+}
+
+/* dark text once the brass shows */
+.slide-button:hover .slide-button__label {
+  color: var(--color-ink);
 }
 
 .slide-button:active {

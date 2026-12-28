@@ -3,7 +3,7 @@
    The heading fades up once when the section scrolls into view (the class
    "is-visible" is put on the section). The cards are tilted and faded from
    the JSX, by how far they are from the middle of the screen, so here they
-   only get their look: a large see-through card with a soft blue tint,
+   only get their look: a large see-through card with a soft green tint,
    the text on the left and the room picture filling the right. */
 
 /* ---------- the heading fades up ---------- */
@@ -52,11 +52,11 @@
   overflow: hidden;
   border-radius: 28px;
   border: 1px solid rgb(255 255 255 / 0.9);
-  background: linear-gradient(135deg, rgb(219 234 254 / 0.6), rgb(255 255 255 / 0.3) 55%, rgb(191 219 254 / 0.45));
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.4) 55%, rgb(207 225 214 / 0.55));
   backdrop-filter: blur(6px);
   box-shadow:
-    0 2px 4px 0 rgba(136, 144, 195, 0.15),
-    0 24px 60px -12px rgba(37, 44, 97, 0.18);
+    0 2px 4px 0 rgba(31, 48, 41, 0.06),
+    0 24px 60px -12px rgba(31, 48, 41, 0.18);
   transform-origin: 50% 50%;
   will-change: transform;
 }

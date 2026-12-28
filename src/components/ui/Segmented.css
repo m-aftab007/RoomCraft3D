@@ -1,7 +1,7 @@
-/* The look of Segmented.jsx: a track with equal parts and a blue to indigo
+/* The look of Segmented.jsx: a track with equal parts and a brass
    pill that slides to the chosen part. The track's colours come from the
-   theme (the slate variables, see index.css), the pill is the site's
-   gradient in both themes. */
+   theme (the slate variables, see index.css), the pill is
+   brass in both themes. */
 
 .segmented {
   position: relative;
@@ -20,10 +20,10 @@
   left: 3px;
   width: calc((100% - 6px) / var(--count));
   border-radius: 0.6rem;
-  background: linear-gradient(90deg, #2563eb, #4f46e5);
+  background: var(--brass);
   box-shadow:
-    0 6px 16px -6px rgb(59 130 246 / 0.7),
-    inset 0 1px 0 rgb(255 255 255 / 0.2);
+    0 6px 16px -6px var(--brass-shadow),
+    inset 0 1px 0 rgb(255 255 255 / 0.45);
   transition: transform 0.4s cubic-bezier(0.65, 0, 0.35, 1);
 }
 
@@ -47,14 +47,13 @@
   color: var(--color-slate-100);
 }
 
-/* white on the blue pill in both themes (the light theme turns the
-   "white" variable navy, so the colour is written out) */
+/* dark on the brass pill in both themes */
 .segmented-option[aria-pressed='true'] {
-  color: #fff;
+  color: var(--color-ink);
 }
 
 .segmented-option:focus-visible {
-  outline: 2px solid #60a5fa;
+  outline: 2px solid var(--color-brand-400);
   outline-offset: 2px;
 }
 

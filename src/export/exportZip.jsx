@@ -27,7 +27,7 @@ const roomPhoto = (design) => {
   if (design.walls.length === 0 && design.furniture.length === 0) return null
   return renderRoom(design, {
     ...PHOTO,
-    background: '#eef2f7',
+    background: '#eef2ec',
     aim: aimPhotoCamera,
     // no ground around the room, and no walls hiding what is inside it
     tightFloor: true,

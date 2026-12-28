@@ -4,7 +4,7 @@
 // The picture is a Lottie animation (a JSON file from LottieFiles) in
 // public/animations/error-404.json, played with lottie-web like the avatar
 // (UserAvatar.jsx). It is drawn for a light background, so it sits on a pale
-// mist circle that works in both themes. People who ask for less motion get
+// sage circle that works in both themes. People who ask for less motion get
 // its first frame, standing still.
 
 import { useEffect, useRef } from 'react'
@@ -65,10 +65,10 @@ const NotFoundPage = () => {
         <div
           ref={boxRef}
           aria-hidden="true"
-          className="h-64 w-64 overflow-hidden rounded-full bg-[#e8eef7] shadow-[0_20px_60px_-20px_rgb(37_99_235/0.45)] ring-1 ring-slate-700 sm:h-80 sm:w-80"
+          className="h-64 w-64 overflow-hidden rounded-full bg-[#eef2ec] shadow-[0_20px_60px_-20px_rgb(224_156_51/0.4)] ring-1 ring-slate-700 sm:h-80 sm:w-80"
         />
 
-        <p className="mt-8 text-sm font-semibold tracking-widest text-blue-400">ERROR 404</p>
+        <p className="mt-8 text-sm font-semibold tracking-widest text-brand-400">ERROR 404</p>
         <h1 className="mt-2 text-3xl font-bold md:text-4xl">This page doesn't exist</h1>
         <p className="mt-3 max-w-md text-slate-400">
           The address may be mistyped, or the page has moved. Your projects are safe.
@@ -77,7 +77,7 @@ const NotFoundPage = () => {
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link
             to="/"
-            className="rounded-lg bg-linear-to-r from-blue-600 to-indigo-600 px-5 py-2.5 font-semibold text-[#fff]"
+            className="rounded-lg bg-brand-500 px-5 py-2.5 font-semibold text-ink"
           >
             Go to home
           </Link>

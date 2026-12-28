@@ -1,8 +1,8 @@
 /* From Uiverse.io by andrew-demchenk0 - https://uiverse.io/andrew-demchenk0/honest-stingray-90
    MIT License, Copyright (c) andrew-demchenk0 (A)
 
-   The look of the theme switch in AnimatedThemeToggler.jsx. Same colours
-   and animations as the original, with every size at three quarters of it
+   The look of the theme switch in AnimatedThemeToggler.jsx. Same
+   animations as the original, in the site's colours, with every size at three quarters of it
    so it fits the top bars (64 x 34 px became 48 x 26 px). The class names
    start with "theme-switch" so they cannot clash with other styles.
 
@@ -34,7 +34,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: #73c0fc;
+  background-color: #a9d3c4;
   transition: 0.4s;
   border-radius: 22px;
 }
@@ -49,7 +49,7 @@
   left: 2px;
   bottom: 2px;
   z-index: 2;
-  background-color: #e8e8e8;
+  background-color: #f5f9f7;
   transition: 0.4s;
 }
 
@@ -64,7 +64,7 @@
 }
 
 .theme-switch__moon svg {
-  fill: #73c0fc;
+  fill: #a9d3c4;
   position: absolute;
   top: 4px;
   left: 4px;
@@ -99,11 +99,11 @@
 }
 
 .theme-switch__input:checked + .theme-switch__slider {
-  background-color: #183153;
+  background-color: #233a33;
 }
 
 .theme-switch__input:focus + .theme-switch__slider {
-  box-shadow: 0 0 1px #183153;
+  box-shadow: 0 0 1px #233a33;
 }
 
 .theme-switch__input:checked + .theme-switch__slider::before {

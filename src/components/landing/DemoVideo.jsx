@@ -23,7 +23,7 @@ const DemoVideo = ({ open, onClose }) => {
         // a video-sized frame, so the popup keeps its shape until the
         // video is added
         <div className="app-backdrop mt-4 flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-xl border border-slate-700 text-center">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-linear-to-r from-blue-600 to-indigo-600 text-[#fff]">
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-500 text-ink">
             <Icon name="play" className="h-6 w-6" />
           </span>
           <p className="font-semibold text-white">The demo video is on its way</p>

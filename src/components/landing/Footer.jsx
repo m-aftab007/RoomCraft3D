@@ -89,11 +89,11 @@ const Footer = () => {
             <div className="footer-logo inline-block">
               <Logo />
             </div>
-            <p className="mt-4 max-w-xs text-[#8DA0C8]">Design rooms in 3D, right in your browser.</p>
+            <p className="mt-4 max-w-xs text-slate-400">Design rooms in 3D, right in your browser.</p>
 
             <div className="footer-about mt-6">
               <p className="text-xs font-semibold tracking-widest text-white uppercase">About the project</p>
-              <p className="mt-2 text-sm text-[#8DA0C8]">
+              <p className="mt-2 text-sm text-slate-400">
                 Final Year Project · Department of Computer Science · University of Mianwali
               </p>
             </div>
@@ -123,7 +123,7 @@ const Footer = () => {
         </div>
 
         <div
-          className="footer-rise mt-14 flex flex-col gap-3 border-t border-[#1D2B4D] pt-6 text-sm text-[#8DA0C8] md:flex-row md:items-center md:justify-between"
+          className="footer-rise mt-14 flex flex-col gap-3 border-t border-slate-800 pt-6 text-sm text-slate-400 md:flex-row md:items-center md:justify-between"
           style={{ '--delay': '0.36s' }}
         >
           <p>

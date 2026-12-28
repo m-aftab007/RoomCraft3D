@@ -29,7 +29,7 @@ const FurnitureList = () => {
 
   return (
     <div>
-      <label className="mb-2 flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-950/40 px-3 transition focus-within:border-blue-500">
+      <label className="mb-2 flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-950/40 px-3 transition focus-within:border-brand-500">
         <Icon name="search" className="h-4 w-4 shrink-0 text-slate-500" />
         <input
           type="search"

@@ -36,7 +36,7 @@ const SidebarPanel = ({ headerButton }) => {
           onClick={headerButton.onClick}
           className={
             'group relative rounded-md p-0.5 transition-colors ' +
-            (headerButton.icon === 'pin' ? 'hover:bg-red-500/15' : 'hover:bg-blue-500/15')
+            (headerButton.icon === 'pin' ? 'hover:bg-red-500/15' : 'hover:bg-brand-500/15')
           }
         >
           <Icon3D name={headerButton.icon} className="h-6 w-6" />
@@ -60,7 +60,7 @@ const SidebarPanel = ({ headerButton }) => {
                 // chosen tool gets a thin ring and a soft blue glow
                 'group flex w-full items-center gap-3 rounded-lg px-3 py-1.5 text-sm transition-colors ' +
                 (tool === item.id
-                  ? 'bg-blue-500/15 text-blue-300 shadow-[0_0_18px_rgba(80,140,255,0.25)] ring-1 ring-blue-500/40'
+                  ? 'bg-brand-500/15 text-brand-300 shadow-[0_0_18px_rgba(224,156,51,0.22)] ring-1 ring-brand-500/40'
                   : 'text-slate-400 hover:bg-slate-800/60 hover:text-white')
               }
             >

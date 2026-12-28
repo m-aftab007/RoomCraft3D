@@ -125,13 +125,13 @@ const Features = () => {
               ))}
             </div>
 
-            {/* one dot per pair; the one in front is long and blue */}
+            {/* one dot per pair; the one in front is long and brass */}
             <div className="mt-10 flex justify-center gap-2" aria-hidden="true">
               {pairs.map((pair, i) => (
                 <span
                   key={pair[0].title}
                   className={
-                    'h-2 rounded-full transition-all duration-300 ' + (i === current ? 'w-8 bg-blue-500' : 'w-2 bg-slate-300')
+                    'h-2 rounded-full transition-all duration-300 ' + (i === current ? 'w-8 bg-brand-500' : 'w-2 bg-slate-300')
                   }
                 />
               ))}

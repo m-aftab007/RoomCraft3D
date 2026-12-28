@@ -25,13 +25,13 @@ const ROOM_NAMES = ['Living Room', 'Bedroom', 'Kitchen', 'Office', 'Bathroom']
 const chip = (on) =>
   'rounded-full border px-3 py-1 text-xs font-medium transition-colors ' +
   (on
-    ? 'border-blue-500/60 bg-blue-500/15 text-blue-300'
+    ? 'border-brand-500/60 bg-brand-500/15 text-brand-300'
     : 'border-slate-700 text-slate-400 hover:border-slate-600 hover:text-slate-100')
 
 const tile = (on) =>
   'group flex flex-1 flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-xs transition duration-200 ' +
   (on
-    ? 'border-blue-500/70 bg-blue-500/10 text-blue-300 shadow-[0_0_18px_rgba(80,140,255,0.2)]'
+    ? 'border-brand-500/70 bg-brand-500/10 text-brand-300 shadow-[0_0_18px_rgba(224,156,51,0.18)]'
     : 'border-slate-700 text-slate-400 hover:-translate-y-0.5 hover:border-slate-600 hover:text-slate-100')
 
 // The form itself. It is only mounted while the popup is open, so every

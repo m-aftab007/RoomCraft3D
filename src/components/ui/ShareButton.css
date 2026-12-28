@@ -2,7 +2,7 @@
    MIT License, Copyright (c) SalladShooter (SalladShooter)
 
    The look of ShareButton.jsx. A dark button that grows on hover while a
-   soft blue glow rises from its bottom edge. Colours, hover and timing are
+   soft glow rises from its bottom edge. Colours, hover and timing are
    the original's. Adapted for the editor's top bar:
      - font-size 14px instead of 1em (16px), the size of the other buttons
        there; every size is in em, so the whole button shrinks with it
@@ -12,7 +12,7 @@
        which would push the word onto its own line
      - the colours follow the site's theme instead of the original's
        #212121: the editor's raised surface and lines (the slate variables,
-       see index.css), with the same blue glow rising on hover
+       see index.css), with a brass glow rising on hover
    The class names start with "share-button" so they cannot clash. */
 
 .share-button {
@@ -29,17 +29,17 @@
   border-radius: 0.7em;
   outline: 0.07em solid var(--color-slate-700);
   border: 0;
-  box-shadow: 0 0.4em 1em -0.4em rgba(2, 6, 23, 0.35);
+  box-shadow: 0 0.4em 1em -0.4em rgba(3, 9, 7, 0.35);
   transition: all 0.3s ease-in-out;
   position: relative;
 }
 
 .share-button:hover {
   transform: scale(1.06);
-  box-shadow: 0 0.6em 1.4em -0.5em rgba(59, 130, 246, 0.45);
-  /* the blue glow at the bottom */
-  background: radial-gradient(circle at bottom, rgba(59, 130, 246, 0.45) 10%, var(--color-slate-800) 70%);
-  outline-color: rgba(59, 130, 246, 0.5);
+  box-shadow: 0 0.6em 1.4em -0.5em rgba(224, 156, 51, 0.4);
+  /* the brass glow at the bottom */
+  background: radial-gradient(circle at bottom, rgba(224, 156, 51, 0.38) 10%, var(--color-slate-800) 70%);
+  outline-color: rgba(224, 156, 51, 0.5);
 }
 
 .share-button__icon {

@@ -32,7 +32,7 @@ const Message = ({ icon, title, text }) => {
     // pointer-events-none lets the mouse go through the card to the canvas below
     <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
       <div className="max-w-md rounded-2xl border border-slate-700 bg-slate-900/80 px-10 py-8 text-center shadow-xl backdrop-blur">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-linear-to-br from-blue-600 to-indigo-500 text-white shadow-lg shadow-blue-500/30">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-linear-to-br from-brand-200 to-brand-500 text-ink shadow-lg shadow-brand-500/30">
           <Icon name={icon} className="h-6 w-6" />
         </div>
         <h2 className="mt-5 text-2xl font-semibold text-slate-100">{title}</h2>

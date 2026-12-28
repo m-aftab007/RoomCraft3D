@@ -54,7 +54,7 @@ const ShortcutsPanel = () => {
       >
         <div className="flex items-center justify-between">
           <h2 id="shortcuts-title" className="flex items-center gap-2 text-lg font-semibold text-slate-100">
-            <Icon name="keyboard" className="h-5 w-5 text-blue-400" />
+            <Icon name="keyboard" className="h-5 w-5 text-brand-400" />
             Keyboard shortcuts
           </h2>
           <button
@@ -94,7 +94,7 @@ const ShortcutsPanel = () => {
             type="checkbox"
             checked={!hintsHidden}
             onChange={(event) => setHintsHidden(!event.target.checked)}
-            className="h-4 w-4 accent-blue-500"
+            className="h-4 w-4 accent-brand-500"
           />
           Show the help line at the top of the work area
         </label>

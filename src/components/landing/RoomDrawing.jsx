@@ -167,7 +167,7 @@ const RoomDrawing = () => {
             <polyline
               key={line.from.join() + line.to.join()}
               points={toPoints([[...line.from, 0], [...line.to, 0]])}
-              stroke="#334155"
+              stroke="#2f4a41"
               strokeWidth="1"
               strokeDasharray={line.dotted ? '2 4' : undefined}
               opacity={line.dotted ? 0.5 : 0.8}
@@ -177,13 +177,13 @@ const RoomDrawing = () => {
 
         <g opacity={roomOpacity}>
           {/* the floor, amber like the logo, fades in as the walls rise */}
-          <polygon points={toPoints(room.floor.map((p) => [...p, 0]))} fill="#f59e0b" opacity={rise * 0.9} />
+          <polygon points={toPoints(room.floor.map((p) => [...p, 0]))} fill="#e9a83f" opacity={rise * 0.9} />
 
           {/* step 1: the outline, a wide soft band with a thin line on top */}
           {trace.length > 1 && (
             <g opacity={outlineOpacity} fill="none" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points={toPoints(trace.map((p) => [...p, 0]))} stroke="#3b82f6" strokeOpacity="0.3" strokeWidth="12" />
-              <polyline points={toPoints(trace.map((p) => [...p, 0]))} stroke="#dbeafe" strokeWidth="2" />
+              <polyline points={toPoints(trace.map((p) => [...p, 0]))} stroke="#3a9c7e" strokeOpacity="0.3" strokeWidth="12" />
+              <polyline points={toPoints(trace.map((p) => [...p, 0]))} stroke="#e4efe9" strokeWidth="2" />
             </g>
           )}
 
@@ -194,8 +194,8 @@ const RoomDrawing = () => {
               <polygon
                 key={opening.wall + '-' + opening.from}
                 points={openingFace(room.walls[opening.wall], opening)}
-                fill={opening.kind === 'door' ? '#1e293b' : '#bae6fd'}
-                stroke="#eff6ff"
+                fill={opening.kind === 'door' ? '#172823' : '#bfe6dc'}
+                stroke="#f1f7f4"
                 strokeWidth="1.5"
                 opacity={openingsIn}
               />
@@ -218,9 +218,9 @@ const RoomDrawing = () => {
               const pop = easeOutBack(progress(drawn, corners[i], 0.4))
               if (pop <= 0) return null
               const [sx, sy] = iso(...wall.a)
-              return <circle key={i} cx={sx} cy={sy} r={5 * pop} fill="#0f172a" stroke="#93c5fd" strokeWidth="2" />
+              return <circle key={i} cx={sx} cy={sy} r={5 * pop} fill="#0f1c18" stroke="#9addca" strokeWidth="2" />
             })}
-            {drawing && <circle cx={iso(...pen)[0]} cy={iso(...pen)[1]} r="4" fill="#dbeafe" />}
+            {drawing && <circle cx={iso(...pen)[0]} cy={iso(...pen)[1]} r="4" fill="#e4efe9" />}
           </g>
 
           {/* step 2: the length of every wall, just outside it */}
@@ -236,8 +236,8 @@ const RoomDrawing = () => {
                 opacity={p * (1 - labelsOut)}
                 transform={`translate(${sx} ${sy}) scale(${0.6 + 0.4 * easeOutBack(p)})`}
               >
-                <rect x={-width / 2} y="-11" width={width} height="22" rx="11" fill="#0f172a" stroke="#3b82f6" />
-                <text textAnchor="middle" dy="4" fontSize="12" fill="#dbeafe">
+                <rect x={-width / 2} y="-11" width={width} height="22" rx="11" fill="#0f1c18" stroke="#3a9c7e" />
+                <text textAnchor="middle" dy="4" fontSize="12" fill="#e4efe9">
                   {text}
                 </text>
               </g>
@@ -253,7 +253,7 @@ const RoomDrawing = () => {
             key={label}
             className={
               'rounded-full border px-3 py-1 transition-colors duration-300 ' +
-              (i === step ? 'border-blue-500 bg-blue-500/15 text-blue-300' : 'border-slate-800 text-slate-500')
+              (i === step ? 'border-brand-500 bg-brand-500/15 text-brand-300' : 'border-slate-800 text-slate-500')
             }
           >
             {label}

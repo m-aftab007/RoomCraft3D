@@ -30,7 +30,7 @@ const showSelection = (room, id) => {
   // seen even when a wall or the piece itself is in front of part of it
   const box = new THREE.LineSegments(
     edges,
-    new THREE.LineBasicMaterial({ color: '#3b82f6', depthTest: false })
+    new THREE.LineBasicMaterial({ color: '#ebb14f', depthTest: false })
   )
   box.renderOrder = 1
   box.position.y = height / 2 // a box is made around its middle, this stands it on the floor

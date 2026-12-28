@@ -17,15 +17,15 @@ function Report({ result }) {
           </div>)}
       </div>
       {note && <p className="mb-3 text-slate-300">{note}</p>}
-      {move && <div className="mb-3 rounded-lg border border-blue-500/40 bg-blue-500/10 p-3">
-        <h3 className="font-semibold text-blue-300">Suggested move</h3>
+      {move && <div className="mb-3 rounded-lg border border-brand-500/40 bg-brand-500/10 p-3">
+        <h3 className="font-semibold text-brand-300">Suggested move</h3>
         <p>{move} Recheck walking space after moving.</p>
       </div>}
       {issues.length ? <ul className="space-y-2">{issues.map(({title, advice, penalty},i) =>
         <li key={i} className="rounded-lg bg-slate-800 p-3">
           <div className="flex justify-between text-xs font-semibold">
             {penalty >= 15 ? <span className="text-rose-300">High priority</span> :
-              penalty >= 10 ? <span className="text-amber-300">Review</span> : <span className="text-blue-300">Tip</span>}
+              penalty >= 10 ? <span className="text-amber-300">Review</span> : <span className="text-brand-300">Tip</span>}
             {score != null && <span>−{penalty} pts</span>}
           </div>
           <p className="mt-1 font-medium">{title}</p>
@@ -52,7 +52,7 @@ export default function LayoutReview() {
   return (
     <>
       <Assistant review={check} />
-      <button type="button" onClick={check} className="rounded px-2 py-1 text-blue-300 hover:bg-slate-800">
+      <button type="button" onClick={check} className="rounded px-2 py-1 text-brand-300 hover:bg-slate-800">
         Check layout
       </button>
       <dialog ref={dialog} aria-labelledby="review-title" onKeyDown={event => event.stopPropagation()}

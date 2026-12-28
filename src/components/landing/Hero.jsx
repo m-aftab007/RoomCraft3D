@@ -15,8 +15,8 @@ const Hero = () => {
   return (
     <section className="bg-slate-950 text-white">
       {/* the glow only covers the headline area, not the strip at the bottom.
-          Its colour matches the blue-500 used for the buttons and headline. */}
-      <GlowCursor color="#5f8bff" intensity={1.3} trailWidth={3} linger={1.4} glow={1.2} clickBurst theme="dark">
+          Its colour matches the brass used for the buttons and headline. */}
+      <GlowCursor color="#ebb14f" intensity={1.3} trailWidth={3} linger={1.4} glow={1.2} clickBurst theme="dark">
         {/* Two columns from tablet size up: the text on the left, the room
             animation on the right. On phones the animation goes under the
             text, and the text is centred. */}
@@ -25,7 +25,7 @@ const Hero = () => {
             <h1 className="text-4xl leading-tight font-bold md:text-5xl">
               {/* nowrap keeps "in 3D." together when the headline wraps */}
               Design your room <span className="whitespace-nowrap">in 3D.</span>
-              <span className="block text-blue-500">Right in your browser.</span>
+              <span className="block text-brand-400">Right in your browser.</span>
             </h1>
             <p className="mx-auto mt-5 max-w-md text-slate-400 md:mx-0">
               Draw your floor plan, drag in furniture, and switch between 2D and 3D instantly. Built for precise spatial

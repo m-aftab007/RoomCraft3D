@@ -12,19 +12,19 @@
      - while saving it is greyed out and the hover is switched off, so
        "Saving..." stays readable under the mouse
      - it is the main button of the bar, so instead of the original's dark
-       grey it has the site's blue to indigo gradient (the landing page's
-       call to action), getting deeper on hover
+       grey it has the site's brass (the landing page's call to action),
+       getting lighter on hover
    The class names start with "save-button" so they cannot clash. */
 
 .save-button {
   font-family: inherit;
   font-size: 14px;
-  background: linear-gradient(90deg, #2563eb, #4f46e5);
-  color: white;
-  fill: rgb(219, 234, 254);
+  background: var(--brass);
+  color: var(--color-ink);
+  fill: var(--color-ink);
   box-shadow:
-    0 8px 20px -8px rgba(59, 130, 246, 0.7),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    0 8px 20px -8px var(--brass-shadow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
   padding: 0.7em 1em;
   padding-left: 0.9em;
   display: flex;
@@ -50,7 +50,7 @@
 }
 
 .save-button:hover {
-  background: linear-gradient(90deg, #1d4ed8, #4338ca);
+  background: var(--brass-lit);
 }
 
 .save-button:hover .save-button__wrapper {
@@ -60,7 +60,7 @@
 
 .save-button:hover .save-button__icon {
   transform: translateX(1.2em) scale(1.1);
-  fill: #fff;
+  fill: var(--color-ink);
 }
 
 .save-button:hover .save-button__label {

@@ -72,7 +72,7 @@ export default function ImportModel({ close }) {
   return <div className="space-y-3 overflow-auto p-4">
     <p className="text-xs text-slate-400">Self-contained GLB up to 12 MB. Files stay in this browser. Shared designs need the same file reimported on the other device.</p>
     <input type="file" disabled={busy} accept=".glb" aria-label="Choose GLB" onChange={pick}
-      className="w-full text-xs file:mr-3 file:rounded-lg file:bg-blue-600 file:px-4 file:py-2 file:text-sm file:text-white" />
+      className="w-full text-xs file:mr-3 file:rounded-lg file:bg-brand-500 file:px-4 file:py-2 file:text-sm file:text-ink" />
     {status && <p role="status" className="text-amber-300">{status}</p>}
     {item && <>
       <Preview key={item.model} item={item} />
@@ -80,7 +80,7 @@ export default function ImportModel({ close }) {
       <label>Width (ft) <input type="number" step="0.01" min="0.02" value={width} onChange={e=>setWidth(e.target.value)}
         className="ml-2 w-24 rounded border border-slate-600 bg-slate-950 p-2" /></label>
       <p className="text-xs">{valid ? 'Depth ' + formatLength(depth) + ' · Height ' + formatLength(height) : 'Adjust width to keep all dimensions between 0.5 cm and 12 m.'}</p>
-      <button disabled={!valid} onClick={place} className="w-full rounded-lg bg-blue-600 p-2 text-white disabled:opacity-40">Place on 2D plan</button>
+      <button disabled={!valid} onClick={place} className="w-full rounded-lg bg-brand-500 p-2 font-medium text-ink disabled:opacity-40">Place on 2D plan</button>
     </>}
   </div>
 }

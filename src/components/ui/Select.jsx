@@ -31,7 +31,7 @@ const SelectValue = ({ className = '', ...props }) => (
 const SelectTrigger = ({ className = '', children, ...props }) => (
   <SelectPrimitive.Trigger
     className={
-      'flex h-9 w-full items-center justify-between gap-2 rounded-md border border-slate-700 bg-slate-950 px-2.5 text-sm text-slate-200 outline-none hover:border-slate-500 focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/40 ' +
+      'flex h-9 w-full items-center justify-between gap-2 rounded-md border border-slate-700 bg-slate-950 px-2.5 text-sm text-slate-200 outline-none hover:border-slate-500 focus-visible:border-brand-500 focus-visible:ring-2 focus-visible:ring-brand-500/40 ' +
       className
     }
     {...props}
@@ -77,7 +77,7 @@ const SelectItem = ({ className = '', children, ...props }) => (
     {...props}
   >
     <SelectPrimitive.ItemText className="flex-1 whitespace-nowrap">{children}</SelectPrimitive.ItemText>
-    <SelectPrimitive.ItemIndicator className="absolute right-2 flex items-center text-blue-300">
+    <SelectPrimitive.ItemIndicator className="absolute right-2 flex items-center text-brand-300">
       <Icon name="check" className="h-4 w-4" />
     </SelectPrimitive.ItemIndicator>
   </SelectPrimitive.Item>

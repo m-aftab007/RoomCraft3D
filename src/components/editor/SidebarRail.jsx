@@ -23,7 +23,7 @@ const SidebarRail = () => {
           key={item.id}
           className={
             'rounded-lg p-1.5 ' +
-            (tool === item.id ? 'bg-blue-500/15 ring-1 ring-blue-500/40' : '')
+            (tool === item.id ? 'bg-brand-500/15 ring-1 ring-brand-500/40' : '')
           }
         >
           {/* small: the strip is narrow, so the fine lines are left out */}

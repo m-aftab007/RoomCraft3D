@@ -39,7 +39,7 @@ const ColorRow = ({ label, colors, value, onChange }) => {
             style={{ backgroundColor: item.color }}
             className={
               'h-6 w-6 rounded-full border-2 ' +
-              (item.color === value ? 'border-blue-400' : 'border-slate-700 hover:border-slate-400')
+              (item.color === value ? 'border-brand-400' : 'border-slate-700 hover:border-slate-400')
             }
           />
         ))}

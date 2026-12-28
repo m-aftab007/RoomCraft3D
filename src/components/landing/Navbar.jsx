@@ -5,7 +5,7 @@
 // a router Link, which opens the log in popup without reloading the site.
 //
 // There is one link for every section the page has, and no others. The
-// link of the section being read is blue with an underline; the underline
+// link of the section being read is brass with an underline; the underline
 // grows out from the middle as the reader scrolls into a new section
 // (useScrollSpy.jsx works out which one).
 
@@ -42,14 +42,14 @@ const Navbar = () => {
                 aria-current={i === active ? 'true' : undefined}
                 className={
                   'relative pb-1 font-medium transition-colors duration-300 ' +
-                  (i === active ? 'text-blue-500' : 'text-slate-400 hover:text-white')
+                  (i === active ? 'text-brand-300' : 'text-slate-400 hover:text-white')
                 }
               >
                 {link.label}
                 {/* the underline, grown to full width on the open section */}
                 <span
                   className={
-                    'absolute inset-x-0 -bottom-0.5 h-0.5 rounded-full bg-blue-500 transition-transform duration-300 ' +
+                    'absolute inset-x-0 -bottom-0.5 h-0.5 rounded-full bg-brand-400 transition-transform duration-300 ' +
                     (i === active ? 'scale-x-100' : 'scale-x-0')
                   }
                 />

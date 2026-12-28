@@ -89,10 +89,10 @@ export const Wall = ({ wall, height }) => (
   <g>
     <polygon
       points={wallFace(wall, height)}
-      fill={wall.alongX ? '#60a5fa' : '#2563eb'}
-      stroke="#1e3a8a"
+      fill={wall.alongX ? '#63bd9f' : '#2b8268'}
+      stroke="#123f33"
       strokeWidth="1"
     />
-    <polyline points={toPoints([[...wall.a, height], [...wall.b, height]])} stroke="#bfdbfe" strokeWidth="2" />
+    <polyline points={toPoints([[...wall.a, height], [...wall.b, height]])} stroke="#cfe6dc" strokeWidth="2" />
   </g>
 )

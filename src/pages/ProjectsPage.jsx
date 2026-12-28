@@ -228,7 +228,7 @@ const ProjectsPage = () => {
 
         {projects.length >= TOOLS_FROM && (
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <label className="flex min-w-60 flex-1 items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3 transition focus-within:border-blue-500 focus-within:shadow-[0_0_0_4px_rgba(59,130,246,0.16)] sm:max-w-xs">
+            <label className="flex min-w-60 flex-1 items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3 transition focus-within:border-brand-500 focus-within:shadow-[0_0_0_4px_rgba(224,156,51,0.18)] sm:max-w-xs">
               <Icon name="search" className="h-4 w-4 shrink-0 text-slate-500" />
               <input
                 type="search"

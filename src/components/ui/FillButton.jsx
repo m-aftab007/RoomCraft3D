@@ -1,9 +1,10 @@
 // From Uiverse.io by Mubashir222 - https://uiverse.io/Mubashir222/fuzzy-owl-53
 // MIT License, Copyright (c) Mubashir222 (Mubashir Iftikhar)
 //
-// A dark button with two soft white curves on its sides. On hover an orange
+// A dark button with two soft white curves on its sides. On hover a deep brass
 // circle grows from the centre and fills the button. Same classes as the
 // Uiverse original; only these are adapted:
+//   - the colours are the site's (ink green and brass)
 //   - with `href` it is a link (<a>); with `onClick` instead it is a
 //     <button>, for opening something on the page. The text is passed in
 //     as children
@@ -17,10 +18,10 @@ const FillButton = ({ href, onClick, children }) => {
       href={href}
       type={href ? undefined : 'button'}
       onClick={onClick}
-      className="group relative cursor-pointer inline-flex items-center justify-center overflow-hidden rounded-md bg-gray-800 px-8 py-2.5 tracking-tighter text-white"
+      className="group relative cursor-pointer inline-flex items-center justify-center overflow-hidden rounded-md bg-slate-800 px-8 py-2.5 tracking-tighter text-white"
     >
-      {/* the orange circle that grows on hover */}
-      <span className="absolute h-0 w-0 rounded-full bg-orange-600 transition-all duration-500 ease-out group-hover:h-56 group-hover:w-56" />
+      {/* the brass circle that grows on hover */}
+      <span className="absolute h-0 w-0 rounded-full bg-brand-700 transition-all duration-500 ease-out group-hover:h-56 group-hover:w-56" />
 
       {/* faint curve on the left */}
       <span className="absolute bottom-0 left-0 -ml-2 h-full">
@@ -51,7 +52,7 @@ const FillButton = ({ href, onClick, children }) => {
       </span>
 
       {/* light sheen towards the bottom edge */}
-      <span className="absolute inset-0 -mt-1 h-full w-full rounded-lg bg-linear-to-b from-transparent via-transparent to-gray-200 opacity-30" />
+      <span className="absolute inset-0 -mt-1 h-full w-full rounded-lg bg-linear-to-b from-transparent via-transparent to-slate-200 opacity-20" />
 
       <span className="relative flex items-center gap-2 text-base font-semibold">{children}</span>
     </Tag>

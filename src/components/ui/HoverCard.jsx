@@ -27,7 +27,7 @@ export const HoverCardTrigger = ({ className = '', ...props }) => (
     openOnHover
     delay={200}
     closeDelay={150}
-    className={'cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ' + className}
+    className={'cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ' + className}
     {...props}
   />
 )

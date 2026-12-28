@@ -11,9 +11,9 @@
   width: 3rem;
   height: 3rem;
   border-radius: 9999px;
-  background: #060b1d;
+  background: var(--color-slate-950);
   color: white;
-  box-shadow: 0 10px 25px rgb(6 11 29 / 0.35);
+  box-shadow: 0 10px 25px rgb(6 14 11 / 0.35);
   cursor: pointer;
   opacity: 0;
   pointer-events: none;
@@ -31,11 +31,11 @@
 }
 
 .back-to-top:hover {
-  box-shadow: 0 12px 30px rgb(59 130 246 / 0.45);
+  box-shadow: 0 12px 30px rgb(224 156 51 / 0.4);
 }
 
 .back-to-top:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--color-brand-500);
   outline-offset: 3px;
 }
 
@@ -53,11 +53,11 @@
 }
 
 .back-to-top-track {
-  stroke: #1d2b4d;
+  stroke: var(--color-slate-700);
 }
 
 .back-to-top-fill {
-  stroke: #3b82f6;
+  stroke: var(--color-brand-500);
   stroke-linecap: round;
   stroke-dashoffset: var(--left, 0);
 }

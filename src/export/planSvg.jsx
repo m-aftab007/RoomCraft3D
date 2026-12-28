@@ -22,12 +22,12 @@ const BAR = 5 // feet, the length of the scale bar
 
 const COLOURS = {
   paper: '#ffffff',
-  grid: '#e2e8f0',
-  wall: '#0f172a',
-  opening: '#0284c7',
-  furniture: '#64748b',
-  furnitureFill: '#f8fafc',
-  text: '#334155',
+  grid: '#dfe7e1',
+  wall: '#13211c',
+  opening: '#0e7c86',
+  furniture: '#64796f',
+  furnitureFill: '#f8fbf8',
+  text: '#32453c',
 }
 
 // text in SVG must not contain & < > or quotes as they are

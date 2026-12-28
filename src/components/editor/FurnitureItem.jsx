@@ -32,7 +32,7 @@ const FurnitureItem = ({ item }) => {
       onDragStart={() => setHoverRow(null)}
       className={
         'flex cursor-pointer items-center justify-between gap-3 rounded px-3 py-1.5 text-sm ' +
-        (active ? 'bg-blue-500/15 text-blue-300' : 'text-slate-300 hover:bg-slate-800')
+        (active ? 'bg-brand-500/15 text-brand-300' : 'text-slate-300 hover:bg-slate-800')
       }
     >
       {item.name}

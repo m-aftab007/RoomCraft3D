@@ -6,10 +6,89 @@
    used while the web font is still loading. */
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  /* Headings: Archivo, a wide sans with the look of drawing-office
+     lettering. It is set for h1 to h3 below; anywhere else use font-display. */
+  --font-display: "Archivo Variable", "Inter", ui-sans-serif, sans-serif;
+
+  /* ---------- the colours of the whole site ----------
+     Three families, taken from the rooms we draw:
+       slate   ink green, for backgrounds, lines and text. Tailwind's own
+               slate is a cold blue-grey; this scale replaces it, so every
+               bg-slate-900 or text-slate-400 follows from here.
+       brand   brass, for whatever can be pressed or is chosen.
+       jade    the building itself: walls in the logo and in the drawings.
+     Text on brass is always ink (text-ink): white on brass is too weak. */
+  --color-slate-50: #f5f9f7;
+  --color-slate-100: #eaf1ed;
+  --color-slate-200: #d9e4de;
+  --color-slate-300: #bfcfc7;
+  --color-slate-400: #9ab1a7;
+  --color-slate-500: #718e83;
+  --color-slate-600: #3a574d;
+  --color-slate-700: #233a33;
+  --color-slate-800: #172823;
+  --color-slate-900: #0f1c18;
+  --color-slate-950: #0a1411;
+
+  --color-brand-50: #fdf7ea;
+  --color-brand-100: #faebc9;
+  --color-brand-200: #f5d898;
+  --color-brand-300: #f0c36d;
+  --color-brand-400: #ebb14f;
+  --color-brand-500: #e09c33;
+  --color-brand-600: #bf7e1f;
+  --color-brand-700: #8f5b14;
+  --color-brand-800: #6b4412;
+  --color-brand-900: #4a3010;
+  --color-brand-950: #2a1b08;
+
+  --color-jade-200: #bfe6dc;
+  --color-jade-300: #9addca;
+  --color-jade-400: #63bd9f;
+  --color-jade-500: #3a9c7e;
+  --color-jade-700: #1f6b55;
+  --color-jade-900: #123f33;
+
+  /* dark text on brass */
+  --color-ink: #1b1206;
   /* the background of the light sections of the landing page, used as
-     bg-page. A soft mist blue, a shade deeper than the cards, so they
-     stand out clearly. Change it here to change every light section. */
-  --color-page: #e8eef7;
+     bg-page: a pale sage, a shade deeper than the cards, so they stand
+     out clearly. Change it here to change every light section. */
+  --color-page: #e9efe9;
+}
+
+/* The site used to be blue. A class such as bg-blue-500 that is still
+   written somewhere (or arrives with someone's branch) shows the brand
+   colour, so the pages never end up in two colours. "inline" makes it
+   follow the theme changes further down. */
+@theme inline {
+  --color-blue-100: var(--color-brand-100);
+  --color-blue-200: var(--color-brand-200);
+  --color-blue-300: var(--color-brand-300);
+  --color-blue-400: var(--color-brand-400);
+  --color-blue-500: var(--color-brand-500);
+  --color-blue-600: var(--color-brand-600);
+  --color-blue-700: var(--color-brand-700);
+}
+
+/* Polished brass for the main buttons: lighter at the top, like metal under
+   a ceiling light. Kept apart from the scale, because the light theme
+   changes some of the scale's colours and must not change the buttons. */
+:root {
+  --brass: linear-gradient(180deg, #f4cd80, #e09c33);
+  --brass-lit: linear-gradient(180deg, #f8dba0, #e9ab48);
+  --brass-shadow: rgb(224 156 51 / 0.45);
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    /* a little wider than normal; only the variable font can do this */
+    font-stretch: 112%;
+    letter-spacing: -0.015em;
+  }
 }
 
 html {
@@ -34,21 +113,21 @@ html::-webkit-scrollbar {
   display: none;
 }
 
-/* A thin scrollbar for panels such as the editor sidebar: a slim slate
+/* A thin scrollbar for panels such as the editor sidebar: a slim grey-green
    thumb on no track, so it does not stand out against the dark panel. */
 .thin-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgb(100 116 139 / 0.45) transparent;
+  scrollbar-color: rgb(113 142 131 / 0.45) transparent;
 }
 
-/* Faint blue grid behind the "Editor preview" box, like blueprint paper.
+/* Faint grid behind the "Editor preview" box, like blueprint paper.
    Two gradients each draw a 1px line, one horizontal and one vertical, and
    background-size repeats them every 24px. This is plain CSS because the
    same rule as a Tailwind class would be one very long unreadable line. */
 .blueprint-grid {
   background-image:
-    linear-gradient(rgb(59 130 246 / 0.15) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(59 130 246 / 0.15) 1px, transparent 1px);
+    linear-gradient(rgb(154 177 167 / 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(154 177 167 / 0.14) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 
@@ -57,75 +136,55 @@ html::-webkit-scrollbar {
    Those screens were built with Tailwind's slate colours (bg-slate-900,
    text-slate-400...). Tailwind v4 turns every colour into a CSS variable
    (bg-slate-900 means var(--color-slate-900)), so instead of a second set of
-   classes on every component, each theme gives the slate scale its own
+   classes on every component, the light theme gives the slate scale other
    values. It only applies inside an element with the class "themed" (the
-   editor and My Projects pages), so the landing page keeps its own look.
+   editor, the studio and My Projects), so the landing page keeps its look.
 
-   Both themes take their colours from the landing page:
-     dark   the footer's deep navy (#060B1D), its lines (#1D2B4D) and its
-            muted blue-grey text (#8DA0C8)
-     light  the soft "mist" blue of the light sections (#e8eef7), with
-            near-white panels and navy text instead of plain grey
+     dark   the scale at the top of this file, nothing to change
+     light  the pale sage of the landing page's light sections, with
+            near-white panels and dark green text
 
    950 is the page, 900 the bars and panels, 800 a raised or hovered
    surface, 700 the lines, and from 400 up the text, getting stronger. */
-html.dark .themed {
-  --color-slate-50: #f5f7fc;
-  --color-slate-100: #e8edf8;
-  --color-slate-200: #d5ddef;
-  --color-slate-300: #b4c2df;
-  --color-slate-400: #8da0c8;
-  --color-slate-500: #5b6f99;
-  --color-slate-600: #34467a;
-  --color-slate-700: #1d2b4d;
-  --color-slate-800: #142042;
-  --color-slate-900: #0b1430;
-  --color-slate-950: #060b1d;
-}
-
 html:not(.dark) .themed {
-  --color-slate-50: #0b1229;
-  --color-slate-100: #141d38;
-  --color-slate-200: #1f2b4b;
-  --color-slate-300: #334263;
-  --color-slate-400: #4f5f80;
-  --color-slate-500: #6b7c9e;
-  --color-slate-600: #a2b2cf;
-  --color-slate-700: #cfd9ea;
-  --color-slate-800: #e2e9f4;
-  --color-slate-900: #f6f9fd;
-  --color-slate-950: #e8eef7;
-  /* white text becomes the navy of the headings */
-  --color-white: #0b1229;
+  --color-slate-50: #0a1411;
+  --color-slate-100: #13211c;
+  --color-slate-200: #1f3029;
+  --color-slate-300: #32453c;
+  --color-slate-400: #4a5f55;
+  --color-slate-500: #64796f;
+  --color-slate-600: #a3b6ab;
+  --color-slate-700: #d0dcd4;
+  --color-slate-800: #e8efea;
+  --color-slate-900: #fbfdfb;
+  --color-slate-950: #e6ece7;
+  /* white text becomes the dark green of the headings */
+  --color-white: #0a1411;
 
-  /* pale blue and red text is hard to read on a light background,
+  /* pale brass, green and red text is hard to read on a light background,
      so use the darker shades of the same colours */
-  --color-blue-300: oklch(48.8% 0.243 264.376);
-  --color-blue-400: oklch(54.6% 0.245 262.881);
+  --color-brand-300: #8f5b14;
+  --color-brand-400: #a56a17;
+  --color-jade-300: #1f6b55;
+  --color-jade-400: #2b8268;
+  --color-emerald-300: oklch(43.2% 0.095 166.913);
+  --color-emerald-400: oklch(50.8% 0.118 165.612);
+  --color-amber-300: oklch(47.3% 0.137 46.201);
+  --color-amber-400: oklch(55.5% 0.163 48.998);
   --color-red-300: oklch(50.5% 0.213 27.518);
   --color-red-400: oklch(57.7% 0.245 27.325);
 }
 
-/* Solid blue and amber buttons keep their original text colour, which the
-   swap above would otherwise turn into dark-on-blue and light-on-amber. */
-html:not(.dark) .themed .bg-blue-500 {
-  color: #fff;
-}
-html:not(.dark) .themed .bg-amber-500 {
-  color: #0b1229;
-}
-
 /* The backdrop of the editor's work area, behind both the 2D plan (which is
    see-through, see drawPlan) and the 3D view, and of the My Projects page:
-   a soft glow from the top, like the landing page's cards. It replaced the
-   moving aurora of the old light theme. */
+   a soft glow from the top, like daylight falling into a room. */
 .app-backdrop {
-  background: radial-gradient(120% 80% at 50% -10%, #12204a 0%, #0a1230 45%, #060b1d 100%);
+  background: radial-gradient(120% 80% at 50% -10%, #1d332b 0%, #11201b 45%, #0a1411 100%);
 }
 
 html:not(.dark) .app-backdrop {
-  /* the landing page's mist blue, a touch paler at the top */
-  background: radial-gradient(120% 80% at 50% -10%, #f1f5fb 0%, #ecf1f9 40%, #e8eef7 100%);
+  /* the landing page's sage, a touch paler at the top */
+  background: radial-gradient(120% 80% at 50% -10%, #f8fbf8 0%, #eff4ef 40%, #e6ece7 100%);
 }
 
 /* A keyboard key, for shortcuts in the hints and the shortcuts panel. */

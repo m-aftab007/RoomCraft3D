@@ -198,7 +198,7 @@ const TopBar = () => {
           title="Download a zip with the 2D plan, a 3D picture and an SVG"
           onClick={handleExport}
           disabled={exporting}
-          className="rounded-[0.7rem] border border-slate-700 bg-slate-800/50 px-3.5 py-[0.55rem] text-sm font-semibold text-slate-100 transition hover:border-blue-500/50 hover:bg-slate-800 disabled:opacity-60"
+          className="rounded-[0.7rem] border border-slate-700 bg-slate-800/50 px-3.5 py-[0.55rem] text-sm font-semibold text-slate-100 transition hover:border-brand-500/50 hover:bg-slate-800 disabled:opacity-60"
         >
           {exporting ? 'Exporting…' : 'Export'}
         </button>

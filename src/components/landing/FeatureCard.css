@@ -2,29 +2,30 @@
    MIT License, Copyright (c) Admin12121 (Admin12121)
 
    The look of FeatureCard.jsx. A white card with a faint slanted stripe in
-   the corner. On hover it grows, turns blue, and a large soft circle rises
-   from the bottom to cover it. Colours, sizes and timing are the original's.
+   the corner. On hover it grows, turns deep green, and a large soft circle
+   rises from the bottom to cover it. Sizes and timing are the original's, the
+   colours are the site's.
    Adapted for the features grid:
      - only the card's own styles are kept; the original's page layout
        (rows, columns, the 80% wide box) is replaced by the grid in
        Features.jsx
      - the title turns white on hover too. The original meant to do this,
        but its rule looked for an h3 while the title was a div, so the
-       title stayed dark on the blue
+       title stayed dark on the colour
      - the feature's icon sits in the white circle instead of the picture
        of a notepad
      - the "Read More" button is left out (see the .jsx)
    The class names start with "feature-card" so they cannot clash. */
 
 .feature-card {
-  /* a soft blue wash instead of plain white, so the cards stand out from
-     the near-white page; a thin blue edge keeps their outline crisp */
-  background: linear-gradient(155deg, #f7fbff 0%, #eaf3ff 55%, #dcebff 100%);
-  border: 1px solid rgb(48 157 240 / 0.18);
-  color: #212121;
+  /* a soft sage wash instead of plain white, so the cards stand out from
+     the pale page; a thin green edge keeps their outline crisp */
+  background: linear-gradient(155deg, #ffffff 0%, #f8fbf8 55%, #e6eee8 100%);
+  border: 1px solid rgb(31 48 41 / 0.12);
+  color: #32453c;
   box-shadow:
-    0 2px 4px 0 rgba(136, 144, 195, 0.2),
-    0 5px 15px 0 rgba(37, 44, 97, 0.15);
+    0 2px 4px 0 rgba(31, 48, 41, 0.08),
+    0 12px 30px -8px rgba(31, 48, 41, 0.18);
   border-radius: 15px;
   padding: 10px 15px;
   position: relative;
@@ -38,7 +39,7 @@
 .feature-card::before {
   content: '';
   position: absolute;
-  background: rgb(85 108 214 / 5%);
+  background: rgb(224 156 51 / 9%);
   width: 170px;
   height: 400px;
   z-index: -1;
@@ -49,20 +50,20 @@
 }
 
 .feature-card:hover {
-  background: #309df0;
+  background: #17483a;
   color: #fff;
   transform: scale(1.1);
   z-index: 9;
 }
 
 .feature-card:hover::before {
-  background: rgb(85 108 214 / 10%);
+  background: rgb(224 156 51 / 14%);
 }
 
 /* the big circle, waiting below the card until hover */
 .feature-card__bubble {
   position: absolute;
-  background: rgb(54 81 207 / 15%);
+  background: rgb(224 156 51 / 13%);
   width: 100rem;
   height: 100rem;
   right: 0;
@@ -87,11 +88,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #309df0;
+  color: var(--color-brand-700);
+  box-shadow: 0 6px 16px -6px rgba(31, 48, 41, 0.3);
 }
 
 .feature-card__title {
-  color: #212121;
+  color: #13211c;
   font-size: 1.3rem;
   font-weight: 600; /* headings are bold, as in the site's font set-up */
   margin-top: 13px;

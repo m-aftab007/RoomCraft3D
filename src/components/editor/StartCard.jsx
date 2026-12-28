@@ -10,7 +10,7 @@ import shapes from '../../data/roomShapes.jsx'
 import ShapeOutline from '../ShapeOutline.jsx'
 
 const choice =
-  'group flex flex-1 flex-col items-center gap-2 rounded-xl border border-slate-700 bg-slate-950/40 px-3 py-4 text-sm transition duration-200 hover:-translate-y-0.5 hover:border-blue-500/60 hover:bg-blue-500/10 hover:shadow-lg'
+  'group flex flex-1 flex-col items-center gap-2 rounded-xl border border-slate-700 bg-slate-950/40 px-3 py-4 text-sm transition duration-200 hover:-translate-y-0.5 hover:border-brand-500/60 hover:bg-brand-500/10 hover:shadow-lg'
 
 const StartCard = () => {
   const addShape = useRoomStore((state) => state.addShape)
@@ -26,7 +26,7 @@ const StartCard = () => {
     // the empty space around the card lets the mouse through to the canvas
     <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
       <div className="start-card pointer-events-auto w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900/85 px-8 py-8 text-center shadow-2xl backdrop-blur">
-        <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-linear-to-br from-blue-600 to-indigo-500 text-white shadow-lg shadow-blue-500/30">
+        <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-linear-to-br from-brand-200 to-brand-500 text-ink shadow-lg shadow-brand-500/30">
           <Icon name="compass" className="h-6 w-6" />
         </div>
         <h2 className="mt-5 text-2xl font-semibold text-slate-100">Start your room</h2>
@@ -35,7 +35,7 @@ const StartCard = () => {
         <div className="mt-6 flex gap-3">
           {shapes.map((shape) => (
             <button key={shape.id} type="button" onClick={() => addRoom(shape.corners)} className={choice}>
-              <span className="text-blue-400 transition-transform duration-300 group-hover:scale-110">
+              <span className="text-brand-400 transition-transform duration-300 group-hover:scale-110">
                 <ShapeOutline corners={shape.corners} />
               </span>
               <span className="font-semibold text-slate-100">{shape.label}</span>
@@ -43,7 +43,7 @@ const StartCard = () => {
             </button>
           ))}
           <button type="button" onClick={() => setTool('wall')} className={choice}>
-            <span className="grid h-10 w-10 place-items-center text-blue-400 transition-transform duration-300 group-hover:scale-110">
+            <span className="grid h-10 w-10 place-items-center text-brand-400 transition-transform duration-300 group-hover:scale-110">
               <Icon name="pencil" className="h-7 w-7" />
             </span>
             <span className="font-semibold text-slate-100">Draw it</span>

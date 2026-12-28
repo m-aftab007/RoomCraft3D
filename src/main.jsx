@@ -12,6 +12,8 @@ import '@fontsource/inter/latin-400.css'
 import '@fontsource/inter/latin-500.css'
 import '@fontsource/inter/latin-600.css'
 import '@fontsource/inter/latin-700.css'
+// Archivo, for the headings: one variable file that holds every weight and width
+import '@fontsource-variable/archivo/wdth.css'
 import './index.css'
 import App from './App.jsx'
 

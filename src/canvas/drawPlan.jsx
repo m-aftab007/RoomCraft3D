@@ -14,7 +14,7 @@ import wallSides, { acrossRange, wallBand, wallBands } from './wallSides.jsx'
 import { gaps, hitsAny, obstacles } from './clearance.jsx'
 
 // One set of colours for each theme (see useThemeStore), matching the rest
-// of the site: navy blueprint paper in the dark theme, soft mist in the
+// of the site: ink green paper in the dark theme, pale sage in the
 // light one.
 //
 // On screen the plan has no background of its own: the canvas is
@@ -23,32 +23,32 @@ import { gaps, hitsAny, obstacles } from './clearance.jsx'
 // instead (planPng.jsx). ring is the inside of the corner rings.
 const COLORS = {
   dark: {
-    paper: '#060b1d',
-    ring: '#0b1328',
-    gridMinor: 'rgb(96 165 250 / 0.07)',
-    gridMajor: 'rgb(96 165 250 / 0.2)',
-    wall: '#e8edf8',
-    preview: '#60a5fa', // blue-400
-    opening: '#7dd3fc', // sky-300
-    furniture: '#8da0c8',
-    furnitureFill: 'rgb(96 165 250 / 0.08)',
-    selected: '#f59e0b', // amber-500, the logo's amber
-    label: '#8da0c8',
+    paper: '#0a1411',
+    ring: '#0f1c18',
+    gridMinor: 'rgb(154 177 167 / 0.07)',
+    gridMajor: 'rgb(154 177 167 / 0.18)',
+    wall: '#eaf1ed',
+    preview: '#63bd9f', // jade: what is being drawn
+    opening: '#8fdbe0', // glass
+    furniture: '#9ab1a7',
+    furnitureFill: 'rgb(154 177 167 / 0.1)',
+    selected: '#ebb14f', // brass: what is chosen
+    label: '#9ab1a7',
     warning: '#f87171', // red-400: furniture standing in a wall
     gap: '#34d399', // emerald-400: free space around the selected piece
   },
   light: {
-    paper: '#eef3fa',
+    paper: '#eef2ec',
     ring: '#ffffff',
-    gridMinor: 'rgb(37 99 235 / 0.07)',
-    gridMajor: 'rgb(37 99 235 / 0.2)',
-    wall: '#0f1a3c',
-    preview: '#2563eb', // blue-600
-    opening: '#0284c7', // sky-600
-    furniture: '#3a4866',
+    gridMinor: 'rgb(31 48 41 / 0.06)',
+    gridMajor: 'rgb(31 48 41 / 0.16)',
+    wall: '#13211c',
+    preview: '#1f6b55',
+    opening: '#0e7c86',
+    furniture: '#32453c',
     furnitureFill: 'rgb(255 255 255 / 0.75)',
-    selected: '#d97706', // amber-600
-    label: '#3a4866',
+    selected: '#bf7e1f',
+    label: '#32453c',
     warning: '#dc2626', // red-600
     gap: '#059669', // emerald-600
   },

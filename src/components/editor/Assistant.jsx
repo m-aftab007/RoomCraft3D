@@ -70,7 +70,7 @@ export default function Assistant({ review }) {
   }
 
   return <>
-    <button type="button" onClick={open} className="rounded-md bg-blue-600 px-2.5 py-1 font-medium text-white hover:bg-blue-500">AI assistant</button>
+    <button type="button" onClick={open} className="rounded-md bg-brand-500 px-2.5 py-1 font-medium text-ink hover:bg-brand-400">AI assistant</button>
     <dialog ref={dialog} aria-labelledby="assistant-title" onClose={stop} onKeyDown={e=>e.stopPropagation()}
       className="m-auto w-[min(95vw,31rem)] rounded-2xl border border-slate-700 bg-slate-900 text-sm whitespace-normal text-slate-100 shadow-2xl backdrop:bg-black/50">
       <div className="flex max-h-[90dvh] flex-col">
@@ -84,7 +84,7 @@ export default function Assistant({ review }) {
         </header>
         <nav aria-label="Assistant tools" className="flex gap-5 border-b border-slate-700 px-4">
           {['Chat', 'Images', 'Import GLB'].map(name => <button key={name} aria-pressed={tool === name}
-            className="border-b-2 border-transparent py-2 font-medium text-slate-400 aria-pressed:border-blue-400 aria-pressed:text-blue-300"
+            className="border-b-2 border-transparent py-2 font-medium text-slate-400 aria-pressed:border-brand-400 aria-pressed:text-brand-300"
             onClick={() => setTool(name)}>{name}</button>)}
         </nav>
         {tool === 'Import GLB' && <Suspense fallback={<p>Loading preview…</p>}><ImportModel close={() => dialog.current.close()} /></Suspense>}
@@ -93,12 +93,12 @@ export default function Assistant({ review }) {
         <section ref={log} aria-live="polite" className="min-h-24 space-y-3 overflow-y-auto p-4 [overflow-wrap:anywhere]">
           {!history.length && !pending && <><p>What would you like to change about this room?</p>
             <div className="flex flex-wrap gap-2">{prompts.map(p=><button key={p} onClick={()=>setDraft(p)}
-              className="rounded-lg border border-blue-500/40 px-3 py-2 text-xs text-blue-300 hover:bg-blue-500/10">{p}</button>)}</div></>}
+              className="rounded-lg border border-brand-500/40 px-3 py-2 text-xs text-brand-300 hover:bg-brand-500/10">{p}</button>)}</div></>}
           {history.map(({question,answer},i)=><div key={i} className="space-y-3 whitespace-pre-wrap">
-            <p className="ml-auto w-fit max-w-[90%] rounded-xl bg-blue-600 px-3 py-2 text-white">{question}</p>
+            <p className="ml-auto w-fit max-w-[90%] rounded-xl bg-brand-500 px-3 py-2 text-ink">{question}</p>
             <p className="leading-6">{answer}</p>
           </div>)}
-          {pending && <p>{retry ? 'Chat interrupted. Retrying once…' : 'Reviewing your room…'} <button onClick={stop} className="text-blue-300">Cancel</button></p>}
+          {pending && <p>{retry ? 'Chat interrupted. Retrying once…' : 'Reviewing your room…'} <button onClick={stop} className="text-brand-300">Cancel</button></p>}
           {error && <p role="alert" className="whitespace-pre-wrap text-amber-300">{error}</p>}
         </section>
         <form onSubmit={send} className="space-y-3 border-t border-slate-700 p-4">
@@ -109,10 +109,10 @@ export default function Assistant({ review }) {
                 e.preventDefault()
                 e.currentTarget.form.requestSubmit()
               }
-            }} className="block w-full resize-none rounded-lg border border-slate-600 bg-slate-950 p-3 focus:border-blue-500" />
+            }} className="block w-full resize-none rounded-lg border border-slate-600 bg-slate-950 p-3 focus:border-brand-500" />
           <div className="flex items-center justify-between">
-            <button type="button" onClick={()=>{dialog.current.close();review()}} className="text-xs text-blue-300">Check layout locally</button>
-            <button disabled={!!pending || !draft.trim()} className="rounded-lg bg-blue-600 px-5 py-2 font-medium text-white disabled:opacity-40">Send</button>
+            <button type="button" onClick={()=>{dialog.current.close();review()}} className="text-xs text-brand-300">Check layout locally</button>
+            <button disabled={!!pending || !draft.trim()} className="rounded-lg bg-brand-500 px-5 py-2 font-medium text-ink disabled:opacity-40">Send</button>
           </div>
         </form>
         </>}

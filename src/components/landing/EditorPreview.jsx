@@ -62,7 +62,7 @@ const EditorPreview = ({ scene, playing = true }) => {
                 key={tool}
                 className={
                   'flex h-7 w-7 items-center justify-center rounded-md ' +
-                  (i === 0 ? 'bg-blue-500/20 text-blue-300' : 'text-slate-500')
+                  (i === 0 ? 'bg-brand-500/20 text-brand-300' : 'text-slate-500')
                 }
               >
                 <Icon name={tool} className="h-4 w-4" />

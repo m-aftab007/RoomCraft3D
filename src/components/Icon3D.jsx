@@ -15,7 +15,7 @@
 import shapes from './icon3dShapes.jsx'
 import './Icon3D.css'
 
-const OUTLINE = { stroke: '#0b1220', strokeOpacity: 0.5, strokeWidth: 1, strokeLinejoin: 'round' }
+const OUTLINE = { stroke: '#0a1411', strokeOpacity: 0.5, strokeWidth: 1, strokeLinejoin: 'round' }
 
 const Icon3D = ({ name, small = false, on = false, className = 'h-7 w-7' }) => {
   const list = shapes[name].filter((shape) => !(small && shape.detail))

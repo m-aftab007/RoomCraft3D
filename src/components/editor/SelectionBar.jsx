@@ -38,7 +38,7 @@ const LengthBox = ({ length, onChange }) => {
       onBlur={(e) => apply(e.target)}
       aria-label="Wall length in feet and inches"
       title={`Type a length, like 13' 2" or 13 2`}
-      className="w-20 rounded border border-slate-600 bg-slate-900 px-2 py-1 text-center text-sm text-slate-100 outline-none focus:border-blue-400"
+      className="w-20 rounded border border-slate-600 bg-slate-900 px-2 py-1 text-center text-sm text-slate-100 outline-none focus:border-brand-400"
     />
   )
 }

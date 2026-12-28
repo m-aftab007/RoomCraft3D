@@ -1,18 +1,18 @@
-/* The footer (Footer.jsx): deep navy, a gradient hairline on top, a faint
+/* The footer (Footer.jsx): deep ink green, a gradient hairline on top, a faint
    grid that lights up around the mouse, and links with a growing underline.
-   Colours: background #060B1D, muted text #8DA0C8, lines #1D2B4D, and the
-   logo's amber #f59e0b as a small accent. */
+   The colours are the site's dark scale (slate, see index.css), with brass
+   as a small accent. */
 
 .site-footer {
-  background: #060b1d;
+  background: var(--color-slate-950);
 }
 
-/* a thin line along the top: clear at the ends, blue in the middle */
+/* a thin line along the top: clear at the ends, brass in the middle */
 .footer-hairline {
   position: absolute;
   inset: 0 0 auto;
   height: 1px;
-  background: linear-gradient(90deg, transparent, #3b82f6 50%, transparent);
+  background: linear-gradient(90deg, transparent, var(--color-brand-500) 50%, transparent);
 }
 
 /* --- the grid behind ---------------------------------------------------- */
@@ -29,8 +29,8 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgb(59 130 246 / 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(59 130 246 / 0.06) 1px, transparent 1px);
+    linear-gradient(rgb(154 177 167 / 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(154 177 167 / 0.07) 1px, transparent 1px);
   background-size: 40px 40px;
   mask-image: linear-gradient(to bottom, black, transparent 90%);
 }
@@ -38,9 +38,9 @@
 /* the same grid brighter, shown only in a soft circle around the mouse */
 .footer-grid--lit {
   background-image:
-    radial-gradient(circle at var(--mx) var(--my), rgb(59 130 246 / 0.14), transparent 260px),
-    linear-gradient(rgb(96 165 250 / 0.35) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(96 165 250 / 0.35) 1px, transparent 1px);
+    radial-gradient(circle at var(--mx) var(--my), rgb(224 156 51 / 0.1), transparent 260px),
+    linear-gradient(rgb(235 177 79 / 0.3) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(235 177 79 / 0.3) 1px, transparent 1px);
   background-size:
     100% 100%,
     40px 40px,
@@ -65,9 +65,9 @@
 
 .footer-about {
   max-width: 22rem;
-  border: 1px solid #1d2b4d;
+  border: 1px solid var(--color-slate-700);
   border-radius: 0.9rem;
-  background: rgb(29 43 77 / 0.35);
+  background: rgb(35 58 51 / 0.35);
   padding: 0.9rem 1.1rem;
 }
 
@@ -76,9 +76,9 @@
   place-items: center;
   width: 2.5rem;
   height: 2.5rem;
-  border: 1px solid #1d2b4d;
+  border: 1px solid var(--color-slate-700);
   border-radius: 9999px;
-  color: #8da0c8;
+  color: var(--color-slate-400);
   transition:
     color 0.3s,
     border-color 0.3s,
@@ -87,18 +87,18 @@
 
 .footer-social:hover {
   color: white;
-  border-color: #3b82f6;
+  border-color: var(--color-brand-500);
   transform: translateY(-3px);
 }
 
 /* --- links -------------------------------------------------------------- */
 
-/* the link slides 4px right and a blue underline grows from the left;
-   a small amber dot comes in front of it */
+/* the link slides 4px right and a brass underline grows from the left;
+   a small brass dot comes in front of it */
 .footer-link {
   position: relative;
   display: inline-block;
-  color: #8da0c8;
+  color: var(--color-slate-400);
   transition:
     color 0.3s,
     transform 0.3s;
@@ -112,7 +112,7 @@
   width: 4px;
   height: 4px;
   border-radius: 9999px;
-  background: #f59e0b;
+  background: var(--color-brand-400);
   opacity: 0;
   transform: translateY(-50%) scale(0);
   transition:
@@ -121,7 +121,7 @@
 }
 
 .footer-link-text {
-  background: linear-gradient(#3b82f6, #3b82f6) left bottom / 0 1px no-repeat;
+  background: linear-gradient(var(--color-brand-500), var(--color-brand-500)) left bottom / 0 1px no-repeat;
   padding-bottom: 2px;
   transition: background-size 0.35s ease;
 }
@@ -144,7 +144,7 @@
 
 .footer-heart {
   display: inline-block;
-  color: #f59e0b;
+  color: var(--color-brand-400);
 }
 
 /* the name in large faded letters, cut off by the bottom edge */
@@ -152,11 +152,13 @@
   position: relative;
   margin-bottom: -0.22em;
   text-align: center;
-  font-size: clamp(4rem, 15vw, 13rem);
+  font-size: clamp(2.8rem, 13vw, 13rem);
+  font-family: var(--font-display);
+  font-stretch: 112%;
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.04em;
-  background: linear-gradient(to bottom, #1d2b4d, transparent 85%);
+  background: linear-gradient(to bottom, var(--color-slate-700), transparent 85%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

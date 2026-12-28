@@ -64,11 +64,11 @@ const StepCard = ({ step, number }) => {
         </div>
 
         <div className="how-card__text">
-          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-blue-100 text-blue-500">
+          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-brand-100 text-brand-700">
             <Icon name={step.icon} />
           </div>
           {/* number starts at 1, so step one is shown as 01 */}
-          <p className="mt-5 text-sm font-semibold tabular-nums text-blue-500">0{number}</p>
+          <p className="mt-5 text-sm font-semibold tabular-nums text-brand-700">0{number}</p>
           <h3 className="mt-1 text-2xl font-bold text-slate-900 md:text-3xl">{step.title}</h3>
           <p className="mt-3 max-w-sm text-base text-slate-600">{step.text}</p>
         </div>

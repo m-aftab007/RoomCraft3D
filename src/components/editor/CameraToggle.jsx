@@ -31,7 +31,7 @@ const CameraToggle = () => {
           className={
             'flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm font-semibold transition-colors ' +
             (showMeasurements
-              ? 'border-blue-500/50 bg-blue-500/15 text-blue-300'
+              ? 'border-brand-500/50 bg-brand-500/15 text-brand-300'
               : 'border-slate-700 text-slate-400 hover:text-slate-100')
           }
         >

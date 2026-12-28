@@ -14,12 +14,12 @@
 // about 47 units per metre.
 
 // the colours of the editor's dark plan (see canvas/drawPlan.jsx)
-const WALL = '#e2e8f0'
-const OPENING = '#7dd3fc'
-const FURNITURE = '#94a3b8'
+const WALL = '#d9e4de'
+const OPENING = '#a4ddcd'
+const FURNITURE = '#9ab1a7'
 const FURNITURE_FILL = 'rgb(148 163 184 / 0.12)'
-const LABEL = '#94a3b8'
-const PAPER = '#0f172a' // the window's background, used to cut wall gaps
+const LABEL = '#9ab1a7'
+const PAPER = '#0f1c18' // the window's background, used to cut wall gaps
 
 // The mouse pointer. The animation moves it; its tip is at 0, 0.
 const Pointer = ({ className }) => (
@@ -27,7 +27,7 @@ const Pointer = ({ className }) => (
     <path
       d="M0 0 L0 15 L4 11.5 L7 18 L9.6 16.9 L6.7 10.5 L11.6 10.5 Z"
       fill="#fff"
-      stroke="#0f172a"
+      stroke="#0f1c18"
       strokeWidth="1.2"
       strokeLinejoin="round"
     />
@@ -74,8 +74,8 @@ const Sofa = ({ className = '', shapeClass = '', fill = FURNITURE_FILL }) => (
 // the side panel on the right of the plan, like the editor's sidebar
 const Panel = ({ title, children }) => (
   <g>
-    <rect x="345" y="30" width="88" height="190" rx="8" fill="#1e293b" stroke="#334155" />
-    <text x="355" y="47" fontSize="9" fontWeight="600" fill="#cbd5e1">
+    <rect x="345" y="30" width="88" height="190" rx="8" fill="#172823" stroke="#2f4a41" />
+    <text x="355" y="47" fontSize="9" fontWeight="600" fill="#bfcfc7">
       {title}
     </text>
     {children}
@@ -85,9 +85,9 @@ const Panel = ({ title, children }) => (
 // a row of the furniture library: a small picture and a name
 const LibraryRow = ({ y, name, className = '', children }) => (
   <g>
-    <rect className={className} x="352" y={y} width="74" height="26" rx="5" fill={PAPER} stroke="#334155" />
+    <rect className={className} x="352" y={y} width="74" height="26" rx="5" fill={PAPER} stroke="#2f4a41" />
     {children}
-    <text x="384" y={y + 16} fontSize="8.5" fill="#cbd5e1">
+    <text x="384" y={y + 16} fontSize="8.5" fill="#bfcfc7">
       {name}
     </text>
   </g>
@@ -97,7 +97,7 @@ export const HomeScene = () => (
   <svg viewBox="0 0 440 250" className="h-full w-full" fontFamily="inherit" aria-hidden="true">
     <Room />
     {/* the rug, the coffee table and the TV unit are already there */}
-    <rect x="110" y="88" width="150" height="104" rx="4" fill="none" stroke="#475569" strokeDasharray="4 3" />
+    <rect x="110" y="88" width="150" height="104" rx="4" fill="none" stroke="#3a574d" strokeDasharray="4 3" />
     <Piece x="150" y="120" width="60" height="34" />
     <Piece x="306" y="95" width="18" height="70" />
 
@@ -139,12 +139,12 @@ export const HomeScene = () => (
 )
 
 // the four fabrics the sofa is shown in, left to right
-const SWATCHES = ['#64748b', '#3b82f6', '#10b981', '#f59e0b']
+const SWATCHES = ['#718e83', '#3a9c7e', '#10b981', '#e9a83f']
 
 export const DesignScene = () => (
   <svg viewBox="0 0 440 250" className="h-full w-full" fontFamily="inherit" aria-hidden="true">
     <Room />
-    <text x="190" y="196" textAnchor="middle" fontSize="13" fontWeight="600" fill="#334155">
+    <text x="190" y="196" textAnchor="middle" fontSize="13" fontWeight="600" fill="#2f4a41">
       260 sq ft
     </text>
     <Piece x="150" y="120" width="60" height="34" />
@@ -154,7 +154,7 @@ export const DesignScene = () => (
 
     {/* the sofa, selected, its fabric changing colour */}
     <g transform="translate(76 145)">
-      <rect x="-24" y="-56" width="48" height="112" rx="6" fill="none" stroke="#f59e0b" strokeWidth="1" strokeDasharray="3 3" />
+      <rect x="-24" y="-56" width="48" height="112" rx="6" fill="none" stroke="#e9a83f" strokeWidth="1" strokeDasharray="3 3" />
       <Sofa shapeClass="ps-design-fabric" fill="rgb(245 158 11 / 0.55)" />
     </g>
 
@@ -170,10 +170,10 @@ export const DesignScene = () => (
       <text x="355" y="108" fontSize="7.5" fill={LABEL}>
         Wood finish
       </text>
-      <rect x="355" y="115" width="32" height="12" rx="3" fill="#92400e" />
+      <rect x="355" y="115" width="32" height="12" rx="3" fill="#6b4412" />
       <rect x="392" y="115" width="32" height="12" rx="3" fill="#d6a76c" />
       {/* the share button */}
-      <rect className="ps-design-share" x="353" y="187" width="72" height="22" rx="6" fill="#2563eb" />
+      <rect className="ps-design-share" x="353" y="187" width="72" height="22" rx="6" fill="#2b8268" />
       <text x="389" y="201" textAnchor="middle" fontSize="8.5" fontWeight="600" fill="#fff">
         Share link
       </text>

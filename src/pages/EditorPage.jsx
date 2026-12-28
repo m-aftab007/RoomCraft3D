@@ -92,7 +92,7 @@ const EditorPage = () => {
       <Screen>
         <p className="text-base text-slate-200">This project could not be opened.</p>
         <p>It may have been deleted, or it belongs to another account.</p>
-        <Link to="/projects" className="text-blue-400 hover:text-blue-300">
+        <Link to="/projects" className="text-brand-400 hover:text-brand-300">
           Back to My Projects
         </Link>
       </Screen>

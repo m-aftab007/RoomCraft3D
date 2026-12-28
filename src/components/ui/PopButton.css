@@ -9,16 +9,15 @@
    site's own (Inter) instead of the original's Rubik, so it matches the
    rest of the page.
 
-   Colours: the original's yellow face is now the site's blue to indigo
-   gradient with white text, sitting on a deep navy edge, so it matches the
-   editor's buttons. The rim follows the theme (the slate variables, see
+   Colours: the face is the site's brass with dark text, sitting on a deep
+   brown edge, so it matches the editor's buttons. The rim follows the theme (the slate variables, see
    index.css) instead of being plain white. pop-button--quiet is a calmer
-   copy for second buttons like Import: a dark (or mist) face. */
+   copy for second buttons like Import: a dark (or sage) face. */
 
 .pop-button {
   --stone-50: var(--color-slate-600);
-  --stone-800: #0b1a4a;
-  --yellow-400: #60a5fa;
+  --stone-800: #4a3010;
+  --yellow-400: var(--color-brand-400);
 
   font-size: 1rem;
   cursor: pointer;
@@ -32,7 +31,7 @@
   outline-offset: 5px;
   border-radius: 9999px;
   background-color: var(--stone-800);
-  color: #fff;
+  color: var(--color-ink);
   transition:
     transform 150ms ease,
     box-shadow 150ms ease;
@@ -73,7 +72,7 @@
 .pop-button__face {
   position: relative;
   pointer-events: none;
-  background: linear-gradient(90deg, #2563eb, #4f46e5);
+  background: var(--brass);
   border: 2px solid rgba(255, 255, 255, 0.3);
   border-radius: 9999px;
 }
