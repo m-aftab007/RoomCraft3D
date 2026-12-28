@@ -78,7 +78,10 @@ const words = process.argv.slice(2)
 const exact = words[0] === 'exact'
 const jobs = readJobs(exact ? words.slice(1) : words)
 if (!jobs.length) stop('Say what to make, for example:  npm run make-model -- "blue velvet sofa 7 feet"')
+if (exact && jobs.some(({ photo }) => !photo)) stop('The exact shape needs a photo, for example:  npm run make-model -- exact chair.jpg "wooden chair"')
 if (jobs.some(({ photo, text }) => photo && !text)) stop('Say what the photo shows as well, for example:  npm run make-model -- chair.jpg "wooden chair"')
+
+if (exact) console.log('The exact shape comes from a free page on Hugging Face that uses Hunyuan3D by Tencent.\nThe licence of that model does not cover the EU, the UK and South Korea.')
 
 const browser = await openBrowser()
 try {

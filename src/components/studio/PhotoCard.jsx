@@ -136,7 +136,7 @@ const PhotoCard = () => {
               <span className="block text-xs text-slate-400">At once, every part adjustable</span>
             </button>
           </div>
-          <p className="text-xs leading-4.5 text-slate-400">For the exact shape, the furniture without its background is sent to a free public 3D service on Hugging Face, which makes only a few models a day. The shape is made by Hunyuan3D, an open model by Tencent. Tencent has no part in this site, and its licence does not cover the EU, the UK and South Korea. A clean copy never leaves this computer.</p>
+          <p className="text-xs leading-4.5 text-slate-400">For the exact shape, the furniture without its background is sent to a free public 3D service on Hugging Face, which makes only a few models a day. The service uses Hunyuan3D, an open model by Tencent, who has no part in this site. The licence of that model does not cover the EU, the UK and South Korea. A clean copy never leaves this computer.</p>
         </form>
       )}
     </div>

@@ -109,5 +109,7 @@ installed through Fontsource (https://fontsource.org).
 
 ## LottieFiles
 
-The avatar animation in `public/animations/avatar.json` is a free animation from LottieFiles
-(https://lottiefiles.com), used under the Lottie Simple License. Author: (add from its page).
+The avatar (`public/animations/avatar.json`) and the picture of the 404 page
+(`public/animations/error-404.json`) are free animations from LottieFiles (https://lottiefiles.com),
+used under the Lottie Simple License. It allows use without naming the author, and the files do not
+name theirs.
