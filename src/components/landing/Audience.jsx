@@ -5,14 +5,14 @@
 // this one section, not room data, so it does not belong in the Zustand store.
 //
 // It comes alive once it scrolls into view: the text slides in from the
-// left and the editor window from the right. A brass pill slides between
-// the tabs, and a thin bar fills along the open tab; when it is full the
-// other tab opens by itself (the bar waits while the mouse is over the
-// section). On every change the text rises in line by line, the ticks draw
-// themselves, and the window plays that tab's scene (EditorPreview.jsx).
-// The styles are in Audience.css.
+// left and the editor window from the right. The window plays the scene of
+// the open tab (EditorPreview.jsx), and a thin bar along the tab shows how
+// far it is. At its end the other tab opens by itself, unless the mouse is
+// over the section: then somebody is still reading. A brass pill slides
+// between the tabs, the text rises in line by line and the ticks draw
+// themselves. The styles are in Audience.css.
 
-import { useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import Icon from '../Icon.jsx'
 import EditorPreview from './EditorPreview.jsx'
 import useSeen from './useSeen.jsx'
@@ -21,6 +21,7 @@ import './Audience.css'
 const audiences = [
   {
     tab: 'For Homeowners',
+    short: 'Homeowners', // on a phone
     scene: 'home',
     title: 'Visualize your dream space before buying a single item.',
     text: 'Stop guessing if that sofa will fit. RoomCraft3D gives you the confidence to design your space accurately, helping you avoid costly mistakes and endless returns.',
@@ -32,6 +33,7 @@ const audiences = [
   },
   {
     tab: 'For Designers & Retailers',
+    short: 'Professionals',
     scene: 'design',
     title: 'Give your clients a plan they can open in a browser.',
     text: 'Replace separate drawing and rendering tools with one web page. Plan the room with your client and send them the result, with nothing to install on either side.',
@@ -43,9 +45,6 @@ const audiences = [
   },
 ]
 
-// how long a tab stays open before the next one opens by itself
-const TAB_SECONDS = 9
-
 // the wait before each line of the text rises in, in seconds
 const delay = (step) => ({ '--delay': `${0.08 * step}s` })
 
@@ -53,8 +52,18 @@ const Audience = () => {
   // index of the open tab in the audiences array
   const [active, setActive] = useState(0)
   const [ref, seen] = useSeen(0.25)
+  const bar = useRef(null)
   const audience = audiences[active]
-  const next = () => setActive((i) => (i + 1) % audiences.length)
+
+  // how far the scene is, from 0 to 1. It comes with every picture, so it is
+  // set straight on the bar and not kept as state.
+  const onTime = useCallback(
+    (part) => {
+      bar.current.style.transform = `scaleX(${part})`
+      if (part === 1 && !ref.current.matches(':hover')) setActive((i) => (i + 1) % audiences.length)
+    },
+    [ref],
+  )
 
   return (
     <section id="who-its-for" ref={ref} className={'audience scroll-mt-14 bg-page py-24' + (seen ? ' is-visible' : '')}>
@@ -82,13 +91,7 @@ const Audience = () => {
               }}
               aria-hidden="true"
             >
-              {/* fills up while the tab is open; when full, the next tab opens */}
-              <span
-                key={active}
-                className="audience-progress"
-                style={{ animationDuration: TAB_SECONDS + 's' }}
-                onAnimationEnd={next}
-              />
+              <span ref={bar} className="audience-progress" />
             </span>
             {audiences.map((item, i) => (
               <button
@@ -98,11 +101,12 @@ const Audience = () => {
                 aria-selected={i === active}
                 onClick={() => setActive(i)}
                 className={
-                  'relative z-10 rounded-full px-5 py-2 text-sm font-semibold whitespace-nowrap transition-colors duration-300 ' +
+                  'relative z-10 rounded-full px-6 py-2 text-sm font-semibold whitespace-nowrap transition-colors duration-300 ' +
                   (i === active ? 'text-ink' : 'text-slate-500 hover:text-slate-900')
                 }
               >
-                {item.tab}
+                <span className="hidden sm:inline">{item.tab}</span>
+                <span className="sm:hidden">{item.short}</span>
               </button>
             ))}
           </div>
@@ -141,7 +145,7 @@ const Audience = () => {
           </div>
 
           <div className="audience-window">
-            <EditorPreview scene={audience.scene} playing={seen} />
+            <EditorPreview scene={audience.scene} onTime={onTime} />
           </div>
         </div>
       </div>

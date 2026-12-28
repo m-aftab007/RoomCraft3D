@@ -82,10 +82,11 @@
   opacity: 1;
 }
 
+/* the words that leave go first, the next ones wait until they are gone */
 .is-still .story__hero,
 .is-still .story__chapter {
   translate: none;
-  transition: opacity 0.4s;
+  transition: opacity 0.22s calc(var(--on) * 0.24s);
 }
 
 /* the last picture is taken inside the room and fills everything */
@@ -133,8 +134,10 @@
   font-size: clamp(1.75rem, min(3.4cqw, 6.8cqh), 3.2rem);
 }
 
+/* --on: how far these words are shown, from 0 to 1 */
 .story__hero {
-  opacity: clamp(0, calc((0.42 - var(--p)) * 5), 1);
+  --on: clamp(0, calc((0.42 - var(--p)) * 5), 1);
+  opacity: var(--on);
   translate: 0 calc(var(--p) * -5rem);
   pointer-events: auto;
 }
@@ -142,7 +145,8 @@
 /* far: how far the story is from the middle of this chapter */
 .story__chapter {
   --far: max(var(--p) - var(--at), var(--at) - var(--p));
-  opacity: clamp(0, calc((var(--hold) - var(--far)) * 9 + 1), 1);
+  --on: clamp(0, calc((var(--hold) - var(--far)) * 9 + 1), 1);
+  opacity: var(--on);
   translate: 0 calc((var(--at) - var(--p)) * 4rem);
 }
 

@@ -1,23 +1,40 @@
-// The closing call to action, the last thing before the footer: a deep green band
-// that asks the visitor to start, with the same button as the hero.
-// Behind it a faint isometric grid drifts, and a small room (MiniRoom.jsx)
-// builds itself and floats, a nod to the room drawing in the hero.
+// The closing call to action, the last thing before the footer: a deep green
+// band that asks the visitor to start. The room of the 3D story stands here
+// once more, finished. It is a picture (tools/makeLanding.jsx) that leans a
+// little towards the mouse, and a brass light follows the mouse behind it.
 // The text and the room come in once, when the band scrolls into view.
 
+import { useState } from 'react'
+import GlowCursor from '../effects/GlowCursor.jsx'
 import GlowButton from '../ui/GlowButton.jsx'
-import MiniRoom from './MiniRoom.jsx'
 import useSeen from './useSeen.jsx'
 import './CallToAction.css'
 
 const CallToAction = () => {
   const [ref, seen] = useSeen(0.35)
+  const [hasMouse] = useState(() => window.matchMedia('(hover: hover)').matches)
+
+  // set straight on the style, so following the mouse renders nothing again
+  const look = (e) => {
+    const box = ref.current.getBoundingClientRect()
+    ref.current.style.setProperty('--x', ((e.clientX - box.left) / box.width - 0.5).toFixed(3))
+    ref.current.style.setProperty('--y', ((e.clientY - box.top) / box.height - 0.5).toFixed(3))
+  }
 
   return (
-    <section ref={ref} className={'cta relative overflow-hidden text-white' + (seen ? ' is-visible' : '')}>
+    <section
+      ref={ref}
+      onPointerMove={hasMouse ? look : undefined}
+      className={'cta relative overflow-hidden text-white' + (seen ? ' is-visible' : '')}
+    >
       <div className="cta-grid" aria-hidden="true" />
+      {/* it needs a canvas of its own, so it waits until the band is seen */}
+      {seen && hasMouse && (
+        <GlowCursor color="#ebb14f" intensity={1.2} trailWidth={3} linger={1.4} glow={1.2} style={{ position: 'absolute', inset: 0 }} />
+      )}
 
-      <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-6 py-20 md:grid-cols-[1.2fr_1fr]">
-        <div className="text-center md:text-left">
+      <div className="relative mx-auto grid max-w-6xl items-center gap-x-6 px-6 md:grid-cols-[1.1fr_1fr]">
+        <div className="pt-16 text-center md:py-24 md:text-left">
           <p className="cta-rise text-sm font-semibold tracking-widest text-brand-300 uppercase" style={{ '--delay': '0s' }}>
             Your next room starts here
           </p>
@@ -25,7 +42,8 @@ const CallToAction = () => {
             Ready to design your room?
           </h2>
           <p className="cta-rise mx-auto mt-4 max-w-md text-slate-200 md:mx-0" style={{ '--delay': '0.2s' }}>
-            Sketch the walls, drop in furniture and look around it in 3D. Free to start, right in your browser.
+            Draw the walls, or describe the room in your own words, and look around it in 3D. Free to start, right in your
+            browser.
           </p>
 
           <div
@@ -39,9 +57,8 @@ const CallToAction = () => {
           </div>
         </div>
 
-        {/* the room only on wider screens, on phones the text is enough */}
-        <div className="cta-room-wrap hidden md:block">
-          <MiniRoom />
+        <div className="cta-room">
+          <img src="/landing/story-style.webp" alt="" width="1500" height="1500" loading="lazy" />
         </div>
       </div>
     </section>

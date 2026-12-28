@@ -4,13 +4,17 @@
 //                 place where it cannot be shown (landing/RoomStory.jsx).
 //   feature-...   the feature cards
 //   studio-...    the tools of the AI Studio
+//   preview-...   the living room in the small editor window, with its sofa
+//                 in every fabric (landing/FabricScene.jsx)
 //
 // Nothing here is drawn by hand: they are rooms and furniture made by the app
 // itself, so they show what it really does.
 
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import previewRoom, { fabrics, sofa } from '../src/data/previewRoom.jsx'
 import showRoom from '../src/data/showRoom.jsx'
+import standardRecipes from '../src/data/standardRecipes.jsx'
 import planSvg from '../src/export/planSvg.jsx'
 import startKit from '../src/maker/kit.jsx'
 import { board } from '../src/maker/shapes.jsx'
@@ -18,6 +22,7 @@ import talk, { newSession, toDesign } from '../src/planner/talk.jsx'
 import buildRoom from '../src/three/buildRoom.jsx'
 import lowerWalls from '../src/three/cutaway.jsx'
 import { buildPencil } from '../src/three/planSheet.jsx'
+import renderRoom from '../src/three/renderRoom.jsx'
 import createStory from '../src/three/storyRoom.jsx'
 import stillLife, { fadeEdges } from './stillLife.jsx'
 
@@ -49,12 +54,13 @@ const story = async (moments) => {
   return pictures
 }
 
-// A part of a picture: left, top, width and height from 0 to 1
-const cut = async (picture, left, top, width, height) => {
+// A part of a picture: left, top, width and height from 0 to 1. At its edges
+// (this part of it) the picture gets fainter.
+const cut = async (picture, left, top, width, height, edge = 0.05) => {
   const image = await load(picture)
   const canvas = Object.assign(document.createElement('canvas'), { width: image.width * width, height: image.height * height })
   canvas.getContext('2d').drawImage(image, -left * image.width, -top * image.height)
-  return fadeEdges(canvas, 0.05).toDataURL('image/webp', 0.88)
+  return fadeEdges(canvas, edge).toDataURL('image/webp', 0.88)
 }
 
 // ---------- things that are not furniture ----------
@@ -197,15 +203,19 @@ const evening = [
 ]
 
 const jobs = {
-  story: () =>
-    story([
+  story: async () => {
+    const pictures = await story([
       ['room', 0, 1500, 1500],
       ['story-plan', 1.215, 1500, 1500],
       ['story-walls', 1.95, 1500, 1500],
       ['story-furniture', 3, 1500, 1500],
       ['story-style', 3.97, 1500, 1500],
       ['story-inside', 5.3, 1680, 1050],
-    ]),
+    ])
+    // the shadow of the board reaches the edge of the picture
+    for (const name of Object.keys(pictures)) if (name !== 'story-inside') pictures[name] = await cut(pictures[name], 0, 0, 1, 1, 0.022)
+    return pictures
+  },
   features: async () => {
     // half plan, half room
     const { room, half } = await story([['room', 3.97, 1200, 1200], ['half', 3.5, 1200, 1200, true]])
@@ -283,6 +293,32 @@ const studio = async () => {
   }
 }
 jobs.studio = studio
+
+// The camera stands where the TV is, so that is left out
+const preview = async () => {
+  const pictures = {}
+  const { parts, ...sofaRecipe } = standardRecipes[sofa.itemId]
+  const others = previewRoom.furniture.filter((piece) => !piece.itemId.startsWith('tv'))
+  for (const [i, { body, pillows }] of fabrics.entries()) {
+    const recipe = { ...sofaRecipe, parts: { ...parts, body, pillows: { ...parts.pillows, color: pillows } } }
+    pictures['preview-' + (i + 1)] = await renderRoom({ ...previewRoom, furniture: [...others, { ...sofa, recipe }] }, {
+      width: 1120,
+      height: 630,
+      background: '#dfeaf0', // the sky in the window
+      aim: (camera) => {
+        camera.fov = 34
+        camera.position.set(1.4, 1.75, 5.4)
+        camera.lookAt(3.05, 0.86, 0.6)
+        camera.updateProjectionMatrix()
+      },
+      cutaway: true,
+      steps: 96,
+      capture: (canvas) => canvas.toDataURL('image/webp', 0.86),
+    })
+  }
+  return pictures
+}
+jobs.preview = preview
 
 // only: some of the jobs above, or nothing for all of them
 const makeLanding = async (only) => {

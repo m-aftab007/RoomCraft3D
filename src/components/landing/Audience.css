@@ -4,6 +4,12 @@
    "is-visible" (put on the section when it scrolls into view) lets it all
    come in. --delay on an element is its own wait, set in the JSX. */
 
+/* The window comes in from the right and has a glow around it. On a phone
+   both reach past the screen, and would make the whole page wider. */
+.audience {
+  overflow-x: clip;
+}
+
 /* ---------- coming into view ---------- */
 
 .audience .audience-head,
@@ -55,7 +61,8 @@
   transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1);
 }
 
-/* the bar along the bottom of the pill, filling from left to right */
+/* the bar along the bottom of the pill. The scene fills it from left to
+   right (onTime in Audience.jsx). */
 .audience-progress {
   position: absolute;
   left: 14px;
@@ -66,23 +73,6 @@
   background: rgb(27 18 6 / 0.45);
   transform: scaleX(0);
   transform-origin: left;
-}
-
-/* it only runs once the section is seen, and waits under the mouse */
-.audience.is-visible .audience-progress {
-  animation-name: audience-fill;
-  animation-timing-function: linear;
-  animation-fill-mode: both;
-}
-
-.audience:hover .audience-progress {
-  animation-play-state: paused;
-}
-
-@keyframes audience-fill {
-  to {
-    transform: scaleX(1);
-  }
 }
 
 /* ---------- the text of a tab ---------- */
