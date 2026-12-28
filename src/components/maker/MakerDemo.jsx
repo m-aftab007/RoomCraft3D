@@ -24,7 +24,7 @@ const MakerDemo = ({ sentences, onSay, className = '' }) => {
 
   return (
     <div className={className}>
-      {object && <ModelStage object={object} size={piece} arriving turning label={piece.name} className="absolute inset-0" />}
+      {object && <ModelStage object={object} size={piece} arriving turning clear={96} label={piece.name} className="absolute inset-0" />}
       <button
         type="button"
         onClick={() => onSay(sentence)}

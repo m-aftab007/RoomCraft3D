@@ -5,12 +5,14 @@
 //   onSend            called with them; the box is emptied
 //   busy              true while the last message is being worked on
 //   children          more buttons, in front of the microphone
+//   rows, className   how high the empty box is and what is around it; if
+//                     left out, it is the end of a conversation
 
 import { useEffect, useRef } from 'react'
 import Icon from '../Icon.jsx'
 import useSpeech from './useSpeech.jsx'
 
-const SayBox = ({ value, onChange, onSend, busy = false, placeholder, children }) => {
+const SayBox = ({ value, onChange, onSend, busy = false, placeholder, children, rows = 1, className = 'border-t border-slate-800 p-3 sm:p-4' }) => {
   const field = useRef(null)
   const { can, listening, toggle } = useSpeech(onChange)
 
@@ -27,11 +29,11 @@ const SayBox = ({ value, onChange, onSend, busy = false, placeholder, children }
   }
 
   return (
-    <form onSubmit={submit} className="border-t border-slate-800 p-3 sm:p-4">
+    <form onSubmit={submit} className={className}>
       <div className="flex items-end gap-2 rounded-2xl border border-slate-700 bg-slate-950/60 p-2 transition focus-within:border-brand-500 focus-within:shadow-[0_0_0_4px_rgba(224,156,51,0.18)]">
         <textarea
           ref={field}
-          rows={1}
+          rows={rows}
           value={value}
           maxLength={600}
           onChange={(e) => onChange(e.target.value)}
@@ -40,7 +42,7 @@ const SayBox = ({ value, onChange, onSend, busy = false, placeholder, children }
           }}
           placeholder={listening ? 'I am listening' : placeholder}
           aria-label="Your message"
-          className="thin-scroll max-h-[150px] flex-1 resize-none bg-transparent px-2 py-1.5 text-sm leading-5 text-slate-100 outline-none placeholder:text-slate-500"
+          className={'thin-scroll max-h-[150px] flex-1 resize-none bg-transparent px-2 py-1.5 text-slate-100 outline-none placeholder:text-slate-500 ' + (rows > 1 ? 'text-base leading-6' : 'text-sm leading-5')}
         />
         {children}
         {can && (

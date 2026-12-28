@@ -72,6 +72,15 @@ const useMakerStore = create((set, get) => {
       next({ piece: made, part: null, built: built + 1 }, [me, { who: 'maker', title: made.name, piece: made, words: fresh.understood.slice(1), unknown: fresh.unknown, others: fresh.others, ideas: ideasFor(made, messages.length) }])
     },
 
+    // A new piece from words that come from another page. The one that was
+    // on the stage is not lost: Undo goes back to it.
+    begin: async (text) => {
+      const { piece, messages, past } = get()
+      set(nothing)
+      await get().say(text)
+      if (piece && get().piece) set({ past: [...past, { piece, messages }] })
+    },
+
     // Begins with a piece of the catalogue or one of My Models
     start: async (item) => {
       const { toItem, ideasFor, recipeOf } = await tools()

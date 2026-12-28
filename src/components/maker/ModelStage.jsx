@@ -12,6 +12,8 @@
 //              in. With a word or number they only do so when it is another
 //              one than before, so that a slider does not set them off.
 //   turning    true to keep it slowly turning until somebody touches it
+//   clear      how many pixels of the lower edge lie under a label or under
+//              buttons. The model stands above them, the plinth goes on below.
 //   className  must give the stage its height
 
 import { useEffect, useRef, useState } from 'react'
@@ -27,7 +29,7 @@ const REST = 160 // ms without a change before the soft light is worked out
 // a little too far, then back: things that land look like they have weight
 const land = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2
 
-const ModelStage = ({ object, size, onPick, nameOf, arriving = false, turning = false, className = '', label = '3D model' }) => {
+const ModelStage = ({ object, size, onPick, nameOf, arriving = false, turning = false, clear = 0, className = '', label = '3D model' }) => {
   const boxRef = useRef(null)
   const stage = useRef(null)
   const [hint, setHint] = useState(null) // the part under the mouse: { text, x, y }
@@ -116,13 +118,18 @@ const ModelStage = ({ object, size, onPick, nameOf, arriving = false, turning = 
       wake()
     })
 
-    const observer = new ResizeObserver(() => {
-      if (!box.clientWidth || !box.clientHeight) return
-      renderer.setSize(box.clientWidth, box.clientHeight)
-      camera.aspect = box.clientWidth / box.clientHeight
-      camera.updateProjectionMatrix()
+    // The camera looks at the free part of the stage, and the picture goes on
+    // below it for the covered part
+    let covered = 0
+    const fit = (clear = covered) => {
+      covered = clear
+      const [wide, high] = [box.clientWidth, box.clientHeight]
+      if (!wide || !high) return
+      renderer.setSize(wide, high)
+      camera.setViewOffset(wide, Math.max(high - covered, high * 0.6), 0, 0, wide, high)
       wake()
-    })
+    }
+    const observer = new ResizeObserver(() => fit())
     observer.observe(box)
 
     // the part under the mouse
@@ -156,7 +163,7 @@ const ModelStage = ({ object, size, onPick, nameOf, arriving = false, turning = 
     renderer.domElement.addEventListener('pointermove', onMove)
     renderer.domElement.addEventListener('pointerleave', onLeave)
 
-    stage.current = { scene, camera, controls, lights, plinth, holder, fine, state, wake, reach: 0 }
+    stage.current = { scene, camera, controls, lights, plinth, holder, fine, state, wake, fit, reach: 0 }
     return () => {
       cancelAnimationFrame(frame)
       clearTimeout(rest)
@@ -174,7 +181,10 @@ const ModelStage = ({ object, size, onPick, nameOf, arriving = false, turning = 
     }
   }, [])
 
-  // 2. a new model takes the place of the old one
+  // 2. the size of the stage
+  useEffect(() => stage.current.fit(clear), [clear])
+
+  // 3. a new model takes the place of the old one
   const { width, depth, height } = size
   useEffect(() => {
     const { camera, controls, lights, plinth, holder, state, wake } = stage.current
@@ -190,8 +200,6 @@ const ModelStage = ({ object, size, onPick, nameOf, arriving = false, turning = 
 
     // The camera keeps its direction and only steps back or closer. At first
     // it stands far enough away for a stage that is narrower than it is high.
-    // Buttons usually lie over the lower edge, so the piece is shown a little
-    // above the middle.
     const target = new THREE.Vector3(0, height * 0.46 - reach * 0.08, 0)
     const direction = stage.current.reach ? camera.position.clone().sub(controls.target).normalize() : new THREE.Vector3(0.62, 0.42, 1).normalize()
     const zoom = stage.current.reach ? camera.position.distanceTo(controls.target) / stage.current.reach : 5 * Math.max(1, 1 / camera.aspect)
@@ -230,7 +238,7 @@ const ModelStage = ({ object, size, onPick, nameOf, arriving = false, turning = 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [object, width, depth, height])
 
-  // 3. the turntable
+  // 4. the turntable
   useEffect(() => {
     const { controls, state, wake } = stage.current
     controls.autoRotate = turning && !state.calm

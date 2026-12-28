@@ -9,15 +9,10 @@ import AnimatedThemeToggler from '../AnimatedThemeToggler.jsx'
 import BrandLogo from '../BrandLogo.jsx'
 import Icon from '../Icon.jsx'
 import UserCard from '../projects/UserCard.jsx'
+import studioTools from '../../data/studioTools.jsx'
 import { logOut } from '../../lib/auth.jsx'
 import useAuthStore from '../../store/useAuthStore.jsx'
 import './studio.css'
-
-const tabs = [
-  { to: '/studio/designer', icon: 'chat', label: 'Room Designer' },
-  { to: '/studio/models', icon: 'cube', label: 'Model Maker' },
-  { to: '/studio/images', icon: 'image', label: 'Image Studio' },
-]
 
 const StudioShell = ({ fill = true, children }) => {
   const navigate = useNavigate()
@@ -34,10 +29,10 @@ const StudioShell = ({ fill = true, children }) => {
           <BrandLogo className="h-9 sm:h-10" />
         </Link>
         <nav aria-label="Studio" className="studio-tabs">
-          {tabs.map(({ to, icon, label }) => (
+          {studioTools.map(({ to, icon, name }) => (
             <NavLink key={to} to={to} className="studio-tab">
               <Icon name={icon} className="h-4 w-4 shrink-0" />
-              {label}
+              {name}
             </NavLink>
           ))}
         </nav>

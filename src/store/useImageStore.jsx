@@ -99,6 +99,13 @@ const useImageStore = create((set, get) => {
       }
       if (running === controller) set({ busy: null })
     },
+    // draws something new, whatever hangs on the wall: for words that come
+    // from another page
+    begin: (words, mode) => {
+      get().stop()
+      set({ mode, change: false, problem: null })
+      return get().say(words)
+    },
     stop: () => {
       running?.abort()
       running = null

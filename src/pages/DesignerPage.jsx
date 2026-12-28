@@ -14,6 +14,7 @@ import PieceCard from '../components/studio/PieceCard.jsx'
 import PlanView from '../components/studio/PlanView.jsx'
 import QuickStart from '../components/studio/QuickStart.jsx'
 import StudioShell from '../components/studio/StudioShell.jsx'
+import useSaidInLink from '../components/studio/useSaidInLink.jsx'
 import Segmented from '../components/ui/Segmented.jsx'
 import showRoom from '../data/showRoom.jsx'
 import openAsProject from '../lib/openAsProject.jsx'
@@ -29,13 +30,14 @@ const small = 'studio-float flex items-center gap-1.5 px-3 py-2 text-sm font-med
 
 const DesignerPage = () => {
   const navigate = useNavigate()
-  const { design, options, session, words, title, busy, past, send, pick, undo, clear } = useDesignerStore()
+  const { design, options, session, words, title, busy, past, send, begin, pick, undo, clear } = useDesignerStore()
   const [view, setView] = useState('3d')
   const [draft, setDraft] = useState('')
   const [chosen, setChosen] = useState(null) // the piece that was clicked
   const [pointed, setPointed] = useState(null) // the piece an answer talks about
   const [opening, setOpening] = useState(false)
   const [wide] = useState(() => window.matchMedia('(min-width: 640px)').matches)
+  useSaidInLink(begin)
 
   const piece = design?.furniture.find(({ id }) => id === chosen)
   const layout = session?.options[session.picked]

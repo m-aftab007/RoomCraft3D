@@ -12,6 +12,7 @@ import MakerChat from '../components/studio/MakerChat.jsx'
 import MyModels from '../components/studio/MyModels.jsx'
 import StartGallery from '../components/studio/StartGallery.jsx'
 import StudioShell from '../components/studio/StudioShell.jsx'
+import useSaidInLink from '../components/studio/useSaidInLink.jsx'
 import Segmented from '../components/ui/Segmented.jsx'
 import download, { fileName } from '../export/download.jsx'
 import toast from '../lib/toast.jsx'
@@ -33,10 +34,11 @@ const small = 'studio-float flex items-center gap-1.5 px-3 py-2 text-sm font-med
 
 const ModelsPage = () => {
   const navigate = useNavigate()
-  const { piece, past, say, start, change, undo, clear } = useMakerStore()
+  const { piece, past, say, begin, start, change, undo, clear } = useMakerStore()
   const addModel = useMyModelsStore((state) => state.addModel)
   const [way, setWay] = useState('say') // on a phone there is room for one of them
   const [busy, setBusy] = useState(null) // 'save', 'file' or 'room' while that is being done
+  useSaidInLink(begin)
 
   // Runs one of the buttons below, and says so when it did not work
   const run = (name, work) => async () => {

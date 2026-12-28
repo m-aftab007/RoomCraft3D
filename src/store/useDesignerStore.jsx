@@ -123,11 +123,13 @@ const useDesignerStore = create((set, get) => {
 
     // A new room from words that come from another page. The room that was
     // there is not lost: Undo goes back to it.
-    begin: (text) => {
+    begin: async (text) => {
       waiting?.abort('stopped')
       const { session, messages, past } = get()
-      set({ ...nothing, past: session ? [...past, { session, messages }] : [] })
-      return get().send(text)
+      set(nothing)
+      const next = await get().send(text)
+      if (session && get().session) set({ past: [...past, { session, messages }] })
+      return next
     },
 
     clear: () => {
