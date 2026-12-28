@@ -28,7 +28,8 @@ const length = (metres) => formatLength(metres)
 const wallAt = (spot) => (spot.side ? `the ${wallName[spot.side.name]} wall` : null)
 const plural = (n, one) => (n === 1 ? `one ${one}` : `${['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][n] || n} ${one}s`)
 const list = (words) => (words.length < 2 ? words.join('') : words.slice(0, -1).join(', ') + ' and ' + words.at(-1))
-const small = (name) => (/^(TV|AC|L )/.test(name) ? name : name[0].toLowerCase() + name.slice(1))
+// "Display Shelves" inside a sentence. TV, AC and L stay as they are.
+const small = (name) => name.replace(/\p{Lu}(?=\p{Ll})/gu, (letter) => letter.toLowerCase())
 
 const underWindow = (spot, room) => room.windows.some((window) => window.side === spot.side && Math.abs(window.at - spot.along) < window.width / 2)
 const nearWindow = (piece, room) => room.windows.some((window) => Math.hypot(window.centre.x - piece.x, window.centre.y - piece.y) < window.width / 2 + 1.1)
@@ -90,7 +91,8 @@ const storageSentence = (spot, room, pieces) => {
   const free = freeAround(piece, room, pieces).front
   if (free < 0.35) return null
   const doors = piece.type === 'wardrobe' ? (free > 0.7 ? ', enough to open its doors' : '') : ''
-  return `The ${small(piece.name)} is at ${wallAt(spot)} with ${length(free)} free in front${doors}.`
+  const are = /shelves$/i.test(piece.name) ? 'are' : 'is'
+  return `The ${small(piece.name)} ${are} at ${wallAt(spot)} with ${length(free)} free in front${doors}.`
 }
 
 // items: what was asked for. Returns { points, left, share }: sentences, the

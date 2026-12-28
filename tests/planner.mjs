@@ -12,6 +12,7 @@ try {
   const { default: arrange } = await load('/src/planner/arrange.jsx')
   const { default: kindOf } = await load('/src/planner/kinds.jsx')
   const { drawRoom, isInside } = await load('/src/planner/room.jsx')
+  const { small } = await load('/src/planner/explain.jsx')
   const { analyze } = await load('/src/canvas/review.jsx')
   const { pieceCorners } = await load('/src/canvas/clearance.jsx')
   const { feet } = await load('/src/lib/units.jsx')
@@ -197,6 +198,11 @@ try {
   assert.deepEqual([inIt.includes('table'), inIt.includes('rug'), inIt.filter((kind) => kind === 'chair').length], [true, true, 4])
   // but "furnish it with a bed and a wardrobe" asks for no more than these
   assert.equal((await talk(newSession(), 'furnish my bedroom with a bed and a wardrobe', library)).session.items.length, 2)
+
+  // catalogue names inside a sentence
+  const { reply: shelved } = await talk(newSession(), 'living room 16 by 14 feet with a sofa, a coffee table and display shelves', library)
+  assert.ok(shelved.points.some(({ text }) => text.startsWith('The display shelves are at the ')), JSON.stringify(shelved.points))
+  assert.deepEqual(['TV Unit', 'L Shaped Sofa', 'Chest of Drawers', 'IKEA Shelf'].map(small), ['TV unit', 'L shaped sofa', 'chest of drawers', 'IKEA shelf'])
   console.log('planner: ok')
 } finally {
   await server.close()
