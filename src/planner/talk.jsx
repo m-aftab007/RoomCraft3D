@@ -271,7 +271,9 @@ const answer = (session, { title, notes = [], before = null }) => {
 
 // ---------- one message ----------
 
-const together = (type) => (seats.includes(type) ? seats : ['chair', 'stool'].includes(type) ? ['chair', 'stool'] : type === 'sink' ? ['counter'] : [type])
+// Kinds that take each other's place: who has a bunk bed needs no other bed
+const beds = ['bed', 'bunk', 'charpai']
+const together = (type) => [seats, beds, ['chair', 'stool']].find((list) => list.includes(type)) || (type === 'sink' ? ['counter'] : [type])
 
 // library: { own, catalogue }, see readRequest.jsx. Returns
 //   { session, reply }          something changed
@@ -435,10 +437,10 @@ const talk = async (old, text, library = {}) => {
   // 4. what is missing: a whole set, or only the chairs of a table
   const alone = first && !wanted.length
   if (alone || said.complete || /\bfinishing touches\b/.test(clean)) {
-    const have = new Set(items.map((item) => item.type))
+    const have = new Set(items.flatMap((item) => together(item.type)))
     const decor = ['curtain', 'picture', 'tablelamp', 'plant', 'rug', 'fan', 'floorlamp', 'pendant', 'vase']
     const set = typicalSet(session.kind, roomOf(session), roomOf(session).windows).filter((type) => !have.has(type === 'sink' ? 'counter' : type) && !refused.has(type) && (alone || !/\bfinishing touches\b/.test(clean) || decor.includes(type)))
-    if (alone || /\bfinishing touches\b/.test(clean) || !wanted.length || /\b(complete|everything|full)\b/.test(clean)) {
+    if (alone || /\bfinishing touches\b/.test(clean) || !wanted.length || /\b(complete|everything|full|furnished)\b/.test(clean)) {
       const fresh = set.map((type) => ({ ...makeItem(type, session), auto: true }))
       items.push(...fresh)
       added.push(...fresh)

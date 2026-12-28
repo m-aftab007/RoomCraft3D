@@ -31,6 +31,8 @@ const kindOf = (piece) => {
   const type = piece.recipe?.type || (!piece.model && standardRecipes[piece.itemId ?? piece.id]?.type)
   if (type) return type
   const id = piece.itemId ?? piece.kind ?? piece.id ?? ''
+  const photo = id.match(/^photo-(.+)$/) // built from a photo, see photo/photoToModel.jsx
+  if (photo) return photo[1]
   return names.find(([, words]) => words.test(id))?.[0] || (piece.lift > 0 ? 'picture' : 'cabinet')
 }
 

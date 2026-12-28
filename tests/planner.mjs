@@ -142,6 +142,15 @@ try {
   session = newSession()
   await say('dining room for 8 people 16x13')
   assert.equal(placed('chair').length, 8)
+
+  // My Models are known by their names, and a furnished room is built around them
+  const own = [{ id: 'mine-1', kind: 'photo-chair', name: 'Cream chair', model: 'local-1', width: 0.56, depth: 0.6, height: 0.9 }]
+  const { session: around } = await talk(newSession(), 'Furnished dining room, 14 by 12 feet, with 4 Cream chairs', { ...library, own })
+  const inIt = around.options[0].pieces.map(kindOf)
+  assert.equal(around.options[0].pieces.filter(({ name }) => name === 'Cream chair').length, 4)
+  assert.deepEqual([inIt.includes('table'), inIt.includes('rug'), inIt.filter((kind) => kind === 'chair').length], [true, true, 4])
+  // but "furnish it with a bed and a wardrobe" asks for no more than these
+  assert.equal((await talk(newSession(), 'furnish my bedroom with a bed and a wardrobe', library)).session.items.length, 2)
   console.log('planner: ok')
 } finally {
   await server.close()
