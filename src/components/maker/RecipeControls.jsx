@@ -23,7 +23,7 @@ const chip = (on) =>
 const optionNames = {
   arms: 'Arms', back: 'Back', legs: 'Legs', chaise: 'Chaise', base: 'Base', head: 'Headboard', front: 'Doors', handles: 'Handles', shape: 'Shape', style: 'Style', pattern: 'Pattern',
   mirror: 'Mirror', cornice: 'Top', shelf: 'Shelf', drawers: 'Drawers', monitor: 'Computer', corner: 'Corner', standing: 'Place', open: 'Curtains', fringe: 'Fringe', filled: 'Shelves',
-  seat: 'Seat', throw: 'Throw', sink: 'Sink', stand: 'Stand', pot: 'Pot', art: 'Picture', tufted: 'Buttons', skirt: 'Skirt',
+  seat: 'Seat', throw: 'Throw', sink: 'Sink', stand: 'Stand', pot: 'Pot', art: 'Picture', tufted: 'Buttons', skirt: 'Skirt', stool: 'Stool', lights: 'Lights',
 }
 const countNames = { pillows: 'Pillows', doors: 'Doors', drawers: 'Drawers', shelves: 'Shelves', seats: 'Seats' }
 const capital = (word) => word[0].toUpperCase() + word.slice(1)

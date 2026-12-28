@@ -7,6 +7,10 @@ import { bar, board, disc, roundProfile, softProfile, tube, turned } from '../sh
 // An open cone with a real thickness, so it can be looked into
 const shade = (low, high, h) => turned([[low - 0.003, 0], [low, 0], [high, h], [high - 0.003, h], [low - 0.003, 0]], 48)
 
+// A thin lid just below the upper edge. From above, a lamp is a bright disc
+// and not a bucket with a hole in it.
+const addLid = (kit, r, y) => kit.add('shade', disc(r - 0.004, 0.003, 0.001), { at: [0, y - 0.016, 0] })
+
 // Half a ball with a thin wall, open at the bottom
 const dome = (r, h) => {
   const arc = (k) => Array.from({ length: 15 }, (_, i) => [Math.cos((i / 14) * (Math.PI / 2)) * (r - k), Math.sin((i / 14) * (Math.PI / 2)) * (h - k)])
@@ -42,6 +46,7 @@ export const buildFloorLamp = (kit, { width: W, height: H, options: o }) => {
     kit.add('base', turned([[0, 0], [0.016, 0.006], [0.02, 0.02], [0.016, 0.034], [0, 0.04]], 20), { at: [0, low - 0.05, 0] })
   }
   kit.add('shade', shade(r, r * 0.72, shadeH), { at: [0, low, 0] })
+  addLid(kit, r * 0.72, H)
   addBulb(kit, 0, low + 0.08, 0)
 }
 
@@ -58,6 +63,7 @@ export const buildTableLamp = (kit, { width: W, height: H, options: o }) => {
     kit.add('base', turned([[0, 0], ...roundProfile([[k * 0.6, 0], [k * 0.66, 0.012], [k * 0.92, low * 0.2], [k, low * 0.42], [k * 0.72, low * 0.7], [k * 0.26, low * 0.88], [0.013, low * 0.96], [0.012, low + 0.05]]), [0, low + 0.05]], 40))
   }
   kit.add('shade', shade(r, r * 0.7, shadeH), { at: [0, low, 0] })
+  addLid(kit, r * 0.7, H)
   addBulb(kit, 0, low + 0.05, 0)
 }
 

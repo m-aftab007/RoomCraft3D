@@ -95,11 +95,16 @@ const difference = (a, b) => {
 }
 
 const oneWords = [...dictionary.keys()].filter((phrase) => !phrase.includes(' ') && phrase.length > 3)
+// Words that are right as they are: "dark" is part of "dark blue" and no
+// mistake for "dari", a rug, and a plan is not a plant
+const shades = { dark: 'dark', deep: 'dark', gehra: 'dark', gehri: 'dark', gehray: 'dark', light: 'light', pale: 'light', halka: 'light', halki: 'light', soft: 'light' }
+const everyday = 'basic certain close closer closed country over plan plans planned self store true'.split(' ')
+const correct = new Set([...everyday, ...Object.keys(shades), ...[...dictionary.keys()].flatMap((phrase) => phrase.split(' '))])
 
 // The dictionary word that was most likely meant: one mistake is forgiven in
 // a short word, two in a long one. The first letter has to be right.
 export const guess = (word) => {
-  if (word.length < 4 || /\d/.test(word)) return null
+  if (word.length < 4 || /\d/.test(word) || correct.has(word)) return null
   const allowed = word.length < 7 ? 1 : 2
   let best = null
   let least = allowed + 1
@@ -112,8 +117,6 @@ export const guess = (word) => {
 }
 
 // ---------- from words to meanings ----------
-
-const shades = { dark: 'dark', deep: 'dark', gehra: 'dark', gehri: 'dark', gehray: 'dark', light: 'light', pale: 'light', halka: 'light', halki: 'light', soft: 'light' }
 
 export const readMeanings = (text) => {
   const words = text.replace(/[^\p{L}\p{M}\d.\s]/gu, ' ').split(/\s+/).filter(Boolean)
@@ -275,9 +278,12 @@ const readWords = (text, previous) => {
   const base = changing ? { ...previous.size } : fitSize(type)
   const size = { ...base }
   const understood = changing ? [] : [rule.label]
+  let number = null // the last one said, until the word it counts comes
   const say = (what) => understood.includes(what) || understood.push(what)
   const setOption = (option, value) => {
     if (!Object.hasOwn(rule.options[option] || {}, value)) return false
+    // "without a mirror"
+    if (value === 'yes' && number === 0 && rule.options[option].no) value = 'no'
     options[option] = value
     const left = (value === 'none' || value === 'no') && option !== 'standing'
     say(left ? 'no ' + (option === 'head' ? 'headboard' : option) : rule.options[option][value].toLowerCase())
@@ -299,7 +305,6 @@ const readWords = (text, previous) => {
   let lastPart = null
   let lastNamed = null // the same, but not forgotten at "and"
   let shade = null
-  let number = null
   const flush = (part, named = part) => {
     if (!look.color && !look.material) return
     // cane is not a cloth but another way to make a seat, a back or a door

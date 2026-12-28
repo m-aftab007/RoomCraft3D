@@ -104,6 +104,7 @@ const furniture = [
       { id: 'modern-wardrobe', name: 'Modern Wardrobe', width: 2.1, depth: 0.6, height: 2.3 },
       { id: 'mirror-wardrobe', name: 'Mirror Wardrobe', width: 1.5, depth: 0.6, height: 2.15 },
       { id: 'chest-of-drawers', name: 'Chest of Drawers', width: 0.9, depth: 0.45, height: 0.95 },
+      { id: 'dressing-table', name: 'Dressing Table', width: 1.1, depth: 0.46, height: 1.45 },
       { id: 'bedside-table', name: 'Bedside Table', width: 0.45, depth: 0.45, height: 0.5 },
     ],
   },

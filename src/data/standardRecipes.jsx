@@ -37,6 +37,7 @@ const standardRecipes = {
   charpai: { type: 'charpai' },
   'modern-wardrobe': { type: 'wardrobe', options: { doors: 4, handles: 'long' }, parts: { body: paint(WHITE), fronts: wood(OAK) } },
   'mirror-wardrobe': { type: 'wardrobe', options: { doors: 3, mirror: 'yes', cornice: 'yes', front: 'shaker', handles: 'knob' }, parts: { body: wood(WALNUT), fronts: wood(WALNUT) } },
+  'dressing-table': { type: 'dressing' },
   'chest-of-drawers': { type: 'drawers', options: { legs: 'tapered' } },
   bookshelf: { type: 'shelf' },
   'open-rack': { type: 'rack' },

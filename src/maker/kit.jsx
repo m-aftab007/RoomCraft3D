@@ -66,6 +66,7 @@ const wrap = (geometry) => {
 const startKit = (recipe) => {
   const { parts } = recipe
   const groups = new Map() // part name -> its shapes
+  const thin = {} // part name -> see letThrough
   const next = random(7)
   const place = new THREE.Object3D()
   const around = new THREE.Quaternion()
@@ -116,6 +117,10 @@ const startKit = (recipe) => {
     groups.get(part).push(geometry)
   }
 
+  // Thin cloth such as a curtain lets some of the daylight through, so it is
+  // never as dark as a cushion in the shade. share: how much, 0 to 1
+  const letThrough = (name, share) => (thin[name] = share)
+
   // Joins everything and returns the finished piece
   const finish = () => {
     const piece = new THREE.Group()
@@ -131,6 +136,10 @@ const startKit = (recipe) => {
 
     names.forEach((name, i) => {
       const material = painted[name] ? painted[name](recipe) : buildMaterial(parts[name])
+      if (thin[name]) {
+        material.emissive = material.color.clone()
+        material.emissiveIntensity = thin[name]
+      }
       const mesh = new THREE.Mesh(joined[i], material)
       mesh.name = name
       mesh.userData.part = name // which part was clicked, on the Model Maker page
@@ -141,7 +150,7 @@ const startKit = (recipe) => {
     return piece
   }
 
-  return { add, finish }
+  return { add, letThrough, finish }
 }
 
 export default startKit

@@ -29,17 +29,19 @@ export const buildRug = (kit, { width: W, depth: D, options: o }) => {
   }
 }
 
+// The outline of a mirror around its middle, as a list of [x, y]
+export const mirrorEdge = (shape, w, h) => {
+  if (shape !== 'arch') return outline(shape, w, h, 0.012)
+  const r = w / 2
+  const edge = [[-r, -h / 2 + 0.01], [r, -h / 2 + 0.01]]
+  for (let i = 0; i <= 20; i++) edge.push([Math.cos((i / 20) * Math.PI) * r, h / 2 - r + Math.sin((i / 20) * Math.PI) * r])
+  return edge
+}
+
 // The frame follows the outline of the glass: round, arched or square
 export const buildMirror = (kit, { width: W, height: H, depth: D, options: o }) => {
   const frame = 0.024
-  const [w, h] = [W - frame, H - frame]
-  let edge
-  if (o.shape === 'round') edge = outline('round', w, h)
-  else if (o.shape === 'arch') {
-    const r = w / 2
-    edge = [[-r, -h / 2 + 0.01], [r, -h / 2 + 0.01]]
-    for (let i = 0; i <= 20; i++) edge.push([Math.cos((i / 20) * Math.PI) * r, h / 2 - r + Math.sin((i / 20) * Math.PI) * r])
-  } else edge = outline('rect', w, h, 0.012)
+  const edge = mirrorEdge(o.shape, W - frame, H - frame)
 
   // a standing mirror leans against the wall behind it
   const lean = o.standing ? -Math.min(8, (Math.atan(D / H) * 180) / Math.PI) : 0
@@ -72,6 +74,7 @@ export const buildMirror = (kit, { width: W, height: H, depth: D, options: o }) 
 export const buildCurtain = (kit, { width: W, height: H, depth: D, options: o }) => {
   kit.add('rod', tube([[-W / 2 + 0.03, H - 0.03, 0], [W / 2 - 0.03, H - 0.03, 0]], 0.024))
   for (const s of [-1, 1]) kit.add('rod', turned([[0, 0], [0.018, 0.004], [0.026, 0.02], [0.018, 0.038], [0, 0.044]], 20), { at: [s * (W / 2 - 0.035), H - 0.03, 0], turn: [0, 0, -s * 90] })
+  kit.letThrough('cloth', 0.3)
   const wide = o.open === false ? W / 2 - 0.05 : W * 0.26
   const folds = Math.max(3, Math.round(wide / 0.085))
   for (const s of [-1, 1]) {

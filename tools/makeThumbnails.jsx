@@ -21,9 +21,13 @@ const run = async () => {
   const pictures = {}
   for (const style of Object.keys(floorStyles)) pictures['floors/' + style] = floorTile(style)
 
-  // `?only=tv,vase` makes just those, handy while working on one of them
+  // `?only=curtain,vase` makes just the items with that in their id, handy
+  // while working on one of them
   const only = new URLSearchParams(location.search).get('only')?.split(',')
-  const items = furniture.flatMap((group) => group.items).filter((item) => !only || only.includes(item.id))
+  const all = furniture.flatMap((group) => group.items)
+  const wrong = only?.filter((word) => !all.some((item) => item.id.includes(word)))
+  if (wrong?.length) throw new Error(`no item is called ${wrong.join(' or ')}`)
+  const items = all.filter((item) => !only || only.some((word) => item.id.includes(word)))
   for (const item of items) {
     document.title = item.name
     const piece = { ...item, itemId: item.id }

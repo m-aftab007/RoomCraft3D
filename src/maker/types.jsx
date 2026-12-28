@@ -10,6 +10,8 @@
 //   sizes    choices that come with a size of their own: { 'corner=yes': {...} }
 //   lift     how high above the floor it hangs or stands (a lamp on a table)
 //   hangs    true for things on the ceiling
+//   has      other kinds that are part of it: "a dressing table with a mirror
+//            and a stool" is one piece and not three
 //   onWall   true for things that are always fixed to a wall
 //   fit      true if the finished model is stretched to fill its size exactly;
 //            the others are built at the right size and may have something
@@ -25,6 +27,7 @@ import buildChair, { buildLounge, buildOfficeChair, buildStool } from './build/c
 import buildBed, { buildBunk, buildCharpai } from './build/bed.jsx'
 import buildTable, { buildDesk } from './build/table.jsx'
 import buildStorage, { buildRack } from './build/storage.jsx'
+import buildDressing from './build/dressing.jsx'
 import { buildFan, buildFloorLamp, buildPendant, buildTableLamp } from './build/lamp.jsx'
 import buildPlant, { buildVase } from './build/plant.jsx'
 import { buildAc, buildBasket, buildClock, buildCurtain, buildMirror, buildPicture, buildRug, buildTv } from './build/decor.jsx'
@@ -165,6 +168,17 @@ const types = {
   wardrobe: storage('Wardrobe', [1.6, 0.6, 2.15], [[0.7, 0.4, 1.5], [4.2, 0.8, 3.0]], { front: fronts, handles, legs: { plinth: 'Plinth', none: 'None' }, mirror: { no: 'No mirror', yes: 'With mirror' }, cornice: { no: 'Plain top', yes: 'Classic top' }, layout: { wardrobe: 'Wardrobe' } }, { doors: [1, 3, 8], drawers: [0, 0, 3] }),
   cabinet: storage('Sideboard', [1.5, 0.42, 0.8], [[0.5, 0.28, 0.5], [3.0, 0.7, 2.4]], { front: fronts, handles: { knob: 'Knob', bar: 'Bar', cup: 'Cup', long: 'Edge', none: 'None' }, legs: { tapered: 'Tapered', plinth: 'Plinth', metal: 'Thin metal', block: 'Block' }, layout: { cabinet: 'Cabinet' } }, { doors: [1, 2, 6], drawers: [0, 3, 5] }),
   drawers: storage('Chest of drawers', [0.9, 0.45, 0.95], [[0.4, 0.3, 0.45], [2.0, 0.65, 1.5]], { front: { flat: 'Plain', shaker: 'Framed', fluted: 'Fluted' }, handles: { bar: 'Bar', knob: 'Knob', cup: 'Cup', long: 'Edge', none: 'None' }, legs: boxLegs, layout: { drawers: 'Drawers' } }, { drawers: [2, 4, 8] }),
+  dressing: {
+    label: 'Dressing table', size: [1.1, 0.46, 1.45], limits: [[0.7, 0.36, 1.15], [1.9, 0.65, 2.0]], make: buildDressing, has: ['mirror', 'stool'],
+    parts: {
+      body: wood('Frame', '#8a5f41'), fronts: { ...wood('Drawers', '#8a5f41'), follows: 'body' }, handles: metal('Handles'), frame: { ...metal('Mirror frame'), follows: 'handles' }, legs: wood('Legs', '#7b5236'),
+      seat: cloth('Stool', '#d8c7ae', 'velvet'), mirror: fixed('mirror', '#eef1f2'), bulbs: fixed('paper', '#ffe6bd'), glass: fixed('glass', '#d9b98c'),
+    },
+    options: {
+      style: { knee: 'Knee space', slim: 'Slim table', chest: 'All drawers' }, shape: { arch: 'Arched', round: 'Round', rect: 'Straight', triple: 'Three parts' }, front: { flat: 'Plain', shaker: 'Framed', fluted: 'Fluted' },
+      handles: { knob: 'Knob', bar: 'Bar', cup: 'Cup', long: 'Edge', none: 'None' }, legs: { tapered: 'Tapered', metal: 'Thin metal', block: 'Block', fancy: 'Turned', plinth: 'Plinth' }, stool: { yes: 'With stool', no: 'No stool' }, lights: { no: 'No lights', yes: 'With bulbs' },
+    },
+  },
   shelf: storage('Bookshelf', [1.0, 0.32, 1.85], [[0.35, 0.2, 0.6], [3.6, 0.55, 2.8]], { front: fronts, handles, legs: boxLegs, filled: { yes: 'With books', no: 'Empty' }, layout: { shelf: 'Shelves' } }, { shelves: [2, 5, 8], doors: [0, 0, 1] }),
   showcase: storage('Showcase', [1.0, 0.42, 1.9], [[0.5, 0.3, 1.0], [2.4, 0.6, 2.4]], { front: { glass: 'Glass' }, handles: { knob: 'Knob', bar: 'Bar', long: 'Edge', none: 'None' }, legs: boxLegs, layout: { cabinet: 'Showcase' } }, { doors: [1, 2, 4], drawers: [0, 0, 0] }),
   tvunit: storage('TV unit', [1.8, 0.4, 0.5], [[0.9, 0.28, 0.3], [3.4, 0.6, 0.8]], { front: fronts, handles: { none: 'None', knob: 'Knob', bar: 'Bar', long: 'Edge' }, legs: { metal: 'Thin metal', tapered: 'Tapered', plinth: 'Plinth', none: 'Wall hung' }, layout: { tv: 'TV unit' } }, { shelves: [0, 1, 2] }),

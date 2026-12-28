@@ -216,6 +216,10 @@ export const roundProfile = (points, steps = 26) => {
 export const disc = (radius, height, round = 0.004, sides = 48) =>
   turned(softProfile([[0, 0], [radius, 0], [radius, height], [0, height]], round), sides)
 
+// A small ball around its own middle, like a light bulb
+export const ball = (radius, sides = 14) =>
+  turned(Array.from({ length: 9 }, (_, i) => [Math.sin((i / 8) * Math.PI) * radius, -Math.cos((i / 8) * Math.PI) * radius]), sides)
+
 // A round leg, thicker at the top than at the foot
 export const taperedLeg = (height, top, foot) =>
   turned(softProfile([[0, 0], [foot, 0], [top, height], [0, height]], 0.004), 20)
