@@ -83,7 +83,8 @@ export const overlap = (a, b, slack) => {
 
 // Standing right against a wall is fine; only going into it counts. The
 // slack (half a centimetre) also absorbs rounding.
-export const hitsWall = (piece, bands) => footprints(piece).some((shape) => bands.some((band) => overlap(shape, band, 0.005)))
+const SLACK = 0.005
+export const hitsWall = (piece, bands) => footprints(piece).some((shape) => bands.some((band) => overlap(shape, band, SLACK)))
 
 // A rug lies under other things, and things hung on a wall (lift) are above
 // what stands below them, so neither takes up floor space.
@@ -95,7 +96,7 @@ export const obstacles = (piece, bands, furniture) =>
   solid(piece) ? [...bands, ...furniture.filter((p) => p.id !== piece.id && solid(p)).flatMap(footprints)] : bands
 
 // is the piece inside any of the shapes (from obstacles)
-export const hitsAny = (piece, shapes) => footprints(piece).some((own) => shapes.some((shape) => overlap(own, shape, 0.005)))
+export const hitsAny = (piece, shapes) => footprints(piece).some((own) => shapes.some((shape) => overlap(own, shape, SLACK)))
 
 // A place for a copy of a piece: right of it, left of it, in front or behind,
 // whichever is free first. If none is, the right one.
@@ -123,34 +124,43 @@ const rayHit = (origin, dir, p, q) => {
 }
 
 const MAX_GAP = 9 // metres (about 30 ft); further than this is not measured
+const sidesOf = (shapes) => shapes.flatMap((shape) => shape.map((p, i) => [p, shape[(i + 1) % shape.length]]))
 
-// For each side of the piece, the free space in front of it: rays go out
-// from three points along the side, and the shortest one is kept, so a
-// neighbour standing a little to one side is still found.
+// For each side of the piece, the free space in front of it. Three rays go
+// out from the middle of the piece, spread along that side, so a neighbour
+// standing a little to one side is found too; the shortest one is kept. What
+// counts is from where a ray leaves the piece, so a round table is measured
+// from its round edge.
+//
+// Only what the piece must keep out of is measured to: not the rug it stands
+// on, and not the lamp above it. A rug itself, or a picture on the wall, is
+// measured to the walls.
+//
 // Returns [{ from, to, length }], one for each side that faces something.
 export const gaps = (piece, bands, furniture) => {
-  const corners = pieceCorners(piece)
+  const own = footprints(piece)
   // a wall or piece it already stands in is left out: that one is shown in
   // red, and measuring to its far side would make no sense
-  const obstacles = [...bands, ...furniture.filter((p) => p.id !== piece.id).map(pieceCorners)].filter(
-    (shape) => !overlap(corners, shape, 0.005),
-  )
-  const sides = obstacles.flatMap((shape) => shape.map((p, i) => [p, shape[(i + 1) % shape.length]]))
+  const free = obstacles(piece, bands, furniture).filter((shape) => !own.some((part) => overlap(part, shape, SLACK)))
+  const [edges, sides] = [sidesOf(own), sidesOf(free)]
 
+  const angle = (piece.rotation * Math.PI) / 180
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
   const found = []
-  for (let i = 0; i < 4; i++) {
-    const a = corners[i]
-    const b = corners[(i + 1) % 4]
-    const len = Math.hypot(b.x - a.x, b.y - a.y)
-    // the direction straight out of this side (the corners go clockwise on screen)
-    const out = { x: (b.y - a.y) / len, y: -(b.x - a.x) / len }
+  // straight out of the back, the right, the front and the left, and how long that side is
+  for (const [x, y, long] of [[0, -1, piece.width], [1, 0, piece.depth], [0, 1, piece.width], [-1, 0, piece.depth]]) {
+    const out = { x: x * cos - y * sin, y: x * sin + y * cos }
     let best = null
-    for (const f of [0.15, 0.5, 0.85]) {
-      const from = { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f }
-      const t = Math.min(...sides.map(([p, q]) => rayHit(from, out, p, q)))
-      if (t < MAX_GAP && (!best || t < best.length)) {
-        best = { from, to: { x: from.x + out.x * t, y: from.y + out.y * t }, length: t }
-      }
+    for (const part of [-0.35, 0, 0.35]) {
+      const start = { x: piece.x - out.y * long * part, y: piece.y + out.x * long * part }
+      const reach = ([p, q]) => rayHit(start, out, p, q)
+      const leaves = Math.max(0, ...edges.map(reach).filter(Number.isFinite))
+      // (a wall the piece stands right against is met where the ray leaves)
+      const meets = Math.min(...sides.map(reach).filter((t) => t > leaves - SLACK))
+      const length = meets - leaves
+      if (length > MAX_GAP || (best && length >= best.length)) continue
+      const [from, to] = [leaves, meets].map((t) => ({ x: start.x + out.x * t, y: start.y + out.y * t }))
+      best = { from, to, length }
     }
     // a piece standing against something needs no line
     if (best && best.length > 0.01) found.push(best)

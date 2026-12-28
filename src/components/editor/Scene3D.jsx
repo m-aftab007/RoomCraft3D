@@ -127,8 +127,9 @@ const Scene3D = ({ onDrawn }) => {
     let grown = 1 // how far the walls have come out of the ground
     const moves = createMoves(scene)
     const comeDown = () => {
-      const { pan, zoom, cameraMode } = useEditorStore.getState()
-      if (cameraMode === 'walk') return
+      const { pan, zoom, cameraMode, fitPending } = useEditorStore.getState()
+      // before the plan has its place on the screen there is nothing to come down from
+      if (cameraMode === 'walk' || fitPending) return
       // how high above the plan the camera has to be to see it at the same size
       const seen = box.clientHeight / (PIXELS_PER_METRE * zoom) / camera.zoom
       const high = Math.max(WALL_HEIGHT + 1.5, seen / 2 / Math.tan((camera.fov * Math.PI) / 360))
