@@ -1,0 +1,341 @@
+/* The gallery wall of the Image Studio (PictureWall.jsx). --x and --y are
+   where the mouse is, from -0.5 to 0.5. */
+
+.picture-wall {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  perspective: 1300px;
+  background: #16241f;
+  container-type: size; /* the frame is measured in its height, cqh */
+}
+html:not(.dark) .picture-wall {
+  background: #c9b99d;
+}
+
+.picture-wall__room {
+  --x: 0;
+  --y: 0;
+  --base: 84%; /* where the wall meets the floor */
+  position: absolute;
+  inset: 0;
+  transform: rotateY(calc(var(--x) * 9deg)) rotateX(calc(var(--y) * -5deg));
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* the wall, wider than the window so that its ends are never seen */
+.picture-wall__paper {
+  position: absolute;
+  inset: -8rem -16rem calc(100% - var(--base));
+  background: linear-gradient(180deg, #29413a, #243a32);
+}
+html:not(.dark) .picture-wall__paper {
+  background: linear-gradient(180deg, #e9ebe4, #dfe2d9);
+}
+
+/* what the lamp throws on it */
+.picture-wall__paper::before {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(38% 60% at 50% 38%, rgb(255 226 168 / 0.36), transparent 74%),
+    radial-gradient(16% 34% at 50% 26%, rgb(255 236 196 / 0.3), transparent 76%);
+  content: '';
+  opacity: 0.4;
+  transition: opacity 0.9s;
+}
+html:not(.dark) .picture-wall__paper::before {
+  background: radial-gradient(40% 62% at 50% 36%, rgb(255 249 230 / 0.95), transparent 76%);
+}
+.is-lit .picture-wall__paper::before {
+  opacity: 1;
+}
+
+/* the skirting board */
+.picture-wall__paper::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1.1rem;
+  background: linear-gradient(180deg, #48635a, #30473e);
+  box-shadow: 0 -1px 0 rgb(0 0 0 / 0.35);
+  content: '';
+}
+html:not(.dark) .picture-wall__paper::after {
+  background: linear-gradient(180deg, #ffffff, #e6e7df);
+  box-shadow: 0 -1px 0 rgb(80 70 40 / 0.16);
+}
+
+/* the floor lies flat, from the wall towards the visitor */
+.picture-wall__floor {
+  position: absolute;
+  top: var(--base);
+  right: -16rem;
+  left: -16rem;
+  height: 700px;
+  background:
+    linear-gradient(180deg, rgb(0 0 0 / 0.55), transparent 26%),
+    radial-gradient(34% 60% at 50% 6%, rgb(255 222 160 / 0.28), transparent 80%),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.42) 0 2px, transparent 2px 116px),
+    linear-gradient(90deg, #5a3d25, #6b4a2d 30%, #5f4128 62%, #694a2e);
+  transform: rotateX(90deg);
+  transform-origin: top;
+}
+html:not(.dark) .picture-wall__floor {
+  background:
+    linear-gradient(180deg, rgb(70 50 20 / 0.36), transparent 24%),
+    repeating-linear-gradient(90deg, rgb(90 62 28 / 0.35) 0 2px, transparent 2px 116px),
+    linear-gradient(90deg, #cba97c, #d8b78b 30%, #cfae82 62%, #d6b488);
+}
+
+.picture-frame {
+  position: absolute;
+  inset: 3.8rem 1.5rem calc(100% - var(--base) + 2rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  transform: translateZ(40px);
+  transform-style: preserve-3d;
+}
+
+/* As large as the space allows, in the shape of the picture. The wood is
+   four borders in different light, and the wall behind gets the shadow, which
+   moves the other way than the mouse. */
+.picture-frame__wood {
+  position: relative;
+  width: min(100%, calc(var(--shape) * (84cqh - 9.2rem)), 46rem);
+  aspect-ratio: var(--shape);
+  border: clamp(9px, 1.5vw, 17px) solid;
+  border-color: #8f6137 #6b4424 #4c2f18 #7d532d;
+  border-radius: 3px;
+  background: #f6f3ea;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 221 160 / 0.3),
+    0 0 0 1px rgb(0 0 0 / 0.35),
+    calc(var(--x) * -38px) calc(26px + var(--y) * -22px) 46px rgb(0 0 0 / 0.5),
+    calc(var(--x) * -12px) calc(8px + var(--y) * -8px) 14px rgb(0 0 0 / 0.35);
+  transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+html:not(.dark) .picture-frame__wood {
+  box-shadow:
+    inset 0 0 0 1px rgb(255 221 160 / 0.3),
+    0 0 0 1px rgb(60 40 15 / 0.3),
+    calc(var(--x) * -38px) calc(26px + var(--y) * -22px) 46px rgb(70 55 30 / 0.34),
+    calc(var(--x) * -12px) calc(8px + var(--y) * -8px) 14px rgb(70 55 30 / 0.24);
+}
+
+.picture-frame__mat {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  place-items: center;
+  box-shadow: inset 0 4px 12px rgb(0 0 0 / 0.28);
+}
+.picture-frame__picture {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* the glass: a soft reflection that slides over it */
+.picture-frame__glass {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(112deg, transparent 34%, rgb(255 255 255 / 0.2) 46%, rgb(255 255 255 / 0.05) 54%, transparent 62%);
+  background-size: 220% 100%;
+  background-position: calc(50% + var(--x) * 90%) 0;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+/* the brass lamp above the frame */
+.picture-lamp {
+  position: absolute;
+  z-index: 1;
+  top: -2.5rem;
+  left: 50%;
+  width: clamp(5rem, 34%, 11rem);
+  height: 0.8rem;
+  border-radius: 0.5rem 0.5rem 0.2rem 0.2rem;
+  background: linear-gradient(180deg, #f6d793, #b57a24 55%, #7a4e12);
+  box-shadow: 0 5px 14px rgb(0 0 0 / 0.4);
+  transform: translateX(-50%);
+}
+.picture-lamp::after {
+  position: absolute;
+  right: 6%;
+  bottom: -3px;
+  left: 6%;
+  height: 4px;
+  border-radius: 4px;
+  background: #fff3d2;
+  content: '';
+  opacity: 0.25;
+  box-shadow: 0 0 18px 5px rgb(255 226 160 / 0.75);
+  transition: opacity 0.9s;
+}
+.is-lit .picture-lamp::after {
+  opacity: 1;
+}
+
+/* the little brass plate with the words */
+.picture-plate {
+  display: flex;
+  max-width: min(100%, 34rem);
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.35rem;
+  background: var(--brass);
+  padding: 0.3rem 0.85rem;
+  color: var(--color-ink);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.35;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.3);
+}
+.picture-plate .studio-dots span {
+  background: var(--color-ink);
+}
+
+/* the other pictures, small, in a row at the bottom */
+.picture-row {
+  position: absolute;
+  bottom: 0.8rem;
+  left: 50%;
+  display: flex;
+  max-width: calc(100% - 1.5rem);
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.5rem;
+  transform: translateX(-50%);
+}
+.picture-row li {
+  flex: none;
+}
+.picture-row__one {
+  display: block;
+  width: 3.4rem;
+  height: 3.4rem;
+  overflow: hidden;
+  border: 4px solid #6f4827;
+  border-radius: 2px;
+  background: #f6f3ea;
+  box-shadow: 0 6px 12px rgb(0 0 0 / 0.35);
+  transition:
+    transform 0.25s,
+    border-color 0.25s;
+}
+.picture-row__one img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.picture-row__one:hover {
+  transform: translateY(-3px);
+}
+.picture-row__one[aria-pressed='true'] {
+  border-color: var(--color-brand-400);
+}
+.picture-row__one:focus-visible {
+  outline: 2px solid var(--color-brand-400);
+  outline-offset: 2px;
+}
+
+/* the pencil drawing */
+.sketch {
+  width: 82%;
+  height: 82%;
+}
+.sketch path {
+  fill: none;
+  stroke: #7b5a35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.2;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sketch path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: sketch-draw 0.9s ease-in-out forwards;
+    animation-delay: calc(var(--i) * 0.17s);
+  }
+  /* while a picture is made, the drawing begins again and again */
+  .sketch.is-busy path {
+    animation: sketch-again 6.4s ease-in-out infinite;
+    animation-delay: calc(var(--i) * 0.17s);
+  }
+  .is-busy .picture-wall__paper::before {
+    animation: lamp-breathes 2.6s ease-in-out infinite;
+  }
+  /* a new picture appears like a print in the developer */
+  .picture-frame__picture {
+    animation: picture-develops 1.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes sketch-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes sketch-again {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  16%,
+  62% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  74%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes lamp-breathes {
+  50% {
+    opacity: 0.75;
+  }
+}
+@keyframes picture-develops {
+  from {
+    filter: sepia(1) blur(14px) brightness(1.5);
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+}
+
+/* short windows and phones: less air around it */
+@media (max-height: 760px), (max-width: 1023px) {
+  .picture-frame {
+    inset: 4.4rem 1rem calc(100% - var(--base) + 1.5rem);
+    gap: 0.6rem;
+  }
+  .picture-frame__wood {
+    width: min(100%, calc(var(--shape) * (84cqh - 8.4rem)), 46rem);
+  }
+  .picture-lamp {
+    top: -1.7rem;
+    height: 0.6rem;
+  }
+  .picture-row {
+    bottom: 0.4rem;
+    padding: 0.35rem;
+  }
+  .picture-row__one {
+    width: 2.4rem;
+    height: 2.4rem;
+    border-width: 3px;
+  }
+}

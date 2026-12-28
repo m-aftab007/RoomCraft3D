@@ -121,6 +121,15 @@ const useDesignerStore = create((set, get) => {
     },
     stop: () => waiting?.abort('stopped'),
 
+    // A new room from words that come from another page. The room that was
+    // there is not lost: Undo goes back to it.
+    begin: (text) => {
+      waiting?.abort('stopped')
+      const { session, messages, past } = get()
+      set({ ...nothing, past: session ? [...past, { session, messages }] : [] })
+      return get().send(text)
+    },
+
     clear: () => {
       waiting?.abort('stopped')
       set(nothing)
