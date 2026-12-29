@@ -38,6 +38,7 @@ const useEditorStore = create((set) => ({
   // The panels at the right side. Only one of them is open.
   customising: false, // changes the selected piece (CustomisePanel.jsx)
   arranging: false, // arranges the whole room (ArrangePanel.jsx)
+  assisting: null, // the AI panel (Assistant.jsx): the name of its open tab, or null
   // how many pixels of the work area such a panel covers (hooks/usePanelSpace)
   covered: { right: 0, bottom: 0 },
   // What is being dragged with the select tool, or null. One of:
@@ -68,8 +69,9 @@ const useEditorStore = create((set) => ({
   setCursor: (cursor) => set({ cursor }),
   setDraftStart: (point) => set({ draftStart: point }),
   setSelectedId: (id) => set({ selectedId: id }),
-  setCustomising: (customising) => set({ customising, arranging: false }),
-  setArranging: (arranging) => set({ arranging, customising: false }),
+  setCustomising: (customising) => set({ customising, arranging: false, assisting: null }),
+  setArranging: (arranging) => set({ arranging, customising: false, assisting: null }),
+  setAssisting: (assisting) => set({ assisting, customising: false, arranging: false }),
   setDragging: (dragging) => set({ dragging }),
 
   // What Esc and the right mouse button do: stop the wall being drawn, or if

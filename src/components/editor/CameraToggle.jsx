@@ -40,7 +40,7 @@ const CameraToggle = () => {
 
   return (
     // a frosted panel, so the controls read well over any room colour
-    <div className="absolute top-3 right-3 flex items-center gap-2 rounded-2xl border border-slate-700 bg-slate-900/85 p-1.5 shadow-lg backdrop-blur">
+    <div className="absolute top-3 right-3 flex h-12 items-center gap-1.5 rounded-2xl border border-slate-700 bg-slate-900/85 px-1 shadow-lg backdrop-blur">
       {/* both are about looking at the room from outside, so not in walk mode */}
       {cameraMode === 'orbit' && (
         <>

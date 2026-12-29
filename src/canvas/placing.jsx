@@ -44,7 +44,7 @@ export const slide = (piece, shapes, from, to) => {
 
 // Is the point inside the outline? A line from it to the right crosses the
 // outline an odd number of times then.
-const isInside = ({ x, y }, corners) =>
+export const isInside = ({ x, y }, corners) =>
   corners.filter((a, i) => {
     const b = corners[(i + 1) % corners.length]
     return a.y > y !== b.y > y && x < a.x + ((y - a.y) / (b.y - a.y)) * (b.x - a.x)

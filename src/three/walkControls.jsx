@@ -9,7 +9,8 @@
 // Walls stop you, doorways let you through.
 
 import useRoomStore from '../store/useRoomStore.jsx'
-import { getBounds, isInsideWall } from '../canvas/geometry.jsx'
+import { isInsideWall } from '../canvas/geometry.jsx'
+import startSpot from '../canvas/startSpot.jsx'
 
 const EYE_HEIGHT = 1.6 // metres above the floor
 const WALK_SPEED = 2 // metres per second
@@ -31,17 +32,17 @@ const startWalking = (camera, canvas, render) => {
   // The direction the person faces, as an angle (turning left and right),
   // and how far the head is tilted (pitch: up is positive). Walking always
   // follows `angle` only, so looking at the floor does not walk you into it.
-  let angle = 0
-  let pitch = 0
+  // They start at the door, looking into the room, with the head a little down.
+  const start = startSpot(useRoomStore.getState())
+  let angle = start.angle
+  let pitch = -0.08
   // the mouse position while the left button is held, null otherwise
   let drag = null
   let last = performance.now()
   let frame
   let shown = '' // where the camera stood in the last picture
 
-  // start in the middle of the room
-  const box = getBounds(useRoomStore.getState())
-  camera.position.set((box.minX + box.maxX) / 2, EYE_HEIGHT, (box.minY + box.maxY) / 2)
+  camera.position.set(start.x, EYE_HEIGHT, start.y)
   camera.fov = FIELD_OF_VIEW
   camera.updateProjectionMatrix()
   // turn first (around y), then tilt (around x), so tilting never leans the

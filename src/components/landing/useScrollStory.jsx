@@ -4,8 +4,9 @@
 // The section (track) is much taller than the screen, and its first child
 // stays pinned while the rest of it scrolls past. A mouse wheel jumps about
 // 100 pixels at a time. So that the picture does not jump with it, the story
-// glides towards where the page really is. It also has a highest speed: after
-// a hard push on the wheel it follows calmly instead of racing through.
+// glides towards where the page really is. It starts gently, like something
+// with weight, and it has a highest speed: after a hard push on the wheel it
+// follows calmly instead of racing through.
 //
 // p is written as the CSS variable --moment to everything in the section that
 // has the attribute data-moves, and handed to onMove, for the 3D scene. React
@@ -17,9 +18,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-const GLIDE = 160 // ms: after this long, two thirds of the way are done
-const FASTEST = 0.0009 // of the length of a chapter, in one ms
-const FAR = 1.2 // chapters: when it is further behind than this it may hurry
+const GLIDE = 340 // ms: after this long, two thirds of the way are done
+const WEIGHT = 85 // ms to pick up speed; a quarter of GLIDE, more would overshoot
+const FASTEST = 0.00055 // of the length of a chapter, in one ms
+const FAR = 1.8 // chapters: when it is further behind than this it may hurry
 
 // way: which moment belongs to which place of the scrolling (storyChapters.jsx).
 // starts: the moments at which the chapters begin, in order. Returns
@@ -39,6 +41,7 @@ const useScrollStory = ({ way, starts, stops, onMove }) => {
     const moving = section.querySelectorAll('[data-moves]')
     let frame = 0
     let before = 0
+    let speed = 0 // chapters in one ms
     let place = null // how far the story is; null until the page was measured once
 
     const goal = () => {
@@ -54,10 +57,14 @@ const useScrollStory = ({ way, starts, stops, onMove }) => {
       const gone = Math.min(50, now - before)
       before = now
       const behind = place === null || stops ? 0 : to - place
-      if (Math.abs(behind) < 0.0006) place = to
-      else {
-        const most = FASTEST * gone * Math.max(1, (behind / FAR) ** 2)
-        place += Math.max(-most, Math.min(most, behind * (1 - Math.exp(-gone / GLIDE))))
+      if (Math.abs(behind) < 0.0006) {
+        place = to
+        speed = 0
+      } else {
+        const most = FASTEST * Math.max(1, (behind / FAR) ** 2)
+        const wanted = Math.max(-most, Math.min(most, behind / GLIDE))
+        speed += (wanted - speed) * (1 - Math.exp(-gone / WEIGHT))
+        place += speed * gone
       }
       const p = way.momentAt(place)
       for (const each of moving) each.style.setProperty('--moment', p.toFixed(4))

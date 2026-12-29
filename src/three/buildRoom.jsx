@@ -7,6 +7,7 @@
 // The work is done by the files next to this one:
 //   buildWalls      walls with door and window gaps
 //   buildTrim       skirting boards, doors and window frames
+//   ceiling         the ceiling, seen from below only
 //   floors          boards, tiles, marble...
 //   softEdges       the dark rims where walls and floor meet
 //   buildFurniture  one piece of furniture (made, model or box)
@@ -16,6 +17,7 @@
 import * as THREE from 'three'
 import { WALL_THICKNESS, getBounds } from '../canvas/geometry.jsx'
 import { roomOutlines } from '../canvas/wallSides.jsx'
+import buildCeiling from './ceiling.jsx'
 import buildWalls, { WALL_HEIGHT } from './buildWalls.jsx'
 import buildFurniture from './buildFurniture.jsx'
 import dispose from './dispose.jsx'
@@ -57,17 +59,6 @@ const roomFloor = (corners, material) => {
   return mesh
 }
 
-// The ceiling, seen only from below: a sheet has one visible side, so from
-// above you still look straight into the room. It casts no shadow, or the
-// sun would never get in.
-const roomCeiling = (corners, material) => {
-  const shape = new THREE.Shape(corners.map((p) => new THREE.Vector2(p.x, p.y)))
-  const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), material)
-  mesh.rotation.x = Math.PI / 2
-  mesh.position.y = WALL_HEIGHT - 0.002
-  return mesh
-}
-
 const buildRoom = ({ walls, openings, furniture, wallColor, floorColor, floorStyle, tightFloor = false }, onChange) => {
   const room = new THREE.Group()
 
@@ -89,10 +80,10 @@ const buildRoom = ({ walls, openings, furniture, wallColor, floorColor, floorSty
   // gets one flat sheet a little larger than everything instead.
   const outlines = roomOutlines(walls)
   if (outlines.length > 0) {
-    // no light in the scene shines upwards, but a real ceiling is lit by what
-    // the floor and the walls throw back: that is the little glow of its own
-    const ceiling = new THREE.MeshStandardMaterial({ color: '#f6f5f1', roughness: 0.95, emissive: '#fff4e6', emissiveIntensity: 0.3 })
-    for (const corners of outlines) room.add(roomFloor(corners, floorMaterial), roomCeiling(corners, ceiling))
+    const ceiling = buildCeiling(outlines, WALL_HEIGHT)
+    room.userData.ceiling = ceiling
+    for (const corners of outlines) room.add(roomFloor(corners, floorMaterial))
+    room.add(...ceiling.sheets, ceiling.moulding)
   } else {
     const tight = tightFloor && walls.length > 0
     const box = getBounds({ walls, furniture: tight ? [] : furniture })

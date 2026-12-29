@@ -67,15 +67,15 @@ try {
   assert.equal(wallSpot(sofa, [], { x: 0, y: 0 }), null)
 
   // the scrolling of the landing page: there and back again, never backwards
-  const { slowDrawing, LAST } = await load('/src/data/storyChapters.jsx')
+  const { slowStart, LAST } = await load('/src/data/storyChapters.jsx')
   let before = -1
   for (let moment = 0; moment <= LAST; moment += 0.05) {
-    const place = slowDrawing.placeOf(moment)
+    const place = slowStart.placeOf(moment)
     assert.ok(place > before)
-    near(slowDrawing.momentAt(place), moment, 1e-9)
+    near(slowStart.momentAt(place), moment, 1e-9)
     before = place
   }
-  near(slowDrawing.placeOf(LAST), slowDrawing.length, 1e-9)
+  near(slowStart.placeOf(LAST), slowStart.length, 1e-9)
   console.log('placing: ok')
 } finally {
   await server.close()

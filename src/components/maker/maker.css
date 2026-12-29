@@ -64,6 +64,12 @@ html:not(.dark) .model-stage {
 [data-view='3d'] > .customise {
   top: 4.75rem;
 }
+/* the AI panel is for reading, so its lines are a little longer */
+@media (min-width: 768px) {
+  .customise.is-wide {
+    width: 22.5rem;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .customise {
     animation: customise-in 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);

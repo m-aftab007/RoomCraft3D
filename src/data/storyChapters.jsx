@@ -7,22 +7,30 @@
 
 export const LAST = 5.5
 
-// The pencil draws the plan between these two moments. That is a short part
-// of the story with many lines in it, so it gets this many times the
-// scrolling of the other parts. Otherwise the pencil races over the paper.
+// The pencil draws the plan between these two moments.
 export const DRAWING = { from: 0.86, to: 1.22 }
-const SLOWER = 4.5
+
+// Much happens in the first part of the story: the room is taken apart, the
+// camera flies up over it, the pencil draws, and the walls come up. So these
+// parts get this many times the scrolling of the others. Otherwise the room
+// flies apart at the first turn of the wheel and the pencil races over the paper.
+const SLOW = [
+  { from: 0, to: DRAWING.from, times: 2.4 },
+  { ...DRAWING, times: 4.5 },
+  { from: DRAWING.to, to: 2, times: 1.5 },
+]
 
 // The way that is scrolled, measured in chapters: how long it is, how far
 // along it a moment is, and the other way round.
-const drawn = DRAWING.to - DRAWING.from
 const within = (t, length) => Math.min(length, Math.max(0, t))
-export const slowDrawing = {
-  length: LAST + drawn * (SLOWER - 1),
-  placeOf: (moment) => moment + within(moment - DRAWING.from, drawn) * (SLOWER - 1),
-  momentAt: (place) => place - within(place - DRAWING.from, drawn * SLOWER) * (1 - 1 / SLOWER),
+const sum = (list) => list.reduce((a, b) => a + b, 0)
+const placeOf = (moment) => moment + sum(SLOW.map(({ from, to, times }) => within(moment - from, to - from) * (times - 1)))
+export const slowStart = {
+  length: placeOf(LAST),
+  placeOf,
+  momentAt: (place) => place - sum(SLOW.map(({ from, to, times }) => within(place - placeOf(from), (to - from) * times) * (1 - 1 / times))),
 }
-// for the pictures of the still version, where no pencil moves
+// for the pictures of the still version, where nothing moves
 export const evenly = { length: LAST, placeOf: (moment) => moment, momentAt: (place) => place }
 
 const chapters = [

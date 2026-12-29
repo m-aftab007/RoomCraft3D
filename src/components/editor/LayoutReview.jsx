@@ -1,17 +1,14 @@
-import Assistant from './Assistant.jsx'
-import { useRef, useState } from 'react'
-import useRoomStore from '../../store/useRoomStore.jsx'
-import { analyze } from '../../canvas/review.jsx'
-
-function Report({ result }) {
+// What the layout check found. It is one of the tabs of the AI panel
+// (Assistant.jsx), but nothing is sent anywhere for it.
+export default function LayoutReview({ result }) {
   const {score, occupied, reachable, issues, move, note} = result
   return (
     <>
-      <div className="my-4 grid grid-cols-3 gap-2">
+      <div className="mb-3 grid grid-cols-3 gap-2">
         {[['Layout score', score == null ? '—' : score + '/100'],
           ['Floor used', occupied == null ? '—' : occupied + '%'],
           ['Reachable', reachable == null ? '—' : reachable + '%']].map(([name,value]) =>
-          <div key={name} className="rounded-lg bg-slate-800 p-3">
+          <div key={name} className="rounded-lg bg-slate-800 p-2.5">
             <p className="text-xs text-slate-400">{name}</p>
             <strong className="text-xl">{value}</strong>
           </div>)}
@@ -37,32 +34,6 @@ function Report({ result }) {
         <p>Floor use counts occupied grid cells once. Rugs and hanging items are excluded. Reachable shows the share of clear walking space connected to any door using a 30-inch-wide path sampled every 4 inches. Access to any side counts.</p>
         <p>Suggested moves test one item at a time in 6-inch steps against walls, doors and other items. Nothing moves automatically.</p>
       </details>
-    </>
-  )
-}
-
-export default function LayoutReview() {
-  const dialog = useRef(null)
-  const [result, setResult] = useState(null)
-  function check() {
-    setResult(analyze(useRoomStore.getState()))
-    dialog.current.showModal()
-    dialog.current.scrollTop = 0
-  }
-  return (
-    <>
-      <Assistant review={check} />
-      <button type="button" onClick={check} className="rounded px-2 py-1 text-brand-300 hover:bg-slate-800">
-        Check layout
-      </button>
-      <dialog ref={dialog} aria-labelledby="review-title" onKeyDown={event => event.stopPropagation()}
-        className="m-auto max-h-[80vh] w-[min(94vw,32rem)] overflow-auto rounded-xl border border-slate-700 bg-slate-900 p-4 text-sm whitespace-normal text-slate-100 shadow-xl backdrop:bg-black/60">
-        <div className="flex items-center justify-between">
-          <h2 id="review-title" className="text-lg font-semibold">Layout review</h2>
-          <button type="button" className="rounded bg-slate-700 px-3 py-1 hover:bg-slate-600" onClick={() => dialog.current.close()}>Close</button>
-        </div>
-        {result && <Report result={result} />}
-      </dialog>
     </>
   )
 }

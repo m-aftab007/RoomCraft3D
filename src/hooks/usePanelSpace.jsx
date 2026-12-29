@@ -32,12 +32,13 @@ const usePanelSpace = ({ fit = false } = {}) => {
 
   useEffect(() => {
     const panel = ref.current
-    let last = ''
+    let last = panel.offsetWidth ? '' : JSON.stringify({ right: 0, bottom: 0 })
     // (offsetLeft is where the panel belongs, also while it still slides in)
     const measure = () => {
       const { clientWidth: width, clientHeight: height } = panel.parentElement
       const beside = panel.offsetWidth < width / 2
-      const goal = beside ? { right: width - panel.offsetLeft, bottom: 0 } : { right: 0, bottom: height - panel.offsetTop }
+      const hidden = panel.offsetWidth === 0 // (the AI panel stays on the page while it is closed)
+      const goal = hidden ? { right: 0, bottom: 0 } : beside ? { right: width - panel.offsetLeft, bottom: 0 } : { right: 0, bottom: height - panel.offsetTop }
       if (last === JSON.stringify(goal)) return
       last = JSON.stringify(goal)
       glideTo(goal, fit)

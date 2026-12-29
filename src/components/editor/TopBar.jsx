@@ -167,34 +167,42 @@ const TopBar = () => {
 
         <div className="hidden items-center gap-2 border-l border-slate-700 pl-4 text-sm xl:flex">
           {/* The name is an input that looks like plain text, so it can be
-              renamed by clicking on it. size makes the box as wide as the name. */}
+              renamed by clicking on it. field-sizing makes the box as wide as
+              the name. */}
           <input
             value={projectName}
             onChange={(e) => setProjectName(e.target.value)}
-            size={Math.max(projectName.length, 1)}
             aria-label="Project name"
             title="Click to rename"
-            className="rounded bg-transparent px-1 font-medium text-white outline-none focus:bg-slate-800"
+            className="max-w-56 min-w-8 rounded-md bg-transparent px-1.5 py-1 font-semibold text-white outline-none [field-sizing:content] hover:bg-slate-800 focus:bg-slate-800"
           />
-          <Icon name="chevronRight" className="h-3 w-3 text-slate-500" />
-          <span className="font-medium text-slate-400">{roomName}</span>
+          {/* a new room is called the same as its project: once is enough */}
+          {roomName !== projectName && (
+            <>
+              <Icon name="chevronRight" className="h-3 w-3 text-slate-500" />
+              <span className="max-w-40 truncate font-medium text-slate-400">{roomName}</span>
+            </>
+          )}
         </div>
       </div>
 
       <ViewToggle />
 
-      <div className="flex flex-1 items-center justify-end gap-1">
-        <span className="mr-2 flex max-sm:hidden">
+      <div className="flex flex-1 items-center justify-end gap-2 max-sm:gap-1">
+        <span className="flex max-sm:hidden">
           <AnimatedThemeToggler />
         </span>
-        <button type="button" title="Undo (Ctrl+Z)" onClick={undo} disabled={!canUndo} className={iconButton}>
-          <Icon3D name="undo" className={arrowTurn.undo} />
-        </button>
-        <button type="button" title="Redo (Ctrl+Y)" onClick={redo} disabled={!canRedo} className={iconButton}>
-          <Icon3D name="redo" className={arrowTurn.redo} />
-        </button>
+        <span className="mx-1.5 h-6 w-px bg-slate-700 max-md:hidden" />
+        <div className="flex items-center gap-0.5 md:mr-1.5">
+          <button type="button" title="Undo (Ctrl+Z)" onClick={undo} disabled={!canUndo} className={iconButton}>
+            <Icon3D name="undo" className={arrowTurn.undo} />
+          </button>
+          <button type="button" title="Redo (Ctrl+Y)" onClick={redo} disabled={!canRedo} className={iconButton}>
+            <Icon3D name="redo" className={arrowTurn.redo} />
+          </button>
+        </div>
 
-        <ShareButton title="Copy a link to this design" onClick={copyLink} className="mx-3 max-sm:mx-1" />
+        <ShareButton title="Copy a link to this design" onClick={copyLink} />
         <button
           type="button"
           title="Download a zip with the 2D plan, a 3D picture, an SVG and the design file"
@@ -205,7 +213,7 @@ const TopBar = () => {
           <Icon name="download" className="h-5 w-5 sm:hidden" />
           <span className="max-sm:sr-only">{exporting ? 'Exporting…' : 'Export'}</span>
         </button>
-        <SaveButton title="Save to your projects" onClick={handleSave} saving={saving} className="ml-2 max-sm:ml-0.5" />
+        <SaveButton title="Save to your projects" onClick={handleSave} saving={saving} />
       </div>
 
       <LeaveDialog

@@ -59,7 +59,7 @@ const ColorPanel = () => {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="absolute bottom-4 left-4 flex items-center gap-2.5 rounded-2xl border border-slate-700 bg-slate-900/90 py-2 pr-4 pl-2.5 text-sm font-semibold text-slate-200 shadow-lg backdrop-blur transition-colors hover:border-slate-500"
+        className="absolute bottom-3 left-3 flex h-12 items-center gap-2.5 rounded-2xl border border-slate-700 bg-slate-900/90 pr-4 pl-2.5 text-sm font-semibold text-slate-200 shadow-lg backdrop-blur transition-colors hover:border-slate-500"
       >
         {/* the wall and the floor as they are now */}
         <span className="grid h-7 w-7 grid-rows-[3fr_2fr] overflow-hidden rounded-lg border border-slate-600">
@@ -72,7 +72,7 @@ const ColorPanel = () => {
   }
 
   return (
-    <div className="absolute bottom-4 left-4 space-y-3 rounded-2xl border border-slate-700 bg-slate-900/90 p-4 shadow-xl backdrop-blur">
+    <div className="absolute bottom-3 left-3 space-y-3 rounded-2xl border border-slate-700 bg-slate-900/90 p-4 shadow-xl backdrop-blur">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold text-slate-100">Walls &amp; floor</h2>
         <button type="button" title="Close" aria-label="Close" onClick={() => setOpen(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100">

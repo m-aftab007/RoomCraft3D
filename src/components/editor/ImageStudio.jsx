@@ -121,7 +121,7 @@ export default function ImageStudio({ visible }) {
     }
   }
 
-  return <form hidden={!visible} onSubmit={generate} className="space-y-3 overflow-y-auto p-4">
+  return <form hidden={!visible} onSubmit={generate} className="thin-scroll min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
     <div className="flex gap-2">
       {Object.keys(examples).map(key => <button type="button" key={key} disabled={busy || reading}
         aria-pressed={mode === key} onClick={() => { if (key !== mode) {edit(false); setChange("")}; setMode(key); setError('') }}

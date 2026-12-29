@@ -69,7 +69,7 @@ export default function ImportModel({ close }) {
     editor.startPlacing({...item,width:Number(width)*FOOT,depth,height})
     close()
   }
-  return <div className="space-y-3 overflow-auto p-4">
+  return <div className="thin-scroll min-h-0 flex-1 space-y-3 overflow-auto p-4">
     <p className="text-xs text-slate-400">Self-contained GLB up to 12 MB. Files stay in this browser. Shared designs need the same file reimported on the other device.</p>
     <input type="file" disabled={busy} accept=".glb" aria-label="Choose GLB" onChange={pick}
       className="w-full text-xs file:mr-3 file:rounded-lg file:bg-brand-500 file:px-4 file:py-2 file:text-sm file:text-ink" />

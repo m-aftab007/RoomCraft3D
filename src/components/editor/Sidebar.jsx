@@ -40,7 +40,7 @@ const Sidebar = () => {
   }
 
   return (
-    // The aside itself only takes the strip's width (w-14) in the layout, so
+    // The aside itself only takes the strip's width (w-16) in the layout, so
     // the canvas does not change size on every hover. The panel inside is
     // absolutely positioned and grows over the canvas instead.
     //
@@ -48,17 +48,17 @@ const Sidebar = () => {
     // so the whole plan is free to drop on. The panel stays mounted while
     // closed (it is only clipped), so the drag is not interrupted.
     <aside
-      className="relative z-20 w-14 shrink-0"
+      className="relative z-20 w-16 shrink-0"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onDragStart={() => setHovered(false)}
     >
-      {/* overflow-hidden clips the panel while the width grows from w-14 to
+      {/* overflow-hidden clips the panel while the width grows from w-16 to
           w-74, which gives the sliding-out effect */}
       <div
         className={
           'absolute inset-y-0 left-0 overflow-hidden border-r border-slate-700 bg-slate-900 transition-[width] duration-300 ease-out motion-reduce:transition-none ' +
-          (hovered ? 'w-74 shadow-2xl shadow-black/40' : 'w-14')
+          (hovered ? 'w-74 shadow-2xl shadow-black/40' : 'w-16')
         }
       >
         {/* the panel keeps its full width all the time, so its text never wraps while it slides */}
@@ -74,7 +74,7 @@ const Sidebar = () => {
         {/* the icon strip sits on top of the hidden panel and fades out when it opens */}
         <div
           className={
-            'absolute inset-y-0 left-0 w-14 transition-opacity duration-200 ' +
+            'absolute inset-y-0 left-0 w-16 transition-opacity duration-200 ' +
             (hovered ? 'pointer-events-none opacity-0' : 'opacity-100')
           }
         >

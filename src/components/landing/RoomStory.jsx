@@ -15,7 +15,7 @@
 // or less data. tools/makeLanding.jsx makes all of these pictures.
 
 import { useEffect, useRef, useState } from 'react'
-import chapters, { LAST, evenly, slowDrawing } from '../../data/storyChapters.jsx'
+import chapters, { LAST, evenly, slowStart } from '../../data/storyChapters.jsx'
 import Icon from '../Icon.jsx'
 import FillButton from '../ui/FillButton.jsx'
 import GlowButton from '../ui/GlowButton.jsx'
@@ -37,7 +37,7 @@ const RoomStory = ({ still, onFail }) => {
   const spot = useRef(null)
   const story = useRef(null)
   const moment = useRef(0)
-  const way = still ? evenly : slowDrawing
+  const way = still ? evenly : slowStart
   const [track, chapter, goTo] = useScrollStory({
     way,
     starts,

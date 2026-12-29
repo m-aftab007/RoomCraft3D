@@ -33,6 +33,7 @@ import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js'
 import useRoomStore from '../../store/useRoomStore.jsx'
 import useEditorStore from '../../store/useEditorStore.jsx'
 import { PIXELS_PER_METRE, getBounds } from '../../canvas/geometry.jsx'
+import { closeRoom } from '../../three/ceiling.jsx'
 import startWalking from '../../three/walkControls.jsx'
 import startSelecting from '../../three/selectControls.jsx'
 import startPlacing from '../../three/placeControls.jsx'
@@ -50,6 +51,7 @@ import { layFloor } from '../../three/floors.jsx'
 const REST = 220 // ms without a change before the fine picture is started
 const GLIDE = 280 // ms a wall takes to go down or up
 const COME_DOWN = 1050 // ms from the plan to the room
+const INDOORS = { ambient: 1, sky: 2.7 } // the light in walk mode, where the ceiling keeps the sun out
 const FADE = 260 // ms until the 3D picture has covered the plan
 const nothing = new Set()
 
@@ -103,6 +105,7 @@ const Scene3D = ({ onDrawn }) => {
 
     // lights, shared with the project card pictures (see three/stage.jsx)
     const lights = addLighting(scene, renderer)
+    const OUTDOORS = { ambient: lights.ambient.intensity, sky: lights.sky.intensity }
     // grass, sky and haze around the house; effect 2 fits them to the room
     const outdoors = addOutdoors(scene, renderer)
 
@@ -160,6 +163,11 @@ const Scene3D = ({ onDrawn }) => {
       lastMove = now
       const moving = moveWalls(down, walls, near, step)
       if (three.current?.room) lowerWalls(three.current.room, down, grown)
+      // inside, the room has a ceiling and is lit like a room with one
+      if (three.current?.room) closeRoom(three.current.room, cameraMode === 'walk', lights.sun)
+      const light = cameraMode === 'walk' ? INDOORS : OUTDOORS
+      lights.ambient.intensity = light.ambient
+      lights.sky.intensity = light.sky
       // in walk mode labels above the walls would only be in the way
       labels.visible = useEditorStore.getState().showMeasurements && cameraMode === 'orbit' && grown === 1
       placeLabels(labels, down)

@@ -16,6 +16,7 @@ import SelectionBar from './SelectionBar.jsx'
 import CameraToggle from './CameraToggle.jsx'
 import ColorPanel from './ColorPanel.jsx'
 import EditorHint from './EditorHint.jsx'
+import Assistant from './Assistant.jsx'
 import StartCard from './StartCard.jsx'
 import ZoomDock from './ZoomDock.jsx'
 import ScaleBar from './ScaleBar.jsx'
@@ -59,6 +60,7 @@ const CanvasArea = () => {
   const cameraMode = useEditorStore((state) => state.cameraMode)
   const customising = useEditorStore((state) => state.customising)
   const arranging = useEditorStore((state) => state.arranging)
+  const assisting = useEditorStore((state) => state.assisting !== null)
   const placing = useEditorStore((state) => state.placingItem !== null)
   // the selector returns true or false, so this component only renders again
   // when the room goes from empty to not empty, not on every change
@@ -80,7 +82,7 @@ const CanvasArea = () => {
   }, [in3D, isEmpty, furniture, floorStyle])
 
   // the start card is only shown until a tool is picked, so it never covers the drawing
-  const showStart = isEmpty && tool === 'select' && !arranging
+  const showStart = isEmpty && tool === 'select' && !arranging && !assisting
 
   return (
     // relative, so the canvas and the overlays can be placed on top of each
@@ -119,6 +121,7 @@ const CanvasArea = () => {
         // a Suspense of its own: loading it must not blank the view behind it
         <Suspense fallback={null}>{arranging ? <ArrangePanel /> : <CustomisePanel />}</Suspense>
       )}
+      <Assistant />
       <ShortcutsPanel />
     </main>
   )
