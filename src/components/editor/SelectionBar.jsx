@@ -3,7 +3,7 @@
 // does not depend on knowing the keyboard shortcuts. It also shows the
 // item's size. Furniture can be opened in the panel that changes its look
 // and size (CustomisePanel). Doors and windows get - and + to make them
-// narrower or wider, and a wall gets a box to type its length into, with -
+// narrower or wider, a door can be opened and closed, and a wall gets a box to type its length into, with -
 // and + for an inch.
 // (A new length moves the next wall along, see setWallLength in the store.)
 
@@ -33,6 +33,7 @@ const SelectionBar = () => {
   const covered = useEditorStore((state) => state.covered) // by a panel at the right
   const resizeOpening = useRoomStore((state) => state.resizeOpening)
   const setWallLength = useRoomStore((state) => state.setWallLength)
+  const toggleDoor = useRoomStore((state) => state.toggleDoor)
   const walls = useRoomStore((state) => state.walls)
   const openings = useRoomStore((state) => state.openings)
   const piece = useRoomStore((state) => state.furniture.find((p) => p.id === selectedId))
@@ -105,6 +106,13 @@ const SelectionBar = () => {
           <button type="button" onClick={() => resize(wider)} disabled={!wider} className={small} title="Wider">
             <Icon name="plus" className="h-4 w-4" />
           </button>
+          {opening.type === 'door' && (
+            <button type="button" onClick={() => toggleDoor(opening.id)} className={button}>
+              <Icon name="door" className="h-4 w-4" />
+              {opening.closed ? 'Open' : 'Close'}
+              <span className="sr-only">the door</span>
+            </button>
+          )}
         </>
       )}
       <button type="button" onClick={handleDelete} className={button}>

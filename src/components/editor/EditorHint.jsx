@@ -32,11 +32,11 @@ const hints = {
       Click in the room to place the piece. <Key>Esc</Key> or right-click to stop.
     </>
   ),
-  orbit: <>Drag furniture in from the left. Click a piece to select it, drag it to move.</>,
+  orbit: <>Drag furniture in from the left. Click a piece or a door to select it, drag a piece to move it.</>,
   walk: (
     <>
-      <Key>↑</Key> <Key>↓</Key> to walk, <Key>←</Key> <Key>→</Key> to turn. Hold the left button and move the mouse to look
-      around.
+      <Key>↑</Key> <Key>↓</Key> to walk, <Key>←</Key> <Key>→</Key> to turn, drag to look around. Click a door, or <Key>E</Key>, to
+      open or close it.
     </>
   ),
 }

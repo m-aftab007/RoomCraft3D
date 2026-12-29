@@ -8,6 +8,7 @@
 //   see        how solid it is, for glass
 //   holes      the pattern has holes you can look through
 //   glow       lit from inside, for lamp shades
+//   white      it glows in its own colour; without this, warm like a bulb
 // group sorts them in the material picker of the Model Maker page.
 
 import * as THREE from 'three'
@@ -39,6 +40,7 @@ const materials = {
   mirror: { label: 'Mirror', group: 'Metal and glass', roughness: 0.03, metalness: 1 },
 
   // not in the picker, only used by the maker itself
+  led: { label: 'LED light', roughness: 0.5, glow: 3, white: true },
   paper: { label: 'Lamp shade', roughness: 0.9, pattern: 'cloth', bump: 0.3, glow: 0.85 },
   leaf: { label: 'Leaf', roughness: 0.5, both: true },
   soil: { label: 'Soil', pattern: 'stone', roughness: 1, bump: 1 },
@@ -97,7 +99,7 @@ export const buildMaterial = ({ material, color }) => {
     built.depthWrite = false
   }
   if (look.glow) {
-    built.emissive = new THREE.Color(color).lerp(new THREE.Color('#ffb45e'), 0.45)
+    built.emissive = new THREE.Color(color).lerp(new THREE.Color('#ffb45e'), look.white ? 0 : 0.45)
     built.emissiveIntensity = look.glow
   }
   if (look.both) built.side = THREE.DoubleSide

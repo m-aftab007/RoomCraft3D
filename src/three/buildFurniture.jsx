@@ -18,6 +18,7 @@ import loadModel, { fitModel } from './loadModel.jsx'
 import dispose from './dispose.jsx'
 import recolour, { nameParts } from './recolour.jsx'
 import { contactShade } from './softEdges.jsx'
+import lampGlow from './lampGlow.jsx'
 import { findWallAt } from '../canvas/geometry.jsx'
 
 const plainBox = [{ at: [0, 0.5, 0], size: [1, 1, 1], color: '#b08968' }]
@@ -147,6 +148,8 @@ const buildFurniture = (piece, room, walls, onChange) => {
 
   if (recipe) {
     holder.add(buildMade(recipe, sized))
+    const glow = lampGlow(recipe, sized)
+    if (glow) holder.add(glow)
     return holder
   }
 

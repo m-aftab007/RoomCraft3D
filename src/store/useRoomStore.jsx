@@ -10,7 +10,7 @@
 // be used by both views.
 //
 //   wall:      { id, start: { x, y }, end: { x, y } }
-//   opening:   { id, type: 'door' or 'window', wallId, offset, width, side }
+//   opening:   { id, type: 'door' or 'window', wallId, offset, width, side, closed }
 //              offset is the distance from the wall's start to the middle of
 //              the opening. Storing it this way keeps a door attached to its
 //              wall instead of floating at its own x and y.
@@ -293,6 +293,13 @@ const useRoomStore = create((set) => ({
     set((state) => ({
       ...remember(state),
       openings: state.openings.map((o) => (o.id === id ? { ...o, offset, width } : o)),
+    })),
+
+  // opens a door that is closed, and closes one that is open
+  toggleDoor: (id) =>
+    set((state) => ({
+      ...remember(state),
+      openings: state.openings.map((o) => (o.id === id ? { ...o, closed: !o.closed } : o)),
     })),
 
   // turns a piece a quarter turn

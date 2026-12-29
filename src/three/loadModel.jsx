@@ -20,6 +20,32 @@ loader.setDRACOLoader(draco)
 // download instead of starting two.
 const cache = new Map()
 
+// A file can carry a picture of where the soft light of a room does not
+// reach (an occlusion map). In some files that picture is empty, which means
+// "nowhere at all": in the sun nobody notices, but indoors such a chair turns
+// black. An empty one is left out.
+let eye = null
+const isEmpty = ({ image }) => {
+  if (!eye) {
+    eye = document.createElement('canvas')
+    eye.width = eye.height = 16
+  }
+  const pen = eye.getContext('2d', { willReadFrequently: true })
+  pen.clearRect(0, 0, 16, 16)
+  pen.drawImage(image, 0, 0, 16, 16)
+  // only the red of the picture is used
+  const reds = pen.getImageData(0, 0, 16, 16).data.filter((_, i) => i % 4 === 0)
+  return reds.reduce((sum, red) => sum + red, 0) / reds.length < 8
+}
+const withLight = (scene) => {
+  scene.traverse((object) => {
+    for (const material of [object.material].flat()) {
+      if (material?.aoMap?.image && isEmpty(material.aoMap)) material.aoMap = null
+    }
+  })
+  return scene
+}
+
 async function parse(bytes) {
   inspectGlb(bytes)
   const local = new GLTFLoader(new THREE.LoadingManager().setURLModifier(url => {
@@ -33,7 +59,7 @@ async function parse(bytes) {
     if (node.isMesh) triangles += (node.geometry.index || node.geometry.attributes.position).count / 3 * (node.count || 1)
   })
   if (!triangles || triangles > 500000) throw Error('Use a model with 1 to 500,000 triangles.')
-  return scene
+  return withLight(scene)
 }
 
 export async function importModel(file) {
@@ -53,7 +79,7 @@ const loadModel = (name) => {
   if (!cache.has(name)) {
     const pending = /^local-[a-f0-9]{64}$/.test(name)
       ? readAsset(name).then(parse)
-      : loader.loadAsync('/models/' + name + '.glb').then(gltf => gltf.scene)
+      : loader.loadAsync('/models/' + name + '.glb').then(gltf => withLight(gltf.scene))
     cache.set(name,pending.catch(error => { cache.delete(name); throw error }))
   }
   return cache.get(name)

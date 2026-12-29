@@ -93,7 +93,7 @@ try {
 
   // every kind as it is, and the ones with thin parts in all their options.
   // The pipe of the shower is left out: it is held by the wall.
-  const thin = ['chair', 'lounge', 'rocking', 'stool', 'office', 'side', 'coffee', 'desk', 'floorlamp', 'tablelamp', 'pendant']
+  const thin = ['chair', 'lounge', 'rocking', 'stool', 'office', 'side', 'coffee', 'desk', 'floorlamp', 'tablelamp', 'pendant', 'ceilinglight', 'tubelight', 'walllight', 'switchboard']
   for (const type of Object.keys(types).filter((name) => name !== 'shower')) {
     const { options, sizes = {} } = types[type]
     const all = [{}, ...(thin.includes(type) ? Object.entries(options).flatMap(([name, values]) => Object.keys(values).map((value) => ({ [name]: value }))) : [])]

@@ -3,6 +3,7 @@
 //   click a piece          select it (the same selection as in the 2D plan)
 //   drag a piece           slide it across the floor; it stops at walls and
 //                          other pieces, and slides along one it is pushed against
+//   click a door           select it (its Open and Close button is in SelectionBar)
 //   click empty space      clear the selection
 //   drag empty space       turn the camera, as before (OrbitControls)
 //
@@ -21,6 +22,7 @@ import useEditorStore from '../store/useEditorStore.jsx'
 import { wallBands } from '../canvas/wallSides.jsx'
 import { hitsAny, obstacles } from '../canvas/clearance.jsx'
 import { slide } from '../canvas/placing.jsx'
+import { doorAt } from './doors.jsx'
 
 const CLICK_DISTANCE = 4 // pixels the mouse may move and still count as a click
 
@@ -80,11 +82,13 @@ const startSelecting = ({ camera, canvas, getRoom, render }) => {
     if (placingItem) return // the click puts a new piece down, see placeControls
     aim(e)
     const holder = findPiece()
+    const door = doorAt(raycaster, getRoom())
 
-    if (!holder) {
-      // empty space: let OrbitControls turn the camera, and remember the
-      // spot in case this turns out to be a click
-      press = { x: e.clientX, y: e.clientY }
+    // (furniture that is seen through an open doorway can still be picked)
+    if (!holder || door?.leaf) {
+      // a door or empty space: let OrbitControls turn the camera, and
+      // remember the spot in case this turns out to be a click
+      press = { x: e.clientX, y: e.clientY, doorId: door?.id ?? null }
       return
     }
 
@@ -145,9 +149,9 @@ const startSelecting = ({ camera, canvas, getRoom, render }) => {
       drag = null
       canvas.style.cursor = 'grab'
     } else if (press) {
-      // the mouse hardly moved, so it was a click on empty space, not a camera turn
+      // the mouse hardly moved, so it was a click on a door or empty space, not a camera turn
       const distance = Math.hypot(e.clientX - press.x, e.clientY - press.y)
-      if (distance < CLICK_DISTANCE) useEditorStore.getState().setSelectedId(null)
+      if (distance < CLICK_DISTANCE) useEditorStore.getState().setSelectedId(press.doorId)
     }
     press = null
   }

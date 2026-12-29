@@ -56,6 +56,15 @@ try {
   assert.deepEqual(readWords('light blue sofa with wooden legs').others, [])
   assert.equal(made('wardrobe with 3 drawers').options.drawers, 3)
   assert.equal(readWords('a spaceship').recipe, null)
+  // lights and switchboards
+  for (const [text, type, choice] of [
+    ['black square ceiling light', 'ceilinglight', 'square'], ['4 feet tube light', 'tubelight', 'batten'], ['bulb holder', 'walllight', 'bulb'], ['wall light', 'walllight', 'updown'],
+    ['bijli ka board', 'switchboard', 'wide'], ['small switchboard with usb', 'switchboard', 'small'], ['power socket', 'switchboard', 'power'], ['breaker box', 'switchboard', 'breakers'],
+    ['hanging light', 'pendant', 'dome'], ['side board', 'cabinet', undefined], ['led tv', 'tv', undefined],
+  ]) {
+    const { recipe } = readWords(text)
+    assert.deepEqual([recipe.type, recipe.options.style ?? (type === 'switchboard' ? recipe.options.layout : undefined)], [type, choice], text)
+  }
 
   // colours and materials people use for furniture: none may end up as the
   // grey a piece has when nothing was said about it

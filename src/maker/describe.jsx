@@ -21,7 +21,7 @@ const describe = (recipe) => {
   const { head, seat } = full.options
   const woodenBed = full.type === 'bed' && !['panel', 'channels', 'tufted'].includes(head)
   const name = woodenBed || (type.parts.frame && seat === 'wood') ? 'frame' : seat === 'cane' ? 'cane' : main
-  if (!name || ['plant', 'vase', 'floorlamp', 'tablelamp', 'picture'].includes(full.type)) return type.label
+  if (!name || ['plant', 'vase', 'floorlamp', 'tablelamp', 'picture', 'ceilinglight', 'tubelight', 'walllight', 'switchboard'].includes(full.type)) return type.label
   const { material, color } = full.parts[name]
 
   if (material === 'wood') return capital(`${nameOfWood(color)} ${label}`)

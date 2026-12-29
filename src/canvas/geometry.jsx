@@ -217,7 +217,7 @@ export const findItemAt = (point, { walls, openings, furniture }) => {
 
 // Would a person standing at `point` be inside a wall? Used by the walk mode
 // of the 3D view. body is how much space the person needs around them.
-// A doorway is the one place where being on a wall's line is allowed.
+// An open doorway is the one place where being on a wall's line is allowed.
 export const isInsideWall = (point, walls, openings, body) =>
   walls.some((wall) => {
     const { along, across } = toWallSpace(point, wall)
@@ -227,10 +227,29 @@ export const isInsideWall = (point, walls, openings, body) =>
     // 0.1 keeps the person off the door frame
     const inDoorway = openings.some(
       (o) =>
-        o.type === 'door' && o.wallId === wall.id && Math.abs(along - o.offset) <= o.width / 2 - 0.1
+        o.type === 'door' && !o.closed && o.wallId === wall.id && Math.abs(along - o.offset) <= o.width / 2 - 0.1
     )
     return !inDoorway
   })
+
+// The door closest to somebody at `point`, or undefined when none is in reach
+export const doorInReach = (point, walls, openings, reach) => {
+  let best
+  for (const door of openings) {
+    const wall = door.type === 'door' && walls.find((w) => w.id === door.wallId)
+    if (!wall) continue
+    const middle = pointOnWall(wall, door.offset)
+    const far = Math.hypot(point.x - middle.x, point.y - middle.y)
+    if (far <= reach && far < (best?.far ?? Infinity)) best = { door, far }
+  }
+  return best?.door
+}
+
+// Is somebody standing in this doorway?
+export const standsIn = (point, walls, door) => {
+  const { along, across } = toWallSpace(point, walls.find((w) => w.id === door.wallId))
+  return Math.abs(across) < 0.35 && Math.abs(along - door.offset) < door.width / 2
+}
 
 // The smallest rectangle that contains the whole room, used for the PNG
 // export and for aiming the 3D camera.

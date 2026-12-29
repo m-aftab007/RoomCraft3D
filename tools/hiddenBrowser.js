@@ -34,7 +34,8 @@ const openBrowser = async () => {
 
   // both take any port that is free, so nothing that is running is in the way
   const root = fileURLToPath(new URL('..', import.meta.url))
-  const server = await createServer({ root, server: { port: 5198 }, logLevel: 'error' })
+  // and a cache of its own: sharing it breaks the 3D view of a running `npm run dev`
+  const server = await createServer({ root, cacheDir: 'node_modules/.vite-tools', server: { port: 5198 }, logLevel: 'error' })
   await server.listen()
   const profile = mkdtempSync(join(tmpdir(), 'roomcraft-tools-'))
   const browser = spawn(path, [

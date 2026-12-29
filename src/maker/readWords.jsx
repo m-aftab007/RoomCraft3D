@@ -562,7 +562,7 @@ const readWords = (text, previous) => {
     }
   }
   for (const { phrase } of out) if (phraseSizes[phrase] && !changing) Object.assign(size, phraseSizes[phrase])
-  const isRound = options.shape === 'round' || ['tub', 'office', 'pendant', 'tablelamp', 'plant', 'vase', 'basket', 'fan'].includes(type)
+  const isRound = options.shape === 'round' || ['tub', 'office', 'pendant', 'tablelamp', 'plant', 'vase', 'basket', 'fan', 'ceilinglight'].includes(type)
   const isTall = ['floorlamp', 'plant', 'tablelamp', 'vase', 'pendant'].includes(type)
   let free = 0
   for (const { value, side: said, step } of sizes) {

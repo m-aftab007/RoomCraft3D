@@ -1,4 +1,5 @@
-// Where walk mode starts: inside the door, or in a free corner.
+// Where walk mode starts: inside the door, or in a free corner. And what an
+// open and a closed door do.
 import assert from 'node:assert/strict'
 import { createServer } from 'vite'
 
@@ -33,6 +34,28 @@ try {
   for (const walls of [[], [{ id: 'a', start: { x: 0, y: 0 }, end: { x: 3, y: 0 } }]]) {
     assert.ok(Number.isFinite(startSpot({ walls, openings: [], furniture: [] }).x))
   }
+
+  // an open door lets one through, a closed one does not
+  const { doorInReach, isInsideWall, standsIn } = await load('/src/canvas/geometry.jsx')
+  const walls = corners.map((start, i) => ({ id: 'w' + i, start, end: corners[(i + 1) % 4] }))
+  const door = { id: 'd', type: 'door', wallId: 'w2', offset: 2.5, width: 0.9, side: 1 }
+  const doorway = { x: 2.5, y: 4 }
+  assert.equal(isInsideWall(doorway, walls, [door], 0.2), false)
+  assert.equal(isInsideWall(doorway, walls, [{ ...door, closed: true }], 0.2), true)
+  // the key only reaches a door that is near, and it is known who stands in it
+  assert.equal(doorInReach({ x: 2.5, y: 2.5 }, walls, [door], 2.5)?.id, 'd')
+  assert.equal(doorInReach({ x: 0.3, y: 0.3 }, walls, [door], 2.5), undefined)
+  assert.deepEqual([standsIn(doorway, walls, door), standsIn({ x: 2.5, y: 3 }, walls, door)], [true, false])
+
+  // opening and closing is saved with the design and can be undone
+  const { default: useRoomStore } = await load('/src/store/useRoomStore.jsx')
+  const isClosed = () => Boolean(useRoomStore.getState().openings[0].closed)
+  useRoomStore.getState().loadDesign({ walls, openings: [door] })
+  assert.equal(isClosed(), false) // designs from before doors could be closed
+  useRoomStore.getState().toggleDoor('d')
+  assert.equal(isClosed(), true)
+  useRoomStore.getState().undo()
+  assert.equal(isClosed(), false)
   console.log('walking: ok')
 } finally {
   await server.close()

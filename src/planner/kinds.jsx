@@ -45,7 +45,7 @@ export const optionsOf = (piece) => (piece.recipe || (!piece.model && standardRe
 export const importance = {
   bed: 100, bunk: 100, charpai: 90, sofa: 95, table: 88, stove: 90, fridge: 90, counter: 88, toilet: 95, basin: 92, shower: 90, bathtub: 85, desk: 82, wardrobe: 84, washer: 70, tvunit: 68, tv: 66,
   chair: 62, office: 66, coffee: 58, bedside: 52, armchair: 50, lounge: 50, tub: 50, wingback: 50, rocking: 45, shelf: 46, showcase: 44, dressing: 60, drawers: 46, cabinet: 46, rack: 40, console: 38, bench: 34,
-  mirror: 34, side: 30, pouf: 26, stool: 26, rug: 28, floorlamp: 24, tablelamp: 22, pendant: 24, fan: 30, ac: 30, curtain: 26, plant: 20, picture: 18, clock: 16, vase: 14, basket: 12,
+  mirror: 34, side: 30, pouf: 26, stool: 26, rug: 28, floorlamp: 24, tablelamp: 22, pendant: 24, fan: 30, ac: 30, ceilinglight: 23, tubelight: 23, walllight: 17, switchboard: 27, curtain: 26, plant: 20, picture: 18, clock: 16, vase: 14, basket: 12,
 }
 
 // The room a kind of furniture is most at home in, as somebody would say it

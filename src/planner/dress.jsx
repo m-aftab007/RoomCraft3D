@@ -35,6 +35,7 @@ const looks = {
   floorlamp: (s) => ({ parts: { base: s.metal } }),
   tablelamp: (s) => ({ parts: { base: { material: 'ceramic', color: s.accent } } }),
   pendant: (s) => ({ parts: { base: s.metal } }),
+  walllight: (s) => ({ parts: { ring: s.metal } }),
   fan: (s) => ({ parts: { blades: wood(s.wood) } }),
   rug: (s) => ({ options: { pattern: s.rug[0] }, parts: { rug: { material: 'rug', color: s.rug[1], color2: s.rug[2], color3: s.rug[3] } } }),
   mirror: (s) => ({ parts: { frame: s.metal } }),

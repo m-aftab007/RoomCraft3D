@@ -203,6 +203,18 @@ try {
   const { reply: shelved } = await talk(newSession(), 'living room 16 by 14 feet with a sofa, a coffee table and display shelves', library)
   assert.ok(shelved.points.some(({ text }) => text.startsWith('The display shelves are at the ')), JSON.stringify(shelved.points))
   assert.deepEqual(['TV Unit', 'L Shaped Sofa', 'Chest of Drawers', 'IKEA Shelf'].map(small), ['TV unit', 'L shaped sofa', 'chest of drawers', 'IKEA shelf'])
+
+  // four ceiling lights share the ceiling, around the fan, and the
+  // switchboard is on the wall of the door, close to it
+  const { session: lit } = await talk(newSession(), 'bedroom 14 by 12 feet with a bed, a ceiling fan, 4 ceiling lights, a tube light and a switchboard', library)
+  const { pieces: electric, room: litRoom } = lit.options[0]
+  const of = (type) => electric.filter((piece) => kindOf(piece) === type)
+  assert.deepEqual(['ceilinglight', 'fan', 'tubelight', 'switchboard'].map((type) => of(type).length), [4, 1, 1, 1])
+  const [lights, [board]] = [of('ceilinglight'), of('switchboard')]
+  assert.equal(new Set(lights.map(({ x }) => x.toFixed(2))).size, 2)
+  assert.equal(new Set(lights.map(({ y }) => y.toFixed(2))).size, 2)
+  assert.ok(lights.every(({ lift, height }) => Math.abs(lift + height - feet(10)) < 0.001))
+  assert.ok(litRoom.doors.some(({ centre, width }) => Math.hypot(centre.x - board.x, centre.y - board.y) < width / 2 + 0.5))
   console.log('planner: ok')
 } finally {
   await server.close()

@@ -202,21 +202,26 @@ const drawOpening = (ctx, wall, side, opening, color, px, colors) => {
   // a door's frame: a short line across the wall at each end of the gap
   drawLine(ctx, { x: 0, y: a0 }, { x: 0, y: a1 })
   drawLine(ctx, { x: opening.width, y: a0 }, { x: opening.width, y: a1 })
+  // a closed door lies in the gap, on the side it opens to
+  if (opening.closed) ctx.strokeRect(0, opening.side > 0 ? a1 - 0.04 : a0, opening.width, 0.04)
   ctx.restore()
 
   // A door is drawn the way architects do: the open door leaf at a right
   // angle to the wall, and a quarter circle showing the path it swings
   // through. opening.side (1 or -1) decides which side of the wall that is.
+  // Of a closed door only that path is left, as a dashed line.
   const open = angle + (opening.side * Math.PI) / 2
   const leafEnd = {
     x: from.x + Math.cos(open) * opening.width,
     y: from.y + Math.sin(open) * opening.width,
   }
-  drawLine(ctx, from, leafEnd)
+  if (!opening.closed) drawLine(ctx, from, leafEnd)
   ctx.lineWidth = 1 * px
+  if (opening.closed) ctx.setLineDash([4 * px, 4 * px])
   ctx.beginPath()
   ctx.arc(from.x, from.y, opening.width, Math.min(angle, open), Math.max(angle, open))
   ctx.stroke()
+  ctx.setLineDash([])
 }
 
 // The piece seen from above. Its shadow falls the same way for every piece,

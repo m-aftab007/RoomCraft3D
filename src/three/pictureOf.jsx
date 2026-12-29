@@ -9,7 +9,7 @@
 
 import * as THREE from 'three'
 import { PICTURE_EDGE } from '../canvas/planPictures.jsx'
-import { modelOf } from './buildFurniture.jsx'
+import { modelOf, recipeOf } from './buildFurniture.jsx'
 import dispose from './dispose.jsx'
 import createFine from './fineRender.jsx'
 import { paintPiece } from './paintRoom.jsx'
@@ -40,13 +40,16 @@ const openStudio = () => {
   return { renderer, scene, lights, floor, camera, above, front: fine(camera), top: fine(above) }
 }
 
+// A flat light on the ceiling shows nothing but its back from above
+const facesDown = (piece) => recipeOf(piece)?.type === 'ceilinglight'
+
 // Looks at the piece from the front, a little to the right and above, from
 // exactly as far away as it takes to fit in. What a camera sees lies between
 // four slanted planes, so for each of them the point of the piece that reaches
 // out the most is looked for, and the camera steps back until all four are
 // inside.
-const frame = (camera, object) => {
-  camera.position.set(0.62, 0.45, 1)
+const frame = (camera, object, fromBelow) => {
+  camera.position.set(0.62, fromBelow ? -0.85 : 0.45, 1)
   camera.lookAt(0, 0, 0)
   const turnBack = camera.quaternion.clone().invert()
   const slope = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * FILLED
@@ -87,7 +90,7 @@ const take = async (piece, steps, prepare) => {
 const pictureOf = (piece, size = SIZE) =>
   take(piece, size > SIZE ? 120 : 24, ({ renderer, floor, camera, front }, object) => {
     renderer.setSize(size, size, false)
-    frame(camera, object)
+    frame(camera, object, facesDown(piece))
     // lamps and curtains hang in the air, a shadow under them would look odd
     floor.visible = !(piece.lift > 0)
     return front
@@ -96,7 +99,11 @@ const pictureOf = (piece, size = SIZE) =>
 // Exactly the piece's footprint with PICTURE_EDGE around it, because some
 // models reach a little past their size
 export const topOf = (piece) =>
-  take(piece, 16, ({ renderer, floor, above, top, lights }) => {
+  take(piece, 16, ({ renderer, floor, above, top, lights }, object) => {
+    if (facesDown(piece)) {
+      object.rotation.x = Math.PI
+      object.position.y = piece.height
+    }
     const [wide, deep] = [piece.width + PICTURE_EDGE * 2, piece.depth + PICTURE_EDGE * 2]
     const longest = Math.max(wide, deep)
     const scale = Math.min(TOP_LIMITS[1], Math.max(TOP_LIMITS[0], longest * TOP_SCALE)) / longest

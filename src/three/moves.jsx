@@ -6,6 +6,7 @@
 // Whoever asked for less movement in the system settings gets none.
 
 import dispose from './dispose.jsx'
+import { doorsOf } from './doors.jsx'
 import landPiece, { inOrder, piecesOf } from './landPiece.jsx'
 
 // how long things take, in ms
@@ -13,6 +14,7 @@ const LAND = 560 // a piece, from the air to the floor
 const TURN = 420 // a piece that only turns
 const FLY = 850 // a piece on a long way
 const LEAVE = 260 // a piece, until it is gone
+const SWING = 650 // a door that opens or closes
 
 export const easeOut = (t) => 1 - (1 - t) ** 3
 export const easeInOut = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
@@ -125,6 +127,13 @@ const createMoves = (scene) => {
       stood.delete(holder.userData.pieceId)
     }
     for (const holder of stood.values()) leave(holder)
+    // a door swings from where it was to where it is now
+    const doors = new Map(doorsOf(old).map((hinge) => [hinge.userData.door.id, hinge.rotation.y]))
+    for (const hinge of doorsOf(room)) {
+      const to = hinge.rotation.y
+      const from = doors.get(hinge.userData.door.id) ?? to
+      if (Math.abs(to - from) > 0.01) start(SWING, (t) => (hinge.rotation.y = from + (to - from) * easeInOut(t)))
+    }
   }
 
   return { start, stop: (move) => moves.delete(move), clear, run, finish, arrive, follow }

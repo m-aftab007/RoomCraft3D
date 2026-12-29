@@ -19,7 +19,7 @@ import { inches } from '../lib/units.jsx'
 
 const SKIRTING = { height: inches(4), depth: inches(0.6) }
 const FRAME = { width: inches(2.6), reach: inches(0.5) } // reach: how far a door frame stands out of the wall
-const LEAF = { thick: inches(1.6), gap: 0.006, open: 88 } // open: degrees
+const LEAF = { thick: inches(1.6), gap: 0.006, open: 88 } // open: degrees, for a door that is not closed
 const BAR = 0.05 // the bars of a window frame
 
 // a box from one corner to the opposite one
@@ -198,7 +198,9 @@ const buildTrim = (walls, openings, heights) => {
       const leaf = doorLeaf(width, heights.door - inside - LEAF.gap * 2)
       const hinge = new THREE.Group()
       hinge.position.set(opening.offset - opening.width / 2 + inside + LEAF.gap, LEAF.gap, towards > 0 ? across[1] : across[0])
-      hinge.rotation.y = (-towards * LEAF.open * Math.PI) / 180
+      hinge.rotation.y = opening.closed ? 0 : (-towards * LEAF.open * Math.PI) / 180
+      // for a click on the door (doors.jsx) and for its swing (moves.jsx)
+      hinge.userData.door = { id: opening.id, from: opening.offset - opening.width / 2, to: opening.offset + opening.width / 2, height: heights.door }
       for (const [shapes, material, size] of [[leaf.wood, wood, grain.size], [leaf.metal, brass]]) {
         const mesh = join(shapes, material, size)
         // closed, the leaf lies inside the wall's thickness

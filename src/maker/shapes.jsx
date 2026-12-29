@@ -174,7 +174,7 @@ export const channels = (w, h, d, count, round = 0.03) => {
 // A shape turned on a lathe: profile is a list of [radius, height], from the
 // bottom up. Legs, lamp bases, vases, pots and round table tops.
 export const turned = (profile, sides = 28) => {
-  const points = profile.map(([r, y]) => new THREE.Vector2(Math.max(r, 0.0004), y))
+  const points = profile.map(([r, y]) => new THREE.Vector2(Math.max(r, 0.00002), y))
   const geometry = new THREE.LatheGeometry(points, sides)
   geometry.normalizeNormals() // Three.js leaves out those of the last ring
   // LatheGeometry stretches the pattern once around the shape. Here it is

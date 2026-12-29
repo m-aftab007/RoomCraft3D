@@ -327,7 +327,7 @@ const Scene3D = ({ onDrawn }) => {
     const orbitPosition = camera.position.clone()
     const orbitFov = camera.fov
     controls.enabled = false
-    const stopWalking = startWalking(camera, canvas, three.current.render)
+    const stopWalking = startWalking(camera, canvas, three.current.render, () => three.current?.room)
 
     return () => {
       stopWalking()

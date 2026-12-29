@@ -32,6 +32,7 @@ import buildTable, { buildDesk } from './build/table.jsx'
 import buildStorage, { buildRack } from './build/storage.jsx'
 import buildDressing from './build/dressing.jsx'
 import { buildFan, buildFloorLamp, buildPendant, buildTableLamp } from './build/lamp.jsx'
+import { buildCeilingLight, buildSwitchboard, buildTubeLight, buildWallLight } from './build/electric.jsx'
 import buildPlant, { buildVase } from './build/plant.jsx'
 import { buildAc, buildBasket, buildClock, buildCurtain, buildMirror, buildPicture, buildRug, buildTv } from './build/decor.jsx'
 import { buildCounter, buildFridge, buildStove, buildWasher } from './build/kitchen.jsx'
@@ -41,12 +42,14 @@ const FABRICS = ['linen', 'velvet', 'boucle', 'cotton', 'leather']
 const WOODS = ['wood', 'paint', 'gloss']
 const METALS = ['metal', 'iron', 'chrome', 'steel']
 const HARD = [...WOODS, ...METALS]
+const PLATES = ['plastic', ...HARD] // lights and switches
 
 // short ways to write the parts that come back again and again
 const cloth = (label, color, material = 'linen') => ({ label, material, color, kinds: FABRICS })
 const wood = (label, color = '#a8794f') => ({ label, material: 'wood', color, kinds: HARD })
 const metal = (label, color = '#d6a85a', material = 'metal') => ({ label, material, color, kinds: HARD })
 const caned = { label: 'Cane', material: 'cane', color: '#d9b36c', kinds: ['cane', 'wicker', 'linen', 'leather'] }
+const led = (color) => ({ label: 'Light', material: 'led', color, kinds: ['led'] })
 // parts nobody chooses: books, screens, soil
 const fixed = (material, color) => ({ material, color, hidden: true })
 const books = {
@@ -207,6 +210,30 @@ const types = {
   fan: {
     label: 'Ceiling fan', size: [1.3, 1.3, 0.45], limits: [[0.9, 0.9, 0.3], [1.6, 1.6, 0.9]], make: buildFan, hangs: true, fit: true,
     parts: { blades: wood('Blades', '#7b5236'), base: metal('Motor', '#3b3430', 'iron') }, options: {},
+  },
+  ceilinglight: {
+    label: 'Ceiling light', size: [0.34, 0.34, 0.05], limits: [[0.08, 0.08, 0.04], [0.9, 0.9, 0.25]], make: buildCeilingLight, hangs: true,
+    parts: { base: { label: 'Body', material: 'plastic', color: '#f4f4f1', kinds: PLATES }, shade: led('#fff3df'), ring: metal('Ring', '#cfae74') },
+    options: { style: { round: 'Round', square: 'Square', spot: 'Spot', ring: 'Ring' } }, sizes: { 'style=square': { width: 0.32, depth: 0.32 }, 'style=spot': { width: 0.1, depth: 0.1, height: 0.12 }, 'style=ring': { width: 0.56, depth: 0.56, height: 0.12 } },
+  },
+  tubelight: {
+    label: 'Tube light', size: [1.2, 0.06, 0.055], limits: [[0.5, 0.045, 0.04], [1.6, 0.12, 0.12]], make: buildTubeLight, onWall: true, lift: 2.3,
+    parts: { base: { label: 'Body', material: 'plastic', color: '#f4f4f1', kinds: PLATES }, shade: led('#f3f8ff'), ring: metal('Ends', '#c9ccce', 'steel') },
+    options: { style: { batten: 'LED batten', tube: 'Round tube' } }, sizes: { 'style=tube': { depth: 0.08, height: 0.075 } },
+  },
+  walllight: {
+    label: 'Wall light', size: [0.11, 0.14, 0.24], limits: [[0.07, 0.09, 0.12], [0.3, 0.36, 0.5]], make: buildWallLight, onWall: true, lift: 1.75,
+    parts: { base: metal('Body', '#3a3532', 'iron'), shade: led('#ffe2b0'), ring: metal('Rings', '#cfae74') },
+    options: { style: { updown: 'Up and down', globe: 'Globe', bulb: 'Bulb holder' } }, sizes: { 'style=globe': { width: 0.16, depth: 0.22, height: 0.26 }, 'style=bulb': { width: 0.085, depth: 0.16, height: 0.17, lift: 2.15 } },
+  },
+  switchboard: {
+    label: 'Switchboard', size: [0.235, 0.032, 0.155], limits: [[0.07, 0.028, 0.07], [0.5, 0.12, 0.4]], make: buildSwitchboard, onWall: true, lift: 1.15,
+    parts: {
+      plate: { label: 'Plate', material: 'gloss', color: '#f6f5f1', kinds: PLATES }, keys: { label: 'Switches', material: 'plastic', color: '#fbfaf7', kinds: PLATES }, trim: metal('Edge', '#cfae74'),
+      holes: fixed('plastic', '#24272b'), lamp: fixed('led', '#ff7a3d'), main: fixed('plastic', '#b8402f'), glass: fixed('glass', '#39424a'),
+    },
+    options: { layout: { wide: 'Large, with fan knob', small: 'Small, with USB', light: 'Light switch', power: 'Power socket', breakers: 'Breaker box' } },
+    sizes: { 'layout=small': { width: 0.13, height: 0.14 }, 'layout=light': { width: 0.085, height: 0.13 }, 'layout=power': { width: 0.15, height: 0.09 }, 'layout=breakers': { width: 0.36, height: 0.26, depth: 0.09, lift: 1.5 } },
   },
 
   rug: {

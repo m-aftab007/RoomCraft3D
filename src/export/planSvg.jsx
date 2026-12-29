@@ -74,7 +74,12 @@ const openingSvg = (wall, side, opening) => {
   const r = n(opening.width * S)
   const sweep = opening.side > 0 ? 1 : 0
   const frame = `<g ${turned} stroke="${COLOURS.opening}" stroke-width="2"><line x1="0" y1="${a0}" x2="0" y2="${a1}"/><line x1="${w}" y1="${a0}" x2="${w}" y2="${a1}"/></g>`
-  return `${gap}${frame}<g stroke="${COLOURS.opening}" fill="none"><line x1="${n(from.x * S)}" y1="${n(from.y * S)}" x2="${n(leaf.x * S)}" y2="${n(leaf.y * S)}" stroke-width="2.5"/><path d="M${pt(to)} A${r} ${r} 0 0 ${sweep} ${pt(leaf)}" stroke-width="1.5" stroke-dasharray="6 4"/></g>`
+  // a closed door lies in the gap instead, on the side it opens to
+  const thick = 0.04 * S
+  const panel = opening.closed
+    ? `<rect ${turned} x="0" y="${opening.side > 0 ? n(a1 - thick) : a0}" width="${w}" height="${n(thick)}" stroke-width="2"/>`
+    : `<line x1="${n(from.x * S)}" y1="${n(from.y * S)}" x2="${n(leaf.x * S)}" y2="${n(leaf.y * S)}" stroke-width="2.5"/>`
+  return `${gap}${frame}<g stroke="${COLOURS.opening}" fill="none">${panel}<path d="M${pt(to)} A${r} ${r} 0 0 ${sweep} ${pt(leaf)}" stroke-width="1.5" stroke-dasharray="6 4"/></g>`
 }
 
 const furnitureSvg = (piece) => {

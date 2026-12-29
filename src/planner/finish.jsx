@@ -151,7 +151,7 @@ const standOn = (item, pieces, used) => {
 const ceilingPlace = (item, room, pieces, near) => {
   const [xs, ys] = [room.corners.map((c) => c.x), room.corners.map((c) => c.y)]
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-  const others = pieces.filter((piece) => ['fan', 'pendant'].includes(piece.type))
+  const others = pieces.filter((piece) => ['fan', 'pendant', 'ceilinglight'].includes(piece.type))
   let best = null
   for (let i = 1; i < 24; i++) {
     for (let j = 1; j < 24; j++) {
@@ -169,6 +169,45 @@ const ceilingPlace = (item, room, pieces, near) => {
     }
   }
   return best && { ...item, x: best.x, y: best.y, rotation: 0, lift: CEILING - item.height }
+}
+
+// Flat lights share the ceiling evenly: one in the middle, two side by side,
+// four in the corners, at the same distance from every wall
+const lightSpots = (count, room) => {
+  const [xs, ys] = [room.corners.map((c) => c.x), room.corners.map((c) => c.y)]
+  const [x0, y0] = [Math.min(...xs), Math.min(...ys)]
+  const [w, h] = [Math.max(...xs) - x0, Math.max(...ys) - y0]
+  const across = Math.max(1, Math.min(count, Math.round(Math.sqrt((count * w) / h))))
+  const down = Math.ceil(count / across)
+  return Array.from({ length: count }, (_, i) => {
+    const row = Math.floor(i / across)
+    const inRow = row === down - 1 ? count - across * row : across
+    return { x: x0 + (w * ((i % across) + 0.5)) / inRow, y: y0 + (h * (row + 0.5)) / down }
+  })
+}
+
+const hangLight = (item, room, pieces, spot) => {
+  const overhead = pieces.filter((piece) => (piece.lift || 0) > 1.6)
+  const free = isInside(spot, room.corners) && !overhead.some((piece) => far(piece, spot) < (piece.width + item.width) / 2 + 0.1)
+  return free ? { ...item, ...spot, rotation: 0, lift: CEILING - item.height } : ceilingPlace(item, room, pieces, spot)
+}
+
+// A switchboard goes beside the door, on the side of the handle, where the
+// hand looks for it. Otherwise, or for a second one, anywhere on a wall.
+const hangSwitches = (item, room, pieces) => {
+  const lift = item.lift || 1.15
+  for (const door of room.doors) {
+    const { side, from, to } = door
+    const hinge = (door.blocked[0][0].x - side.origin.x) * side.e.x + (door.blocked[0][0].y - side.origin.y) * side.e.y
+    const gap = item.width / 2 + 0.16 // past the door frame
+    const spots = Math.abs(hinge - from) < 0.05 ? [to + gap, from - gap] : [from - gap, to + gap]
+    for (const along of spots) {
+      const free = freeOn(side, lift, lift + item.height, pieces).some(([a, b]) => along - item.width / 2 >= a && along + item.width / 2 <= b)
+      if (free) return hang(item, side, along, lift)
+    }
+  }
+  const place = wallPlaces(item, room, pieces)[0]
+  return place && hang(item, place.side, place.along, place.lift)
 }
 
 const hangLamp = (item, room, pieces) => {
@@ -220,7 +259,8 @@ const finish = (room, furniture, later) => {
     if (!placed) without.push(...pictures.splice(0))
   }
 
-  for (const item of [...all('ac'), ...all('clock')]) {
+  for (const item of all('switchboard')) put(item, hangSwitches(item, room, pieces))
+  for (const item of [...all('ac'), ...all('clock'), ...all('tubelight'), ...all('walllight')]) {
     const place = wallPlaces(item, room, pieces)[0]
     put(item, place && hang(item, place.side, place.along, place.lift))
   }
@@ -234,6 +274,10 @@ const finish = (room, furniture, later) => {
     const share = fans.length > 1 ? (i + 0.5) / fans.length - 0.5 : 0
     put(item, ceilingPlace(item, room, pieces, { x: room.middle.x + (w >= h ? w * share : 0), y: room.middle.y + (w >= h ? 0 : h * share) }))
   })
+  // the flat lights come last, around the fan
+  const lights = all('ceilinglight')
+  const spots = lightSpots(lights.length, room)
+  lights.forEach((item, i) => put(item, hangLight(item, room, pieces, spots[i])))
 
   return { pieces, without }
 }

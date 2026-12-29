@@ -378,7 +378,7 @@ const readingGroup = (chair, lamp, side, pouf) => {
 
 // ---------- sorting the list ----------
 
-export const hangs = new Set(['curtain', 'picture', 'clock', 'ac', 'fan', 'pendant', 'tablelamp', 'vase'])
+export const hangs = new Set(['curtain', 'picture', 'clock', 'ac', 'fan', 'pendant', 'ceilinglight', 'tubelight', 'walllight', 'switchboard', 'tablelamp', 'vase'])
 
 // Returns { groups, later }: the groups, the most important ones first, and
 // what is only added at the end because it hangs or stands on something.

@@ -29,7 +29,7 @@ export const pieceCorners = (piece) => {
 // What a piece really covers of the floor, as one or two shapes without
 // dents: a round table is round, and an L-shaped sofa or a corner desk is two
 // rectangles, so that a coffee table can stand in its inside corner.
-const roundKinds = new Set(['floorlamp', 'tablelamp', 'pendant', 'fan', 'plant', 'vase', 'basket'])
+const roundKinds = new Set(['floorlamp', 'tablelamp', 'pendant', 'fan', 'ceilinglight', 'plant', 'vase', 'basket'])
 const roundUnlessSaid = new Set(['side', 'stool', 'pouf'])
 const roundModels = new Set(['round-table', 'tulip-table', 'pedestal-table', 'stool', 'tall-plant', 'bushy-plant', 'small-plant'])
 
@@ -43,7 +43,7 @@ export const footprints = (piece) => {
   const part = (x, y, w, d) => pieceCorners({ x: piece.x + x * cos - y * sin, y: piece.y + x * sin + y * cos, width: w, depth: d, rotation: piece.rotation })
 
   const shape = options.shape ?? (roundUnlessSaid.has(type) ? 'round' : null)
-  if (shape === 'round' || shape === 'oval' || (roundKinds.has(type) && options.style !== 'arc') || (piece.model && roundModels.has(piece.itemId))) {
+  if (shape === 'round' || shape === 'oval' || (roundKinds.has(type) && !['arc', 'square'].includes(options.style)) || (piece.model && roundModels.has(piece.itemId))) {
     return [Array.from({ length: 12 }, (_, i) => {
       const [x, y] = [(Math.cos((i * Math.PI) / 6) * width) / 2, (Math.sin((i * Math.PI) / 6) * depth) / 2]
       return { x: piece.x + x * cos - y * sin, y: piece.y + x * sin + y * cos }
