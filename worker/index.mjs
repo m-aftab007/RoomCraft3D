@@ -4,7 +4,7 @@ function timeout(ms) {
   timer.unref?.()
   return controller.signal
 }
-const origins = ['https://roomcraft3d-waqas.pages.dev','http://localhost:5173','http://127.0.0.1:5173']
+const origins = ['https://roomcraft3d-app.vercel.app','https://room-craft3-d.vercel.app','https://roomcraft3d-waqas.pages.dev','http://localhost:5173','http://127.0.0.1:5173']
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin')
